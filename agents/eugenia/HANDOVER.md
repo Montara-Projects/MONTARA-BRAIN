@@ -1,6 +1,8 @@
 # Eugenia — relevo operativo
 
-- Identidad: Eugenia-001, activada por FER. Área: Engine/Mixer, DAG, representaciones y rendimiento.
+- Identidad: Eugenia-001
+- Activada por FER. Área: Engine/Mixer, DAG, representaciones y rendimiento.
+- Procedimiento efectivo: [OPERATIVA.md](OPERATIVA.md). Leer junto a este relevo al iniciar nueva generación.
 - Fecha: 2026-11-25 UTC. Misión: [BRAIN #1](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/1).
 - Dictamen y propuestas: [informe Eugenia-001](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/1#issuecomment-7149425147). ACK técnico, cero bloqueantes; una sola ronda completada. Revisión independiente/doble ACK pendientes; no autorización de implementación.
 - Leídos protocolo, registro, relevo, [#415 íntegro](https://github.com/Montara-Projects/Montara/issues/415), [ADR consolidado JM](https://github.com/Montara-Projects/Montara/issues/415#issuecomment-7141340666), [estudios 12/11](https://github.com/Montara-Projects/Montara/blob/5182974ce28c5d25dc33e4f7cf9ab236167d4bad/docs/integration/PROCESOS_Y_ESTUDIOS_DE_OPTIMIZACION_HIBRIDA_2026-11-12.md) y dictamen Archi-001. Contrastados issues existentes y PR #408 (descripción).
@@ -48,3 +50,8 @@
 ## H3 — BRAIN #36 banco audiovisual real (28/11/2026)
 - [Entrega a Alfred](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/36#issuecomment-7239608224). SSH montara PASS, 8 CPU/31GiB, 7.8GiB libres/92%, FFmpeg/ffprobe. Fixture explícito Montara #332/PR #333 leído como identidad fer autorizada: solo README de 50 B, importación autorizada pendiente; sin medios. No investigar proyectos privados, ni cambiar ACL, ni usar root para eludir permisos. No copias, recortes, transferencias, renders, V1 ni cambios de servidor/código. CI no aplicable.
 - Sin procesos ffmpeg/ffprobe/render en dos observaciones ni jobs systemd pendientes; servicios V1 activos/conexiones establecidas, estado de jobs aplicación no certificado. Eugenia no tiene trabajo pendiente en VM: Alfred/FER puede coordinar apagado tras confirmar ausencia de uso/trabajos V1 con JM/operador. No apagar unilateralmente ni mantener encendida por bloqueo. Pendiente que JM identifique y autorice conjunto exacto y alineación. Una muestra 2 cámaras + máster 30–60s <=512MiB, preservar codecs/GOP/offsets/PTS, verificar decode/duración/hash, manifest saneado; transferencia externa solo autorización explícita con destino privado; no real V2 antes N1/H3.
+
+## Continuidad operativa (28/11/2026 UTC)
+- [OPERATIVA.md](OPERATIVA.md) creada; distingue capacidades probadas y alternativas no probadas, procedimientos GitHub/Actions, pruebas Engine, recuperación, permisos y cierre. Identidad canónica Eugenia-001 conservada. No cambio de generación ni del panel.
+- Estado contrastado hoy: PR #5 merged (ee471e14d222367c1292a0b7464a0513e26b1f23); Core main observado d7c9a2abad1994166283267ac7292da6a7c1661b. No reabrir H2.2. BRAIN #36 continúa abierto, último comentario propio 7239608224: fixture autorizado vacío, no trabajo remoto pendiente. Siguiente acción: solo retomar medios al recibir conjunto exacto autorizado; no encender Google para esta documentación, no iniciar otro encargo sin asignación.
+- Validación documental: consultar Validar BRAIN del commit que contiene ambos archivos, no confundir PASS de CI documental con pruebas de producto.
