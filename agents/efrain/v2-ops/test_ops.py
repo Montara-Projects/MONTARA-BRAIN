@@ -111,7 +111,7 @@ class Tests(unittest.TestCase):
         self.assertIn(("stop",ops.HTTP),f.events)
     def test_restart_drift_stays_closed(self):
         f=Fake(); f.perform("start"); f.events=[]; f.acl_drift=True
-        with self.assertRaisesRegex(ops.Refused,"ACL_DRIFT"): f.perform("restart")
+        with self.assertRaisesRegex(ops.Refused,"RESTART_PREFLIGHT_FAILED_CLOSED_LOCAL"): f.perform("restart")
         self.assertNotIn(("start",ops.HTTP),f.events)
         self.assertEqual(f.s[ops.INGRESS]["ActiveState"],"inactive")
         self.assertEqual(f.s[ops.HTTP]["ActiveState"],"inactive")
@@ -142,6 +142,22 @@ class Tests(unittest.TestCase):
                     with self.assertRaises(ops.Refused): f.perform("worker")
                 self.assertEqual(run.call_count,1)
                 self.assertEqual(run.call_args.args[0][-2:],["start",ops.WORKER])
+    def test_worker_closed_admission_never_starts(self):
+        f=Fake()
+        with patch.object(ops.subprocess,"run") as run:
+            with self.assertRaisesRegex(ops.Refused,"ADMISSION_CLOSED"): f.perform("worker")
+            run.assert_not_called()
+    def test_dispatch_cannot_execute_without_lock(self):
+        from contextlib import contextmanager
+        @contextmanager
+        def busy():
+            raise ops.Refused("WORKER_OR_MAINTENANCE_BUSY")
+            yield
+        with patch.object(ops.os,"geteuid",return_value=0),patch.dict(ops.os.environ,{"SUDO_USER":"sentinelx"}),patch.object(ops.os,"chdir"),patch.object(ops,"exclusive",busy),patch.object(ops,"Ops") as cls,patch.object(ops.syslog,"syslog"),patch.object(ops.syslog,"openlog"):
+            for a in ops.ACTIONS:
+                with patch.object(sys,"argv",["helper",a]):
+                    self.assertEqual(ops.main(),1)
+            cls.assert_not_called()
     def test_no_other_actions(self):
         f=Fake()
         for act in ("shell","restore","promote","stop-worker","/tmp/x","start http"):
