@@ -19,7 +19,7 @@ class Bundle(unittest.TestCase):
         for b in blocks: ast.parse(b)
     def test_exact_pins(self):
         s=(D/"activate.sh").read_text()
-        for n in ("ops.py","worker-start.sh","montara-v2-ops.sh","sudoers"):
+        for n in ("ops.py","worker-start.sh","montara-v2-ops.sh","sudoers","sudoers-worker"):
             raw=(D/n).read_bytes()
             h=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
             self.assertIn('hashgit "$D/'+n+'" '+h,s)
@@ -32,26 +32,28 @@ class Bundle(unittest.TestCase):
         s=(D/"montara-v2-ops.sh").read_text()
         self.assertIn('test "$#" = 1',s)
         self.assertIn('status|start|stop|restart|backup',s)
-    def test_exact_launcher_classifier(self):
-        code=(D/"worker-start.sh").read_text()
-        fn=code[code.index("classify() {"):code.index('\nclassify "$rc"')]
-        base="MainPID=0\nResult=success\nExecMainCode=1\nExecMainStatus=0\nActiveState=inactive\nSubState=dead"
-        cases=[(0,base,"WORKER_CYCLE_EXIT_ZERO"),
-               (0,base.replace("Code=1","Code=0"),"WORKER_CYCLE_EXIT_METADATA_UNAVAILABLE"),
-               (1,base,None),(124,base,None),
-               (0,base.replace("Code=1","Code=2"),None),
-               (0,base.replace("Status=0","Status=4"),None),
-               (0,base.replace("inactive","active"),None),
-               (0,base.replace("dead","running"),None),
-               (0,base.replace("MainPID=0","MainPID=8"),None),
-               (0,base.replace("Result=success","Result=exit-code"),None),
-               (0,base+"\nExecMainCode=0",None),
-               (0,base.replace("SubState=dead",""),None)]
-        for rc,txt,expected in cases:
-            with self.subTest(rc=rc,txt=txt):
-                r=subprocess.run(["bash","-c",fn+'\nclassify "$1" "$2"',"test",str(rc),txt],capture_output=True,text=True)
-                self.assertEqual(r.returncode==0,expected is not None)
-                if expected: self.assertEqual(r.stdout.strip(),expected)
+    def test_worker_grant_is_separate_and_fenced(self):
+        p=(D/"sudoers-worker").read_text()
+        self.assertEqual([l for l in p.splitlines() if l and not l.startswith("#")],
+            ["sentinelx ALL=(root) NOPASSWD: NOSETENV: /usr/local/sbin/montara-v2-ops-root worker"])
+        s=(D/"worker-start.sh").read_text()
+        self.assertIn('test "$#" = 0',s)
+        self.assertIn("exec /usr/bin/sudo -n -- /usr/local/sbin/montara-v2-ops-root worker",s)
+        self.assertNotIn("flock",s)
+        self.assertNotIn("systemctl",s)
+        a=(D/"activate.sh").read_text()
+        cut=a.index('converted=1\nrm -f -- "$old_rule"')
+        grant=a.index('install -o root -g root -m 0440 "$D/sudoers-worker"')
+        self.assertLess(cut,grant)
+        self.assertIn("no_direct_worker",a[cut:grant])
+        self.assertNotIn('install -o root -g root -m 0755 "$admin/worker.before" "$worker"',a)
+        self.assertNotIn('cp -a "$admin/old-rule.audit-only" "$old_rule"',a)
+        revoke=a[a.index('if test "$mode" = revoke; then'):a.index('test "$mode" = install')]
+        self.assertIn("permit worker",revoke)
+        self.assertIn("no_direct_worker",revoke)
+        self.assertNotIn('rm -f -- "$helper"',revoke)
+        o=(D/"ops.py").read_text()
+        self.assertIn("with exclusive():\n            result=Ops().perform(action)",o)
     def test_config_delta_mock_owner(self):
         # The actual program requires uid0. Adapt only that assertion for this
         # nonroot fixture; parse/semantic checks and atomic replacement are exact.
