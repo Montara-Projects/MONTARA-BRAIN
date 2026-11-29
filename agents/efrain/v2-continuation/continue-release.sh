@@ -71,7 +71,7 @@ unset answer
 # Only stage the corrected installer; neither preserved stage is modified.
 F=$(mktemp "$B/.continuation-import-fix-a2cb21c.XXXXXXXX")
 trap 'rc=$?; echo CONTINUATION_STAGES_AND_FIX_PRESERVED; exit "$rc"' EXIT
-runuser -u sentinelx -- head -c 5515 "$W/continuation-a2cb21c-install-transport.sh" > "$F"
+runuser -u sentinelx -- head -c 5515 "$W/continuation-a2cb21c-install-transport-fixed.sh" > "$F"
 test "$(wc -c < "$F")" = 5514
 test "$(git hash-object --no-filters "$F")" = 818e25fadb95c8975057a40a24b658dac6e52fc2
 rootfile "$F"
