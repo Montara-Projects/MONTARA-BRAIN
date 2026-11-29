@@ -70,6 +70,12 @@ NEW_PINS
 echo PRESERVED_STAGE_AND_CONTINUATION_PINS=PASS
 # Restore equivalent delegation without changing SentinelX NNP or restarting it.
 bash "$D/install-transport.sh" "$D"
+# Actual service context, not merely runuser/setpriv, is the final D2 gate.
+# Alfred/Efrain invoke only the existing status command from SentinelX.
+printf '%s\n' 'Mantén esta misma ventana y el edge inerte. Alfred/Efrain verifican status real por SentinelX. Sólo si RC0 y estado esperado, escribe SENTINELX_STATUS_REAL_PASS:' >/dev/tty
+read -r answer </dev/tty
+test "$answer" = SENTINELX_STATUS_REAL_PASS
+unset answer
 # No bootstrap. If the state gate still refuses, stop before backup/install.
 python3 -I -B "$D/resume.py" "$OLD_STAGE" "$D/check-state.py"
 echo CONTINUATION_LOCAL_READY_EXTERNAL_GATE_REQUIRED
