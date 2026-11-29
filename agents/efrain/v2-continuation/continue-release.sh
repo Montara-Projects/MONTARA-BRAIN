@@ -42,21 +42,17 @@ for p in prepared wheels debs; do rootdir "$OLD_STAGE/$p"; done
 rootfile "$OLD_STAGE/prepared/manifest.json"
 test "$(wc -c < "$OLD_STAGE/prepared/manifest.json")" = 6498
 echo "ed75583d2705a6768f374d4e933d9f48b00356e77259918582197a8fa6d85c33  $OLD_STAGE/prepared/manifest.json" | sha256sum -c --status
-printf '%s\n' 'Sólo tras autorización FER del delta D1/D2 y confirmación Alfred edge inerte/operador único, escribe CONTINUACION_A2CB21C_AUTORIZADA:' >/dev/tty
-read -r answer </dev/tty
-test "$answer" = CONTINUACION_A2CB21C_AUTORIZADA
-unset answer
-D=$(mktemp -d "$B/.continuation-stage-a2cb21c.XXXXXXXX")
-chown root:montara-pilot "$D"
-chmod 0750 "$D"
-trap 'rc=$?; echo CONTINUATION_STAGE_PRESERVED; exit "$rc"' EXIT
+continuations=("$B"/.continuation-stage-a2cb21c.*)
+test "${#continuations[@]}" = 1
+D="${continuations[0]}"
+rootdir "$D"
+test "$(stat -c %U:%G:%a "$D")" = root:montara-pilot:750
 while read -r name size digest; do
-    runuser -u sentinelx -- head -c "$((size+1))" "$W/continuation-a2cb21c-$name" > "$D/$name"
-    test "$(wc -c < "$D/$name")" = "$size"
-    test "$(git hash-object --no-filters "$D/$name")" = "$digest"
-    chown root:montara-pilot "$D/$name"
-    chmod 0640 "$D/$name"
-done <<'NEW_PINS'
+    f="$D/$name"
+    rootfile "$f"
+    test "$(wc -c < "$f")" = "$size"
+    test "$(git hash-object --no-filters "$f")" = "$digest"
+done <<'PRESERVED_PINS'
 check-state.py 3024 cfb6f0e8ba1bb9a7d56791301c9140b3683ec82f
 resume.py 12285 77b59073283c2ecde12b8b955eaf405ef44aaa67
 broker.py 2401 ad63f8e5798c42be3e0cfee2315b5f0859a8f3f9
@@ -66,10 +62,22 @@ montara-v2-ops@.service 305 04113921aaa47dda1bf5d4ef66e05c78719bc1f5
 ops-client.sh 227 2a7d4ee284cf0adec71cd998dbf265f5616f847b
 worker-client.sh 161 36086c75f76e0622b8525604b12041856703cb00
 install-transport.sh 5288 bea58b12f5c55598efe8c07a91469e437acc3fcc
-NEW_PINS
-echo PRESERVED_STAGE_AND_CONTINUATION_PINS=PASS
-# Restore equivalent delegation without changing SentinelX NNP or restarting it.
-bash "$D/install-transport.sh" "$D"
+PRESERVED_PINS
+echo BOTH_PRESERVED_STAGES_AND_PINS=PASS
+printf '%s\n' 'Sólo tras aceptación del delta de importación y confirmación Alfred edge inerte/operador único, escribe CONTINUACION_A2CB21C_AUTORIZADA:' >/dev/tty
+read -r answer </dev/tty
+test "$answer" = CONTINUACION_A2CB21C_AUTORIZADA
+unset answer
+# Only stage the corrected installer; neither preserved stage is modified.
+F=$(mktemp "$B/.continuation-import-fix-a2cb21c.XXXXXXXX")
+trap 'rc=$?; echo CONTINUATION_STAGES_AND_FIX_PRESERVED; exit "$rc"' EXIT
+runuser -u sentinelx -- head -c 5515 "$W/continuation-a2cb21c-install-transport.sh" > "$F"
+test "$(wc -c < "$F")" = 5514
+test "$(git hash-object --no-filters "$F")" = 818e25fadb95c8975057a40a24b658dac6e52fc2
+rootfile "$F"
+echo CORRECTED_TRANSPORT_IMPORT_PIN=PASS
+# Use the already verified payloads from the second window.
+bash "$F" "$D"
 # Actual service context, not merely runuser/setpriv, is the final D2 gate.
 # Alfred/Efrain invoke only the existing status command from SentinelX.
 printf '%s\n' 'Mantén esta misma ventana y el edge inerte. Alfred/Efrain verifican status real por SentinelX. Sólo si RC0 y estado esperado, escribe SENTINELX_STATUS_REAL_PASS:' >/dev/tty
