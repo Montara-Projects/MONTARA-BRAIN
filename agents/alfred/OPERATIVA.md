@@ -65,3 +65,7 @@ Caso de referencia: [BRAIN #37 entrega](https://github.com/Montara-Projects/MONT
 ## 6. Mantenimiento de esta guía
 
 Actualizar cuando cambie un procedimiento real, aparezca un fallo de coordinación recurrente o se descubra una alternativa comprobada; no copiar el estado de cada hito aquí. HANDOVER conserva checkpoints y referencias. Antes de relevo, comprobar ambas guías, estado vivo, identidad, panel y CI. No imponer nuevo gate de documentación a las entregas técnicas ni modificar archivos de otros especialistas. Si una tarea se interrumpe, conservar avances y siguiente operación, sin afirmar trabajo no hecho.
+
+
+## 7. Relevos compactos — criterio FER 29/11/2026
+El HANDOVER debe poder releerse rápidamente al cambiar de chat. Resumir etapas cerradas por resultados, decisiones aún vigentes y referencias exactas a issues/PR/CI/commits; omitir cronología de fallos ordinarios solucionados salvo aprendizaje reutilizable (que pertenece a OPERATIVA). Conservar acceso al histórico íntegro mediante enlace al blob de un commit anterior; no borrar historia Git, pruebas ni dictámenes. Mantener arriba identidad, estado vigente, autorizaciones, HEAD y siguiente acción; distinguir pendientes reales de resultados históricos. Aplicar al próximo relevo de cada dueño sin interrumpir trabajo técnico. No cambiar generación sólo por antigüedad: FER activa cuando corresponda; Compi empieza ahora su uso intensivo.
