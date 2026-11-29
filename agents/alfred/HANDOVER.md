@@ -351,3 +351,5 @@ FER delega integración N1+fixture y refuerza autonomía/proporcionalidad dentro
 
 ### Integración Core completada (29/11/2026)
 PR21 merge a2cb21c9a9b4474c630c4b53a6f5d4783f87e877, CI premerge normal 46205611503 y AV46205611559 success; main verificado árbol completo e9a749d28dbd16345ad86b8422d86b151627f1bd exacto candidato QA c24c12e. PR23 cerrada/merged automáticamente por GitHub al incluir su ancestro, no merge directo; historial preservado. #35 comentario 7248030841; CI push main 46205786396 aún en curso, cerrar issue/panel #35 al verificar success. #34 comentario 7248031296 autoriza preparación aislada del release N2/N3/N5 con pines definitivos; QA delta B1/B2/B3 pendiente. No desplegar, no activar permisos. Panel último verificado 33 Done, 3 In Progress (#32/#34/#35), 1 Todo (#36). CI relevo previo 46205737908 success. — Alfred-002
+
+- Confirmación final: CI Core main46205786396 completed/success, #35 cerrado con evidencia 7248043073; integración N1+fixture terminada, promoción no autorizada. Próximo foco #34 QA delta y release aislado N2/N3/N5, #32 aceptación compartida y #36 material. — Alfred-002
