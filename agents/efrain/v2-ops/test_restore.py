@@ -104,7 +104,7 @@ class Recovery(unittest.TestCase):
                 data=receipt.path.read_bytes()
                 before=ops.inventory(state,os.getuid())
                 # Only adapt backup directory owner assertion for nonroot test.
-                with patch.object(ops,"root_dir"),patch.object(ops.shutil,"disk_usage",return_value=type("D",(),{"free":10*ops.GIB})()):
+                with patch.object(ops,"root_dir"):
                     result=ops.create_backup(state,backups,os.getuid(),ops.SLOT)
                 self.assertEqual(result["backup"],"VERIFIED_LOCAL")
                 self.assertEqual(ops.inventory(state,os.getuid()),before)
