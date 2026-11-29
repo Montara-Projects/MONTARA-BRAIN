@@ -25,7 +25,6 @@ lock=/var/lib/montara-worker-delegation/worker.lock
 phase=preflight
 armed=0
 changed_cfg=0
-changed_worker=0
 mark() { phase=$1; echo "PHASE=$phase"; }
 rootfile() { test -f "$1" && test ! -L "$1" && test "$(stat -c %u "$1")" = 0 && (( (8#$(stat -c %a "$1") & 022) == 0 )); }
 rootdir() { test -d "$1" && test ! -L "$1" && test "$(stat -c %u "$1")" = 0 && (( (8#$(stat -c %a "$1") & 022) == 0 )); }
@@ -131,7 +130,7 @@ rollback() {
     # If worker grant is not proven, leave worker disabled, not bypassable.
     if test "$converted" = 1; then
         rm -f -- "$old_rule" || fail=1
-        no_direct_worker || fail=1
+        if ! no_direct_worker; then fail=1; worker_ready=0; fi
         if test "$worker_ready" != 1; then
             rm -f -- "$worker_policy" || fail=1
             denied "$helper" worker || fail=1
@@ -164,7 +163,11 @@ if test "$mode" = revoke; then
     systemctl restart "$agent" >/dev/null 2>&1
     systemctl is-active --quiet "$agent"
     rm -f -- "$wrapper"
-    no_direct_worker
+    if ! no_direct_worker; then
+        rm -f -- "$worker_policy"
+        echo WORKER_DIRECT_DENIAL_UNVERIFIED_EDGE_INERT_REQUIRED
+        exit 1
+    fi
     permit worker
     echo OPS_REVOKED_LOCAL=PASS
     # Existing one-shot worker permission and corrected launcher stay intact.
@@ -173,6 +176,7 @@ if test "$mode" = revoke; then
 fi
 test "$mode" = install
 rootdir "$D"
+for p in / /opt /opt/montara-pilot; do rootdir "$p"; done
 rootfile "$cfg"; rootfile "$worker"; rootfile "$lock"; rootdir "$(dirname "$lock")"
 for p in "$admin" "$backup" "$policy" "$worker_policy" "$helper" "$wrapper" "$bank"; do test ! -e "$p" && test ! -L "$p"; done
 hashgit "$D/ops.py" 481f84cd2992c3cda4efcc8f08ef2c888f1c3837
@@ -294,7 +298,6 @@ armed=1
 mark delegation
 install -o root -g root -m 0755 "$D/ops.py" "$helper"
 install -o root -g root -m 0755 "$D/montara-v2-ops.sh" "$wrapper"
-changed_worker=1
 # Remove old direct grant BEFORE enabling any new privileged verb.
 converted=1
 rm -f -- "$old_rule"
@@ -306,7 +309,7 @@ no_direct_worker
 # A direct start during policy reload must not go unnoticed.
 test "$(systemctl show montara-pilot-worker.service -p ActiveState --value)" = inactive
 test "$(systemctl show montara-pilot-worker.service -p MainPID --value)" = 0
-test "$(systemctl show montara-pilot-worker.service -p Job --value)" = 0
+case "$(systemctl show montara-pilot-worker.service -p Job --value)" in 0|"") ;; *) exit 1 ;; esac
 # Atomic replacement of reviewed launcher; old allowlist path, new fenced grant.
 W=$(mktemp /usr/local/bin/.montara-worker.XXXXXXXX)
 install -o root -g root -m 0755 "$D/worker-start.sh" "$W"
@@ -315,12 +318,23 @@ install -o root -g root -m 0440 "$D/sudoers-worker" "$worker_policy"
 visudo -c >/dev/null 2>&1
 permit worker
 no_direct_worker
-worker_ready=1
 echo WORKER_DIRECT_POLKIT_REVOKED=PASS
+# Still holding the lock: a real sudo worker invocation must refuse BEFORE start.
+check_busy() {
+    local out rc=0
+    out=$(runuser -u sentinelx -- "$@" 2>/dev/null) || rc=$?
+    test "$rc" = 1
+    printf '%s\n' "$out" | grep -Fq '"result": "WORKER_OR_MAINTENANCE_BUSY"'
+}
+check_busy "$worker"
+worker_ready=1
+echo WORKER_EFFECTIVE_LOCK_REFUSAL=PASS
 install -o root -g root -m 0440 "$D/sudoers" "$policy"
 visudo -c >/dev/null 2>&1
 for a in status start stop restart backup; do permit "$a"; done
 negative
+check_busy "$wrapper" status
+echo MAINTENANCE_EFFECTIVE_LOCK_REFUSAL=PASS
 echo EXACT_SUDO_SCOPE=PASS
 revoke_grant
 negative
