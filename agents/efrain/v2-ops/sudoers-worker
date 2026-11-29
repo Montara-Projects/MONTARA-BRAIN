@@ -1,0 +1,2 @@
+# Separate, permanent one-shot grant; no wildcard or arguments beyond worker.
+sentinelx ALL=(root) NOPASSWD: NOSETENV: /usr/local/sbin/montara-v2-ops-root worker
