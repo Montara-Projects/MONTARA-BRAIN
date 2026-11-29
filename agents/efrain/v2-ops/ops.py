@@ -36,7 +36,7 @@ STATE=Path("/var/lib/montara-pilot")
 BACKUPS=Path("/var/lib/montara-v2-backups")
 LOCK=Path("/var/lib/montara-worker-delegation/worker.lock")
 CFG=Path("/etc/montara-pilot/core.toml")
-ACTIONS=("status","start","stop","restart","backup")
+ACTIONS=("status","start","stop","restart","backup","worker")
 PROPS=("LoadState","ActiveState","SubState","MainPID","Result","ControlGroup",
        "FragmentPath","DropInPaths","NeedDaemonReload","UnitFileState","Job")
 ENV={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LC_ALL":"C","HOME":"/root"}
@@ -248,14 +248,27 @@ class Ops:
         result[ENROL]={"LoadState":self.enrol_state()}
         return result
 
+    def check_unit(self,u):
+        digest=PINS[u]
+        d=self.get(u)
+        require(d["LoadState"]=="loaded" and d["UnitFileState"]=="static" and d["NeedDaemonReload"]=="no","UNIT_DRIFT")
+        require(d["FragmentPath"]=="/etc/systemd/system/"+u and d["DropInPaths"]==(DROP if u==HTTP else ""),"UNIT_PATH_DRIFT")
+        require(d["Job"] in ("","0"),"UNIT_JOB_PENDING")
+        require(git_blob(Path(d["FragmentPath"]))==digest,"UNIT_HASH_DRIFT")
+        if u==HTTP: require(root_file(Path(DROP)).read_bytes()==DROP_BYTES,"DROPIN_DRIFT")
+
+    def close_guard(self):
+        self.check_unit(WORKER)
+        self.check_quiet(WORKER)
+
     def preflight(self):
-        for u,digest in PINS.items():
-            d=self.get(u)
-            require(d["LoadState"]=="loaded" and d["UnitFileState"]=="static" and d["NeedDaemonReload"]=="no","UNIT_DRIFT")
-            require(d["FragmentPath"]=="/etc/systemd/system/"+u and d["DropInPaths"]==(DROP if u==HTTP else ""),"UNIT_PATH_DRIFT")
-            require(d["Job"] in ("","0"),"UNIT_JOB_PENDING")
-            require(git_blob(Path(d["FragmentPath"]))==digest,"UNIT_HASH_DRIFT")
-        require(root_file(Path(DROP)).read_bytes()==DROP_BYTES,"DROPIN_DRIFT")
+        for u in PINS:
+            self.check_unit(u)
+        self.close_guard()
+        # Full admission guard applies only to start/worker/backup.
+        self.admission_preflight()
+
+    def admission_preflight(self):
         require(self.enrol_state()=="not-found","ENROLMENT_ACTIVE_OR_INSTALLED")
         require(self.get(ACL)["ActiveState"]=="active","ACL_NOT_ACTIVE")
         validate_acl(json.loads(command("/usr/sbin/nft","-j","-n","list","table","inet","montara_pilot_v2"))["nftables"],
@@ -323,12 +336,22 @@ class Ops:
         raise Refused("HTTP_HEALTH_NOT_READY")
 
     def stop(self):
-        # No new worker can enter via cooperating launcher while holding shared lock.
-        self.stop_one(INGRESS)
-        self.stop_one(HTTP)
-        self.check_quiet(WORKER)
-        self.listeners(False)
-        self.no_processes()
+        # No ACL/config/slot check here. Each exact service gets its own attempt.
+        # If its identity is uncertain, do not operate on it; try the other.
+        try: self.close_guard()
+        except Exception: raise Refused("CLOSURE_UNVERIFIED_EDGE_INERT_REQUIRED") from None
+        failed=False
+        for u in (INGRESS,HTTP):
+            try:
+                self.check_unit(u)
+                self.stop_one(u)
+            except Exception:
+                failed=True
+        for check in (lambda:self.check_quiet(INGRESS),lambda:self.check_quiet(HTTP),
+                      lambda:self.check_quiet(WORKER),lambda:self.listeners(False),self.no_processes):
+            try: check()
+            except Exception: failed=True
+        require(not failed,"CLOSURE_UNVERIFIED_EDGE_INERT_REQUIRED")
         return {"admission":"CLOSED_LOCAL"}
 
     def start(self):
@@ -360,14 +383,43 @@ class Ops:
         uid=pwd.getpwnam("montara-pilot").pw_uid
         return create_backup(STATE,BACKUPS,uid,SLOT)
 
+    def worker(self):
+        # Only root helper holds the same lock from before start until wait ends.
+        require(safe_worker(self.get(WORKER)),"WORKER_REVIEW_REQUIRED")
+        require(all(self.get(u)["ActiveState"]=="active" for u in (HTTP,INGRESS,ACL)),"ADMISSION_CLOSED")
+        try:
+            r=subprocess.run(["/usr/bin/systemctl","--system","--no-ask-password","--wait","start",WORKER],
+                             env=ENV,cwd="/",stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL,timeout=650,check=False)
+            rc=r.returncode
+        except subprocess.TimeoutExpired: rc=124
+        except OSError: rc=125
+        keys=("MainPID","Result","ExecMainCode","ExecMainStatus","ActiveState","SubState")
+        raw=command("/usr/bin/systemctl","--system","show","--all",WORKER,*("-p"+p for p in keys))
+        snapshot={}
+        for line in raw.decode().splitlines():
+            k,sep,v=line.partition("=")
+            require(sep and k in keys and k not in snapshot,"INVALID_WORKER_STATUS")
+            snapshot[k]=v
+        require(set(snapshot)==set(keys),"INCOMPLETE_WORKER_STATUS")
+        # Original launcher interface: raw systemctl RC and sanitized snapshot.
+        for k in keys: print(k+"="+snapshot[k],flush=True)
+        print("WORKER_SYSTEMCTL_RC="+str(rc),flush=True)
+        outcome=final_cycle(rc,snapshot)
+        require(outcome!="REVIEW_REQUIRED","WORKER_CYCLE_REVIEW_REQUIRED")
+        self.check_quiet(WORKER)
+        print("WORKER_CYCLE_"+outcome,flush=True)
+        return {"supervision":outcome,"publication":"INDEPENDENT_CORE_CHECK_REQUIRED"}
+
     def perform(self,action):
         require(action in ACTIONS,"UNKNOWN_ACTION")
         if action=="status": return self.report()
-        self.preflight()
+        if action=="stop": return self.stop()
         if action=="restart":
             self.stop()
             self.preflight()
             return self.start()
+        self.preflight()
         return getattr(self,action)()
 
 def main():
@@ -388,6 +440,8 @@ def main():
     except (Exception,KeyboardInterrupt):
         code="UNEXPECTED_REVIEW_REQUIRED"
     syslog.syslog(syslog.LOG_WARNING,"action="+action+" result="+code)
+    if action in ("stop","restart") and code in ("WORKER_OR_MAINTENANCE_BUSY","UNEXPECTED_REVIEW_REQUIRED"):
+        code="CLOSURE_UNVERIFIED_EDGE_INERT_REQUIRED"
     print(json.dumps({"action":action,"result":code}))
     return 1
 
