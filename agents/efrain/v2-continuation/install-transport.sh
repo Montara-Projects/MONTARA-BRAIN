@@ -43,8 +43,12 @@ exec 9<"$L"
 flock -n 9
 # Reconcile closure before enabling any new transport.
 python3 -I -B - "$H" <<'PY'
-import importlib.util,sys
-s=importlib.util.spec_from_file_location("ops",sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+import importlib.machinery,importlib.util,sys
+# H is an executable Python source without a .py suffix; pin/owner already checked.
+loader=importlib.machinery.SourceFileLoader("ops",sys.argv[1])
+s=importlib.util.spec_from_file_location("ops",sys.argv[1],loader=loader)
+assert s is not None and s.loader is not None
+m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
 o=m.Ops(); o.preflight()
 assert m.safe_worker(o.get(m.WORKER))
 for u in (m.HTTP,m.INGRESS,m.WORKER):
