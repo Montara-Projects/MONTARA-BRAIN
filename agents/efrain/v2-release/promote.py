@@ -1,9 +1,12 @@
 """Root operator only. Fixed baseline -> integrated release, no generic deployment API.
-Called from the reviewed one-block loader after slot seal and delegation bootstrap.
+Called from the reviewed one-block loader after input staging and delegation bootstrap.
 External admission must remain inert until Alfred accepts the post-cutover gate."""
 import importlib.util
 import json
 import os
+import grp
+import pwd
+import stat
 from pathlib import Path
 import shutil
 import subprocess
@@ -84,6 +87,35 @@ def snapshot(slot,config,stage):
     require(set(x)=={"digest","committed_receipts"} and len(x["digest"])==64,"STATE_GATE_RESULT")
     return x
 
+def build_and_seal(stage):
+    # No other pilot UID process: caller holds the fence and has closed admission.
+    require(not NEW.exists() and not NEW.is_symlink(),"NEXT_SLOT_ALREADY_EXISTS")
+    uid=pwd.getpwnam("montara-pilot").pw_uid
+    gid=grp.getgrnam("montara-pilot").gr_gid
+    NEW.mkdir(mode=0o700)
+    os.chown(NEW,uid,gid)
+    argv=["/usr/sbin/runuser","-u","montara-pilot","--","/usr/bin/env","-i",
+          "PATH=/usr/bin:/bin","HOME="+str(NEW),"LC_ALL=C.UTF-8","/usr/bin/python3","-I","-B",
+          str(stage/"install-offline.py"),str(stage/"prepared"),str(stage/"wheels"),str(stage/"debs"),str(NEW),
+          "ed75583d2705a6768f374d4e933d9f48b00356e77259918582197a8fa6d85c33"]
+    # Suppress raw paths/errors; installer is exact and tested in scratch.
+    r=subprocess.run(argv,cwd="/",env=ENV,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=600)
+    require(r.returncode==0,"OFFLINE_SLOT_INSTALL_REFUSED")
+    installer=import_file("offline",stage/"install-offline.py")
+    marker=NEW/installer.MARKER
+    manifest=json.loads(marker.read_text())
+    require(manifest["inventory"]==installer.inventory(NEW),"BEFORE_SEAL_DRIFT")
+    # Do not dereference symlinks during seal. Keep only owner write, group read/execute.
+    for p in (NEW,*NEW.rglob("*")):
+        info=p.lstat()
+        os.chown(p,0,gid,follow_symlinks=False)
+        if stat.S_ISDIR(info.st_mode): p.chmod(0o750)
+        elif stat.S_ISREG(info.st_mode): p.chmod(0o750 if info.st_mode&0o100 else 0o640)
+        elif not stat.S_ISLNK(info.st_mode): raise RuntimeError("UNEXPECTED_SLOT_OBJECT")
+    require(manifest["inventory"]==installer.inventory(NEW),"AFTER_SEAL_DRIFT")
+    require(all(p.lstat().st_uid==0 and (p.is_symlink() or not p.lstat().st_mode&0o022) for p in (NEW,*NEW.rglob("*"))),"SLOT_NOT_SEALED")
+    print("OFFLINE_NEW_SLOT_SEALED=PASS",flush=True)
+
 def main(stage):
     require(os.geteuid()==0,"ROOT_OPERATOR_ONLY")
     oldmod=import_file("oldops",stage/"ops.py")
@@ -118,6 +150,10 @@ def main(stage):
             require(result["backup"]=="VERIFIED_LOCAL","BACKUP_UNVERIFIED")
             require(snapshot(OLD,CFG,stage)==previous,"STATE_CHANGED_DURING_BACKUP")
             print("LIVE_BACKUP_VERIFIED=PASS",flush=True)
+            phase="offline_slot"
+            old.no_processes()
+            build_and_seal(stage)
+            old.no_processes()
             phase="candidate_reopen"
             require(snapshot(NEW,candidate,stage)==previous,"NEW_STATE_OR_RECEIPT_DRIFT")
             print("NEW_STATE_AND_PHYSICAL_BANK=PASS",flush=True)
@@ -134,7 +170,7 @@ def main(stage):
             # External admission is still closed. Check exact queue and receipts before
             # and after ONE real supervisor cycle. Never consume a queued job here.
             require(snapshot(NEW,CFG,stage)==previous,"PRE_IDLE_STATE_DRIFT")
-            result=new.worker()
+            result=new.perform("worker")
             require(result["supervision"] in ("EXIT_ZERO_RETAINED","EXIT_METADATA_UNAVAILABLE"),"IDLE_SUPERVISION")
             require(snapshot(NEW,CFG,stage)==previous,"POST_IDLE_STATE_DRIFT")
             print("N5_LIVE_IDLE_STATE_UNCHANGED=PASS",flush=True)
