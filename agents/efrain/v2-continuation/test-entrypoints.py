@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory(prefix="montara-entry-") as tmp:
     for name,n,digest in pins("PRESERVED_PINS"):
         src=D/"previous-install-transport.sh" if name=="install-transport.sh" else D/name
         verify(src,n,digest); shutil.copyfile(src,cont/name)
-    shutil.copyfile(D/"install-transport.sh",workspace/"continuation-a2cb21c-install-transport.sh")
+    shutil.copyfile(D/"install-transport.sh",workspace/"continuation-a2cb21c-install-transport-fixed.sh")
     def fixture(path,src=None,mode=0o644):
         p=root/path.lstrip("/"); p.parent.mkdir(parents=True,exist_ok=True)
         if src is not None: shutil.copyfile(src,p)
