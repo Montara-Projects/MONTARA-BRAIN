@@ -25,7 +25,8 @@ def sha(p):
     with p.open("rb") as f: return hashlib.file_digest(f,"sha256").hexdigest()
 
 def private(p,mode,directory=False):
-    s=p.lstat()
+    try: s=p.lstat()
+    except OSError: raise BackupRefused("BACKUP_OBJECT_MISSING_OR_UNREADABLE") from None
     require(p.resolve()==p and s.st_uid==0 and stat.S_IMODE(s.st_mode)==mode and
             (stat.S_ISDIR(s.st_mode) if directory else stat.S_ISREG(s.st_mode) and s.st_nlink==1),
             "BACKUP_OBJECT_METADATA")
@@ -111,6 +112,10 @@ def verify_archive(m,backup,entries,total):
 def gate(m):
     # Called only after verified closure and logical receipt/queue snapshot,
     # with exclusive lock held by unchanged resume orchestration.
+    try:
+        st=m.BACKUPS.lstat()
+        print("BACKUP_STORE_METADATA="+json.dumps({"root_owned":st.st_uid==0,"mode":format(stat.S_IMODE(st.st_mode),"04o"),"directory":stat.S_ISDIR(st.st_mode),"canonical":m.BACKUPS.resolve()==m.BACKUPS},sort_keys=True),flush=True)
+    except OSError: raise BackupRefused("BACKUP_STORE_MISSING_OR_UNREADABLE") from None
     private(m.BACKUPS,0o700,True)
     items=list(m.BACKUPS.iterdir())
     types=collections.Counter()
