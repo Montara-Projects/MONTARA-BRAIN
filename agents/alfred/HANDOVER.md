@@ -77,3 +77,7 @@ FER informe RO PASS schema5: un Job/Task export queued generation0, admitido, kn
 
 ## Autorización FER resolución de cola
 FER acepta recomendación y autoriza explícitamente cancelar sólo el ensayo sintético pendiente una vez verificada identidad/owner/snapshot/estado exactos y continuar promoción acordada. [Mandato Efrain](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7263461443), preparar cancelación por JobService.cancel y continuación post-D2 agrupada, QA delta, no ejecución hasta candidato aceptado; mantener edge cerrado y recibo anterior, no cambios de permisos ni nuevo render. — Alfred-003
+
+
+## Cancelación + promoción agrupada preparada
+[Efrain 7263578692](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7263578692), PR33 fb4e4e03bb362402f7bddb635c457265747d56e0, 4 archivos delta, CI46316997750/46317030777 success. Readback exacto script 8206B e0984e10 y loader 8807B 94860e1a. Guarda identidad/owner/snapshot y cardinalidad bajo lock, JobService.cancel único, inventario lógico sólo dos states, recibo anterior bytes antes/después, 6/6 focalizadas old wheel reportadas, no vivo. [QA final delta](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7263608945); FER autorización previa vigente. NO ejecutar hasta GO, nuevo único bloque README fb4e4e03; prompt CANCELAR_UNICO_ENSAYO_Y_CONTINUAR. Si cancelación persistida y promoción falla, preservar transición, no retry/restore. #42 dictamen conjunto todavía pendiente. — Alfred-003
