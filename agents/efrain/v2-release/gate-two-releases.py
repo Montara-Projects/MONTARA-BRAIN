@@ -14,10 +14,12 @@ from montara_core.bootstrap.core import build_core
 from montara_core.bootstrap.worker import _run
 from montara_core.domain.execution import EngineCandidate, ENGINE_VERSION, ENGINE_REVISION, Shot, stage_semantics, snapshot_digest, spec_document
 from montara_core.domain.jobs import JobState, JobNotFound
+from montara_core.domain.pilot import PilotSettings
 
 def cfg(root):
     return Config(sqlite_path=root/"db/core.sqlite",media_root=root/"originals",
-                  workspace_root=root/"attempts",artifact_root=root/"artifacts")
+                  workspace_root=root/"attempts",artifact_root=root/"artifacts",
+                  pilot=PilotSettings("https://synthetic.invalid",("owner","other"),root.parent/"renderer",root.parent/"engine"))
 
 def drain_gate(path):
     with contextlib.closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
@@ -68,7 +70,7 @@ def main(phase,root):
         other=core.identity.resolve_identity("https://synthetic.invalid","other")
         project=core.projects.create_project(owner,"historical")
         folder=root/"originals"/project.id; folder.mkdir()
-        (folder/"camera.mp4").write_bytes(b"camera synthetic")
+        (folder/"camera-a.mp4").write_bytes(b"camera synthetic")
         (folder/"master.wav").write_bytes(b"master synthetic")
         _,camera,_=core.media.register_original(owner,project.id,"video","camera.mp4")
         _,master,_=core.media.register_original(owner,project.id,"audio","master.wav")
