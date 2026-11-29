@@ -1,0 +1,14 @@
+[Unit]
+Description=Montara V2 fixed local operation
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/usr/bin/python3 -I -B /usr/local/sbin/montara-v2-ops-broker.py
+StandardInput=socket
+StandardOutput=null
+StandardError=null
+NoNewPrivileges=yes
+TimeoutStartSec=880s
+KillMode=control-group
+UMask=0077
