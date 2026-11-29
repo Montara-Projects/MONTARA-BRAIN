@@ -66,8 +66,9 @@ done
 cmp wheel-a/*.whl wheel-b/*.whl
 # Archive only relocatable managed distribution and clean Git checkouts.
 # Do not archive venv, caches, user configs, credentials, or test state.
+umask 007
 mkdir "$OUT"
-cp wheel-a/*.whl "$OUT/"
+cat wheel-a/*.whl > "$OUT/montara_core-0.1.0-py3-none-any.whl"
 tar -C "$T" -cf "$OUT/sources.tar" core-src renderer-src engine-src
 tar -C "$T" -cf "$OUT/python.tar" python
 python3 - "$OUT" <<'PY'
@@ -84,6 +85,4 @@ m={"format":1,"core":"a2cb21c9a9b4474c630c4b53a6f5d4783f87e877","tree":"e9a749d2
 print("DOUBLE_BUILD=PASS",m["artifacts"][w.name]["sha256"],"files",len(files))
 print("PREPARED_INPUTS=PASS")
 PY
-# Output only prepared public inputs, readable to the authorized connector.
-chmod 0750 "$OUT"
-chmod 0640 "$OUT"/*
+# Output created directly with shared test-queue umask; no chmod after publication.
