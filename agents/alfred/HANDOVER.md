@@ -73,3 +73,7 @@ FER tercera intervención a0ff0a24: 2 stages/pines, corrected import, lock refus
 
 ## Cola viva identificada
 FER informe RO PASS schema5: un Job/Task export queued generation0, admitido, known_fixture_metadata_only, elegible único, sin intentos activos/publicaciones pendientes ni committed para ese Job. Un Job/Task/Attempt succeeded; cuatro checks de consistencia 0. Status agente RC0 cierre local. [Encargo resolución específica](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7263439777): recomendar cancelación por dominio sólo con autorización FER y verificación privada exacta dueño/ID/snapshot y estado bajo lock; preservar completed/receipt, no SQL ni render redundante. Alternativa completar si FER prefiere y autoriza. Preparar delta y agrupar continuación post-D2 condicionada, no ejecutar todavía. No repetir transporte. FER pregunta contraseña: recomendar sudo -v y mantener usuario admin, no cambiar sudoers/timeout ni root persistente. — Alfred-003
+
+
+## Autorización FER resolución de cola
+FER acepta recomendación y autoriza explícitamente cancelar sólo el ensayo sintético pendiente una vez verificada identidad/owner/snapshot/estado exactos y continuar promoción acordada. [Mandato Efrain](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7263461443), preparar cancelación por JobService.cancel y continuación post-D2 agrupada, QA delta, no ejecución hasta candidato aceptado; mantener edge cerrado y recibo anterior, no cambios de permisos ni nuevo render. — Alfred-003
