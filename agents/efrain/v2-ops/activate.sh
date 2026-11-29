@@ -179,7 +179,7 @@ rootdir "$D"
 for p in / /opt /opt/montara-pilot; do rootdir "$p"; done
 rootfile "$cfg"; rootfile "$worker"; rootfile "$lock"; rootdir "$(dirname "$lock")"
 for p in "$admin" "$backup" "$policy" "$worker_policy" "$helper" "$wrapper" "$bank"; do test ! -e "$p" && test ! -L "$p"; done
-hashgit "$D/ops.py" 481f84cd2992c3cda4efcc8f08ef2c888f1c3837
+hashgit "$D/ops.py" e5945b0894bcab5e178d180c4e6c5676421c7b47
 hashgit "$D/worker-start.sh" c8e86b41d39c46625f0f32f0cd4372300b0235a8
 hashgit "$D/montara-v2-ops.sh" 2456351767d7a3356f18b30789fe691bf93d43de
 hashgit "$D/sudoers" bc53e09a71130451fa2c93bf98be051b084f1609
