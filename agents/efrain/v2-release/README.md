@@ -1,6 +1,6 @@
 # Release integrado a2cb21c — N2/N3/N5
 
-**Candidato, NO EJECUTAR hasta revisión focalizada y autorización final FER.** [Mandato Alfred](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7248210138); [GO B1/B2/B3](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7248171044) exacto PR33 c6d71cbc, no repetir. Core main a2cb21c9a9b4474c630c4b53a6f5d4783f87e877, árbol e9a749d28dbd16345ad86b8422d86b151627f1bd idéntico candidato QA, [main CI](https://github.com/Montara-Projects/Montara-Core/actions/runs/46205786396) completed/success. Baseline instalada sigue histórica wheel c7e11118d2d1c5bffe658b3ed2ef11ed8101e47e6ef027bd6a601c442bb8304f; no tocar servidor activo. No merge propio, nuevo gasto ni renders.
+**Candidato R1 corregido, NO EJECUTAR hasta aceptación focalizada R1 y autorización final FER.** [Mandato Alfred](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7248210138); [GO B1/B2/B3](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7248171044) exacto PR33 c6d71cbc, no repetir. Core main a2cb21c9a9b4474c630c4b53a6f5d4783f87e877, árbol e9a749d28dbd16345ad86b8422d86b151627f1bd idéntico candidato QA, [main CI](https://github.com/Montara-Projects/Montara-Core/actions/runs/46205786396) completed/success. Baseline instalada sigue histórica wheel c7e11118d2d1c5bffe658b3ed2ef11ed8101e47e6ef027bd6a601c442bb8304f; no tocar servidor activo. No merge propio, nuevo gasto ni renders.
 
 ## Artefactos y gates
 
@@ -25,7 +25,7 @@ F=$(mktemp /root/montara-integrated-release.XXXXXXXX)
 trap 'rm -f "$F"' EXIT
 runuser -u sentinelx -- head -c 4721 /srv/montara-core/workspaces/efrain/release-a2cb21c-activate-release.sh > "$F"
 test "$(wc -c < "$F")" = 4720
-test "$(git hash-object --no-filters "$F")" = d68f9bf5121e48b6d2f3d18fed459f40378bcc8f
+test "$(git hash-object --no-filters "$F")" = 3acc5bb787e8ec79faaaa8b6aaf40db313cc097f
 /bin/bash "$F" </dev/tty >/dev/tty 2>&1
 SH
 ```
@@ -37,3 +37,13 @@ SH
 Si falla, no retry ni abrir edge; cierre local si seguro, mantener pointer histórico si no se cambió; si ya cambió y estado sigue exactamente igual, restaurar únicamente pointer/config/gitconfig/helper anterior (no DB), permanecer cerrado; si estado nuevo cambió o no se puede verificar cierre, conservar estado/slot y revisión requerida. Grants de worker cercado se mantienen si bootstrap válido, nunca restaurar bypass Polkit. Stage/control backups privados se preservan ante fallo. No borrar slot/backup/datos, no auto-rollback de estado nuevo. Revocación administrativa según runbook v2-ops. No prometer recuperación automática tras caída. 
 
 Después del bloque, Efrain verifica SentinelX reconexión/strict 7+1, grants y status; Alfred gate HTTPS/Access/QUIC y confirma apertura controlada; comprobar cuatro sesiones y fixture físico/owner, replay/negativa ajena y N1, reapertura/descarga del recibo anterior sin render nuevo. Pruebas humanas sólo delta necesario. No declarar GO efectivo hasta evidencia de esa ventana y autorización final. WORK N3 portabilidad física independiente/DR permanece fuera; N2/N3/N5 técnico propio GO para QA delta, no certificación producción.
+
+
+## R1 — preservación de metadatos en recuperación (29/11/2026)
+
+[Dictamen QA](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7255033474) GO técnico N2/N3/N5, único NO GO temporal R1; [Alfred-003](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7255398410). Sustituir `shutil.copy2` por la misma `atomic_copy` en la copia privada de CFG/GITCFG/HELPER. Captura UID/GID numéricos y stat.S_IMODE del original, aplica fchown/fchmod antes del rename/fsync y verifica bytes y metadata del destino, también al restaurar. Directorio de control sigue 0700; no cambia grants, política de cierre, DB, estado ni lógica de promoción. Si una copia no acredita equivalencia, error y no declarar rollback correcto; preservar edge inerte. No prometer recuperación ante interrupción no capturable.
+
+- `test-r1.py` blob 81ca7d70061444565869a11c8e626fc67b71dff0: **3/3 PASS** (4.943s, EXIT0), sandbox Linux local desechable root, no Contabo root. Ejecutadas únicamente funciones exactas extraídas de promote.py (bloque atomic_bytes→atomic_copy SHA256 c61cc8c7699ff3e1fe4e48b85e827eb79ad3a0d739ed714e36d34516e7df345d; test script blob contrastado), require original. Ficheros sintéticos config/gitconfig 0:12345 0640, helper 0:0 0755, copia en root:root0700, alteración deliberada de bytes y metadata, recuperación exacta 3/3; proceso hijo baja UID/GID y grupos reales, acceso esperado a restaurados, grupo ajeno denegado para config/gitconfig, backup inaccesible; helper lectura/ejecución permitidas por modo. Negativos: pérdida de GID y bytes alterados detectados. No se ejecutó main/promoción ni comandos de servicio.
+- Microgate Contabo no privilegiado UID montara-test job SHA256 7a2d8919b45bdca8c718bde3d33420f0740ebf2e80a2b9396c2c273b37cf0997 EXIT0: R1_EXACT_FUNCTION_HASH_CALL_SITES_AND_LOADER_PIN=PASS, AST/Bash syntax, hash exacto del bloque ensayado y conexión de copia/restauración de tres archivos en promote.py; ROOT_HOST_ACTIONS=0 RENDERS=0. Informe archivado, cola inerte.
+- Pines definitivos candidatos: promote.py **10351 B** blob b95d9735bbdc9348f097914c320c85f1db49e43f; activate-release.sh **4720 B** blob 3acc5bb787e8ec79faaaa8b6aaf40db313cc097f (límite lectura 4721 B). Staging/readback exacto de ambos y test-r1.py. Otros once archivos control sin cambio; manifest ed75583d... y wheel 66dd2e62... intactos. **Loader d68f9bf... obsoleto, no ejecutar.** El bloque anterior de este README ya usa nuevo blob. No reconstrucción wheel, no repetición de N2/N3/N5, B1-B3 ni AV.
+- Pendiente aceptación QA exclusivamente R1/pines, autorización FER y gate exterior Alfred. Permisos efectivos, servicios, banco, backup y promoción vivos NOT RUN.
