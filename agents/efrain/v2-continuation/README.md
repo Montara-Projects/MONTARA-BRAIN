@@ -1,6 +1,6 @@
 # Continuación D1/D2 tras ventana interrumpida (29/11/2026)
 
-**Candidato nuevo, NO EJECUTAR sin revisión focalizada y autorización FER del delta D1/D2.** [Mandato Alfred-003](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7262210523). No usar loader 3acc5bb ni repetir bootstrap: el banco y la delegación están instalados, stage/control preservados. Edge V2 inerte (CORE binding retirado por Alfred), no reapertura ni V1. 
+**Histórico de la continuación D1/D2 aprobada: la segunda ventana se detuvo antes de mutar el transporte. El bloque anterior queda OBSOLETO. Consultar la sección de recuperación de preflight al final; NO EJECUTAR sin aceptación focalizada del nuevo delta.** [Mandato Alfred-003](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7262210523). No usar loader 3acc5bb ni repetir bootstrap: el banco y la delegación están instalados, stage/control preservados. Edge V2 inerte (CORE binding retirado por Alfred), no reapertura ni V1. 
 
 ## Hechos y diagnóstico
 
@@ -17,7 +17,7 @@
 
 ## Una única ventana de continuación, condicionada
 
-Alfred confirma edge inerte, operador único y coordinación sin usuarios/nuevos jobs. Quasimodo revisa únicamente D1/D2, no reabrir gates aceptados. FER autoriza delta exacto; ejecutar un único bloque, **NO AHORA**:
+Procedimiento histórico de la segunda ventana, **NO VOLVER A EJECUTAR**. Se conserva como evidencia de los pines anteriores, no como instrucción operativa vigente:
 
 ```bash
 sudo bash <<'SH'
@@ -37,3 +37,39 @@ SH
 3. En la **misma sesión** Alfred/Efrain prueban /usr/local/bin/montara-v2-ops status desde SentinelX real, RC0 y esperado cerrado. Sólo entonces FER introduce SENTINELX_STATUS_REAL_PASS en la ventana. Esto es gate material, no confirmación rutinaria; evita repetir falso positivo runuser. Si falla, no continuar.
 4. D1: resume.py exige CONTROL original exacto tres archivos/bytes/UID/GID/modo, config candidata exacta, no backup ni nuevo slot, lock y cierre acreditados sin repetir stop. Snapshot viejo nuevo diagnóstico. Si STATE_GATE_FAIL=QUEUE_NOT_DRAINED u otro código, STOP: no backup/install/start/worker/restore. Mantener transporte válido y edge inerte; informar sólo código, no logs crudos. No resolver cola ni corrupción automáticamente. Si pasa, continúa sólo por la parte no ejecutada del corte ya aprobado: backup, instalar slot limpio offline desde stage preservado, seal, verificar recibos/banco, switch, health, idle único sin render, estado intacto. R1 copia/restauración exacta preservada. Fallo post-switch mantiene cierre y rollback código sólo si estado intacto, nunca restore DB. No retry. Stage y control preservados; no reapertura automática.
 5. Efrain verifica strict 8, status real nuevo, worker quiet; Alfred verifica gates externos y humano delta sólo con autorización. LOCAL_READY no autoriza reapertura. NNP/cierre/backup/banco/slot/promoción reales D1/D2 aún NOT RUN. Si gate D1 identifica problema real que requiere otra acción, no prometer que bastará una ventana; evitar inventar solución antes de conocer causa.
+
+
+## Corrección de entrada tras segunda ventana — 29/11/2026
+
+[Alfred-003 #34](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7262853000): segunda ventana autorizada exacta 97569ddb, PRESERVED_STAGE_AND_CONTINUATION_PINS=PASS, AttributeError en module_from_spec, CONTINUATION_STAGE_PRESERVED. Fallo antes de transport-before, instalación broker/socket, revocación sudo o cambio wrappers; posible creación libexec previa. No D1 ni prompt status real. Worker quiet/RC1 NNP/edge inerte reportados. No atribuir D1 a este defecto. 
+
+Causa confirmada: helper Python instalado sin sufijo; spec_from_file_location sin loader devuelve None. Cambio mínimo en install-transport.sh: SourceFileLoader explícito tras pin/owner existentes, comprobación spec/loader y mismo preflight. Los otros tres imports de resume.py son fuentes .py (ops.py, ops-next.py, install-offline.py), comprobados con su función real. Broker y client ejecutan fuentes .py por intérprete explícito, sin import dinámico; check-state.py usa intérprete de slot con -I -B. No cambiar contrato, helpers, NNP, grants, datos o lógica de promoción.
+
+El nuevo continue-release.sh reconcilia exactamente las dos etapas preservadas: única .release-stage-a2cb21c.* con 12 pines y manifest, única .continuation-stage-a2cb21c.* con 9 pines anteriores (incluido instalador previo, evidencia intacta). Exige pointer viejo/slot nuevo ausente. No crea otra etapa ni recopia payloads: copia únicamente instalador corregido a archivo nuevo privado root, comprueba longitud/hash y lo ejecuta pasando la etapa de segunda ventana existente. Mantiene prompt y gate RC0 SentinelX real antes de D1. Si cualquier preflight falla, detenerse, conservar edge inerte; no retry ni limpieza. No sustituir el instalador histórico dentro de stage. 
+
+### Prueba representativa de entradas (no repetir gates cerrados)
+
+[test-entrypoints.py](test-entrypoints.py) blob 713979736f6b9bc6565155ef180df63bc3fe0a87. Microgate final Contabo UID montara-test, job SHA256 226f15250bde749f4600d7ff6d95077385bbc7963858be3909e5d92395d1c53e EXIT0. Primer pase 186a636fd08235e29909540ce171cfa20ea31d5b425f61d52deb863acbdbddb6 EXIT0, segundo sólo nombre staging separado para conservar originales. Ambos informes archivados, cola #10 liberada. 
+- Reproduce fallo exacto de importlib sobre bytes reales del helper sin sufijo (blob e5945b0...), bajo python -I -B. 
+- Ejecuta **flujo Bash loader→installer→stdin Python -I -B** en árbol scratch, usando 12+9 pines históricos exactos y manifest real de artefacto público, nuevo pin y nombres exactos. Se adaptan exclusivamente rutas/propiedad root, observaciones OS (id/stat/systemctl/proc/ps y lecturas host de Ops), entrada tty y límite de ejecución a scratch; no simular import. Flock kernel real, funciones reales de importación y guard de preflight. Llega al límite inmediatamente anterior a primera mutación de transporte (exit42 deliberado del harness). No ejecuta comandos mutantes, systemd real, sudo o servicio root. ACTUAL_LOADER_TO_INSTALLER_STDIN_PREFLIGHT=PASS.
+- Worker activo, drift de pin y segunda etapa duplicada rechazados antes de mutar; ambos inventarios preservados. REMAINING_ACTUAL_IMPORT_PATHS=PASS importa los tres archivos reales con función resume.import_file e intérprete aislado; no ejecuta promoción ni D1 real. ACTIVE_WORKER_DRIFT_DUPLICATE_STAGE_REFUSED/BOTH_PRESERVED_STAGES_UNCHANGED PASS. ROOT_HOST_ACTIONS=0 RENDERS=0.
+- No es prueba integral de instalación real socket/systemd ni de causa D1: esos gates efectivos siguen pendientes. No se repiten pruebas de B1/B2/B3/N2/N3/N5/R1/D1/D2 ya acreditadas. No reconstrucción ni cambios vivos.
+
+### Único bloque vigente candidato (NO ejecutar hasta aceptación focalizada)
+
+Instalador 5514 B blob 818e25fadb95c8975057a40a24b658dac6e52fc2; loader 4572 B blob 97cc0d26d8c283cdf021c142bf9f00569b1e416c. Ambos staged/readback exactos con nombres separados; también readback de dos copias previas intactas. 12+9 pines históricos sin cambio. Loader fe2b22dd y original 3acc5bb obsoletos. Alcance de autorización D1/D2 ya concedido; Alfred confirma candidato exacto corregido y edge inerte/operador único antes de nueva intervención. QA sólo import/preflight/pines. 
+
+```bash
+sudo bash <<'SH'
+set -Eeuo pipefail
+umask 077
+F=$(mktemp /root/montara-import-continuation.XXXXXXXX)
+trap 'rm -f "$F"' EXIT
+runuser -u sentinelx -- head -c 4573 /srv/montara-core/workspaces/efrain/continuation-a2cb21c-resume-preflight.sh > "$F"
+test "$(wc -c < "$F")" = 4572
+test "$(git hash-object --no-filters "$F")" = 97cc0d26d8c283cdf021c142bf9f00569b1e416c
+/bin/bash "$F" </dev/tty >/dev/tty 2>&1
+SH
+```
+
+Primera confirmación CONTINUACION_A2CB21C_AUTORIZADA, gates reales D2 sin cambio; detenerse en SENTINELX_STATUS_REAL_PASS hasta RC0 real agente y estado cerrado verificado por Alfred/Efrain. Si falla, no confirmar, verificar socket inactivo/ausente, sin instancias y lock libre, preservar cierre. Sólo si D2 PASS, D1 diagnóstico; si D1 FAIL, stop prebackup y comunicar código, si PASS continuar parte no ejecutada. No prometer que D1 se resolverá con esta intervención. No reabrir edge ni repetir instalador original. 
