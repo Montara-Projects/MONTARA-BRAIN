@@ -417,7 +417,8 @@ class Ops:
         if action=="stop": return self.stop()
         if action=="restart":
             self.stop()
-            self.preflight()
+            try: self.preflight()
+            except Exception: raise Refused("RESTART_PREFLIGHT_FAILED_CLOSED_LOCAL") from None
             return self.start()
         self.preflight()
         return getattr(self,action)()
@@ -439,10 +440,11 @@ def main():
         code=str(e)
     except (Exception,KeyboardInterrupt):
         code="UNEXPECTED_REVIEW_REQUIRED"
-    syslog.syslog(syslog.LOG_WARNING,"action="+action+" result="+code)
-    if action in ("stop","restart") and code in ("WORKER_OR_MAINTENANCE_BUSY","UNEXPECTED_REVIEW_REQUIRED"):
+    detail=code
+    if action in ("stop","restart") and code not in ("RESTART_PREFLIGHT_FAILED_CLOSED_LOCAL","START_FAILED_CLOSED_LOCAL"):
         code="CLOSURE_UNVERIFIED_EDGE_INERT_REQUIRED"
-    print(json.dumps({"action":action,"result":code}))
+    syslog.syslog(syslog.LOG_WARNING,"action="+action+" result="+code+" detail="+detail)
+    print(json.dumps({"action":action,"result":code,"detail":detail}))
     return 1
 
 if __name__=="__main__": sys.exit(main())
