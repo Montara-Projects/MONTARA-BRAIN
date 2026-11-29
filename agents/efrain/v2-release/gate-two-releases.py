@@ -72,7 +72,7 @@ def main(phase,root):
         folder=root/"originals"/project.id; folder.mkdir()
         (folder/"camera-a.mp4").write_bytes(b"camera synthetic")
         (folder/"master.wav").write_bytes(b"master synthetic")
-        _,camera,_=core.media.register_original(owner,project.id,"video","camera.mp4")
+        _,camera,_=core.media.register_original(owner,project.id,"video","camera-a.mp4")
         _,master,_=core.media.register_original(owner,project.id,"audio","master.wav")
         recipe=core.media.save_recipe(owner,project.id,None,master.id,(Shot(camera.id,0,1000),))
         first=core.jobs.create_job(owner,project.id,"old-one",recipe.id)
