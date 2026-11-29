@@ -1,5 +1,9 @@
 """Focalized non-root tests. No real systemctl, nft, sudo, DB or media."""
 import copy
+import fcntl
+import subprocess
+import sys
+from types import SimpleNamespace
 import os
 from pathlib import Path
 import tempfile
@@ -18,16 +22,22 @@ class Fake(ops.Ops):
         self.events=[]
         self.fail_health=False
         self.fail_stop=False
+        self.acl_drift=False
+        self.bad_unit=None
+        self.fail_stop_unit=None
         self.worker_busy=False
     def get(self,u): return self.s[u].copy()
+    def check_unit(self,u):
+        ops.require(u!=self.bad_unit,"UNIT_HASH_DRIFT")
     def preflight(self):
         self.events.append("preflight")
-        self.check_quiet(ops.WORKER)
+        self.close_guard()
+        ops.require(not self.acl_drift,"ACL_DRIFT")
     def check_quiet(self,u,previous=""):
         ops.require(ops.quiet(self.get(u)),"UNIT_NOT_QUIESCENT")
     def stop_one(self,u):
         self.events.append(("stop",u))
-        if self.fail_stop: raise ops.Refused("STOP_FAILED")
+        if self.fail_stop or self.fail_stop_unit==u: raise ops.Refused("STOP_FAILED")
         self.s[u]=unit()
     def start_one(self,u):
         self.events.append(("start",u))
@@ -69,7 +79,7 @@ class Tests(unittest.TestCase):
     def test_pending_job_no_mutation(self):
         f=Fake(); f.s[ops.WORKER]=unit(job="12")
         with self.assertRaises(ops.Refused): f.perform("restart")
-        self.assertEqual(f.events,["preflight"])
+        self.assertEqual(f.events,[])
     def test_worker_failed_no_start(self):
         f=Fake(); f.s[ops.WORKER]=unit("failed","exit-code")
         with self.assertRaises(ops.Refused): f.perform("start")
@@ -82,6 +92,56 @@ class Tests(unittest.TestCase):
     def test_closure_failure_explicit(self):
         f=Fake(); f.fail_health=True; f.fail_stop=True
         with self.assertRaisesRegex(ops.Refused,"CLOSURE_UNVERIFIED"): f.perform("start")
+    def test_acl_drift_blocks_start_but_not_close(self):
+        f=Fake(); f.perform("start"); f.events=[]; f.acl_drift=True
+        with self.assertRaisesRegex(ops.Refused,"ACL_DRIFT"): f.perform("start")
+        self.assertEqual(f.perform("stop"),{"admission":"CLOSED_LOCAL"})
+        self.assertIn(("stop",ops.INGRESS),f.events)
+        self.assertIn(("stop",ops.HTTP),f.events)
+    def test_partial_stop_still_closes_other_service(self):
+        f=Fake(); f.perform("start"); f.events=[]; f.fail_stop_unit=ops.INGRESS
+        with self.assertRaisesRegex(ops.Refused,"EDGE_INERT_REQUIRED"): f.perform("stop")
+        self.assertIn(("stop",ops.HTTP),f.events)
+        self.assertEqual(f.s[ops.HTTP]["ActiveState"],"inactive")
+        self.assertEqual(f.s[ops.INGRESS]["ActiveState"],"active")
+    def test_uncertain_unit_never_stopped_other_attempted(self):
+        f=Fake(); f.perform("start"); f.events=[]; f.bad_unit=ops.INGRESS
+        with self.assertRaisesRegex(ops.Refused,"EDGE_INERT_REQUIRED"): f.perform("stop")
+        self.assertNotIn(("stop",ops.INGRESS),f.events)
+        self.assertIn(("stop",ops.HTTP),f.events)
+    def test_restart_drift_stays_closed(self):
+        f=Fake(); f.perform("start"); f.events=[]; f.acl_drift=True
+        with self.assertRaisesRegex(ops.Refused,"ACL_DRIFT"): f.perform("restart")
+        self.assertNotIn(("start",ops.HTTP),f.events)
+        self.assertEqual(f.s[ops.INGRESS]["ActiveState"],"inactive")
+        self.assertEqual(f.s[ops.HTTP]["ActiveState"],"inactive")
+    def test_shared_lock_real_kernel_exclusion(self):
+        with tempfile.TemporaryDirectory() as t:
+            p=Path(t)/"lock"; p.touch(); p.chmod(0o444)
+            real=os.fstat
+            def adapted(fd):
+                s=real(fd)
+                return SimpleNamespace(st_mode=s.st_mode,st_uid=0,st_nlink=s.st_nlink)
+            child="import fcntl,sys; f=open(sys.argv[1],'rb'); fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)"
+            with patch.object(ops,"LOCK",p),patch.object(ops,"root_dir"),patch.object(ops.os,"fstat",side_effect=adapted):
+                with ops.exclusive():
+                    r=subprocess.run([sys.executable,"-c",child,str(p)],capture_output=True)
+                    self.assertNotEqual(r.returncode,0)
+                    with self.assertRaisesRegex(ops.Refused,"BUSY"): 
+                        with ops.exclusive(): self.fail("second lock")
+                self.assertEqual(subprocess.run([sys.executable,"-c",child,str(p)],capture_output=True).returncode,0)
+    def test_worker_single_wait_and_metadata(self):
+        keys={"MainPID":"0","Result":"success","ExecMainCode":"0","ExecMainStatus":"0","ActiveState":"inactive","SubState":"dead"}
+        for rc,expected in ((0,"EXIT_METADATA_UNAVAILABLE"),(1,None)):
+            f=Fake()
+            for u in (ops.HTTP,ops.INGRESS,ops.ACL): f.s[u]=unit("active",pid="10")
+            raw="\n".join(k+"="+v for k,v in keys.items()).encode()+b"\n"
+            with patch.object(ops.subprocess,"run",return_value=SimpleNamespace(returncode=rc)) as run, patch.object(ops,"command",return_value=raw):
+                if expected: self.assertEqual(f.perform("worker")["supervision"],expected)
+                else:
+                    with self.assertRaises(ops.Refused): f.perform("worker")
+                self.assertEqual(run.call_count,1)
+                self.assertEqual(run.call_args.args[0][-2:],["start",ops.WORKER])
     def test_no_other_actions(self):
         f=Fake()
         for act in ("shell","restore","promote","stop-worker","/tmp/x","start http"):
