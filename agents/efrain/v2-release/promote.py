@@ -64,9 +64,17 @@ def sync_dir(path):
     try: os.fsync(fd)
     finally: os.close(fd)
 
+def control_metadata(path):
+    s=path.stat()
+    return s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode)
+
 def atomic_copy(src,dst):
-    s=src.stat()
-    atomic_bytes(dst,src.read_bytes(),s.st_uid,s.st_gid,s.st_mode&0o777)
+    # Preserve original numeric ownership and mode, not the copying process's.
+    metadata=control_metadata(src)
+    data=src.read_bytes()
+    atomic_bytes(dst,data,*metadata)
+    require(dst.read_bytes()==data and control_metadata(dst)==metadata,
+            "CONTROL_COPY_METADATA_OR_BYTES_DRIFT")
 
 def point(slot):
     require(slot in (OLD,NEW),"INVALID_SLOT")
@@ -126,7 +134,7 @@ def main(stage):
     require(not CONTROL.exists(),"CUTOVER_RECORD_EXISTS")
     CONTROL.mkdir(mode=0o700)
     for p in (CFG,GITCFG,HELPER):
-        oldmod.root_file(p); shutil.copy2(p,CONTROL/p.name)
+        oldmod.root_file(p); atomic_copy(p,CONTROL/p.name)
     raw=CFG.read_text()
     oldgit=("[safe]\n    directory = "+str(OLD/"renderer-src")+"\n    directory = "+str(OLD/"engine-src")+"\n").encode()
     require(GITCFG.read_bytes()==oldgit,"GIT_CONFIG_DRIFT")
