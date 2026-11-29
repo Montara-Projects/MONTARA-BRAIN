@@ -13,6 +13,10 @@ agent=sentinelx-cloud-core.service
 admin=/var/lib/montara-v2-ops
 backup=/var/lib/montara-v2-backups
 policy=/etc/sudoers.d/90-montara-v2-ops
+worker_policy=/etc/sudoers.d/91-montara-v2-worker
+old_rule=/etc/polkit-1/rules.d/49-montara-pilot-worker.rules
+converted=0
+worker_ready=0
 helper=/usr/local/sbin/montara-v2-ops-root
 wrapper=/usr/local/bin/montara-v2-ops
 worker=/usr/local/bin/montara-pilot-worker-start
@@ -32,10 +36,35 @@ denied() {
     sudo -n -l -U sentinelx -- "$@" >/dev/null 2>&1 || rc=$?
     test "$rc" = 1
 }
+subject() {
+    local pid uid ticks
+    pid=$(systemctl show "$agent" -p MainPID --value) || return 1
+    uid=$(id -u sentinelx) || return 1
+    test "$pid" -gt 1 && test "$uid" -ne 0 || return 1
+    test "$(ps -o euid= -p "$pid" | tr -d ' ')" = "$uid" || return 1
+    ticks=$(/usr/bin/python3 -I -c 'import sys; print(open("/proc/"+sys.argv[1]+"/stat").read().rsplit(")",1)[1].split()[19])' "$pid") || return 1
+    subj="$pid,$ticks,$uid"
+}
+polkit_check() {
+    local expected=$1 unit=$2 verb=$3 rc=0
+    pkcheck --action-id org.freedesktop.systemd1.manage-units --process "$subj" --detail unit "$unit" --detail verb "$verb" >/dev/null 2>&1 || rc=$?
+    if test "$expected" = 0; then test "$rc" = 0; else test "$rc" = 1 || test "$rc" = 2; fi
+}
+no_direct_worker() {
+    subject || return 1
+    for v in start stop restart reload; do
+        polkit_check 1 montara-pilot-worker.service "$v" || return 1
+    done
+    for u in montara-pilot-http.service montara-pilot-ingress.service montara-pilot-acl.service; do
+        for v in start stop restart; do polkit_check 1 "$u" "$v" || return 1; done
+    done
+}
 negative() {
     denied /bin/sh
     denied /usr/bin/true
     denied /usr/bin/systemctl restart montara-pilot-http.service
+    denied /usr/bin/systemctl start montara-pilot-worker.service
+    denied "$helper" worker extra
     denied "$helper" restore
     denied "$helper" status extra
     denied "$helper"
@@ -97,13 +126,19 @@ rollback() {
         systemctl restart "$agent" >/dev/null 2>&1 || fail=1
         systemctl is-active --quiet "$agent" || fail=1
     fi
-    rm -f -- "$wrapper" "$helper" || fail=1
-    if test "$changed_worker" = 1; then
-        if flock -n 9; then
-            if cmp -s "$worker" "$admin/worker.after"; then
-                install -o root -g root -m 0755 "$admin/worker.before" "$worker" || fail=1
-            else fail=1; fi
-        else fail=1; fi
+    rm -f -- "$wrapper" || fail=1
+    # Never restore the old direct Polkit grant after cutover begins.
+    # If worker grant is not proven, leave worker disabled, not bypassable.
+    if test "$converted" = 1; then
+        rm -f -- "$old_rule" || fail=1
+        no_direct_worker || fail=1
+        if test "$worker_ready" != 1; then
+            rm -f -- "$worker_policy" || fail=1
+            denied "$helper" worker || fail=1
+            echo WORKER_GRANT_DISABLED_REVIEW_REQUIRED
+        else
+            permit worker || fail=1
+        fi
     fi
     # Immutable synthetic bank, backups and private backup of policy are preserved.
     if test "$fail" = 0; then echo OPS_ROLLBACK=PASS; else echo OPS_ROLLBACK_REVIEW_REQUIRED; fi
@@ -128,7 +163,9 @@ if test "$mode" = revoke; then
     edit_cfg remove
     systemctl restart "$agent" >/dev/null 2>&1
     systemctl is-active --quiet "$agent"
-    rm -f -- "$wrapper" "$helper"
+    rm -f -- "$wrapper"
+    no_direct_worker
+    permit worker
     echo OPS_REVOKED_LOCAL=PASS
     # Existing one-shot worker permission and corrected launcher stay intact.
     # No backup/media removal and no new permissions.
@@ -137,14 +174,32 @@ fi
 test "$mode" = install
 rootdir "$D"
 rootfile "$cfg"; rootfile "$worker"; rootfile "$lock"; rootdir "$(dirname "$lock")"
-for p in "$admin" "$backup" "$policy" "$helper" "$wrapper" "$bank"; do test ! -e "$p" && test ! -L "$p"; done
-hashgit "$D/ops.py" 4d377f3f96227683ee357edbbdfc995dae3eacf9
-hashgit "$D/worker-start.sh" 32936861f034b95d95a6a5479b10456799737676
+for p in "$admin" "$backup" "$policy" "$worker_policy" "$helper" "$wrapper" "$bank"; do test ! -e "$p" && test ! -L "$p"; done
+hashgit "$D/ops.py" 481f84cd2992c3cda4efcc8f08ef2c888f1c3837
+hashgit "$D/worker-start.sh" c8e86b41d39c46625f0f32f0cd4372300b0235a8
 hashgit "$D/montara-v2-ops.sh" 2456351767d7a3356f18b30789fe691bf93d43de
 hashgit "$D/sudoers" bc53e09a71130451fa2c93bf98be051b084f1609
+hashgit "$D/sudoers-worker" 744595213440852dbdbd40d5f07aa9c0a0396078
 bash -n "$D/worker-start.sh"; bash -n "$D/montara-v2-ops.sh"
 visudo -c >/dev/null 2>&1
 visudo -cf "$D/sudoers" >/dev/null 2>&1
+visudo -cf "$D/sudoers-worker" >/dev/null 2>&1
+rootfile "$old_rule"
+# Exact previous rule, no removal of unrelated Polkit policy.
+cmp -s "$old_rule" <(cat <<'OLD_RULE'
+polkit.addRule(function(action, subject) {
+    if (subject.user === "sentinelx" &&
+        action.id === "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") === "montara-pilot-worker.service" &&
+        action.lookup("verb") === "start") {
+        return polkit.Result.YES;
+    }
+});
+OLD_RULE
+)
+subject
+polkit_check 0 montara-pilot-worker.service start
+denied "$helper" worker
 /usr/bin/python3 -I -c 'import yaml'
 systemctl is-active --quiet "$agent"
 negative
@@ -221,6 +276,7 @@ done
 install -d -o root -g root -m 0700 "$admin" "$backup"
 cp -a "$cfg" "$admin/config.before"
 cp -a "$worker" "$admin/worker.before"
+cp -a "$old_rule" "$admin/old-rule.audit-only"
 cp -a "$D/worker-start.sh" "$admin/worker.after"
 install -o root -g root -m 0700 "$0" "$admin/activate.sh"
 # Bank is published read-only to pilot; no originals directory mutation.
@@ -239,10 +295,28 @@ mark delegation
 install -o root -g root -m 0755 "$D/ops.py" "$helper"
 install -o root -g root -m 0755 "$D/montara-v2-ops.sh" "$wrapper"
 changed_worker=1
-# Atomic replacement of only the reviewed launcher; same path and Polkit grant.
+# Remove old direct grant BEFORE enabling any new privileged verb.
+converted=1
+rm -f -- "$old_rule"
+for n in {1..15}; do
+    if no_direct_worker; then break; fi
+    sleep 1
+done
+no_direct_worker
+# A direct start during policy reload must not go unnoticed.
+test "$(systemctl show montara-pilot-worker.service -p ActiveState --value)" = inactive
+test "$(systemctl show montara-pilot-worker.service -p MainPID --value)" = 0
+test "$(systemctl show montara-pilot-worker.service -p Job --value)" = 0
+# Atomic replacement of reviewed launcher; old allowlist path, new fenced grant.
 W=$(mktemp /usr/local/bin/.montara-worker.XXXXXXXX)
 install -o root -g root -m 0755 "$D/worker-start.sh" "$W"
 mv -T "$W" "$worker"
+install -o root -g root -m 0440 "$D/sudoers-worker" "$worker_policy"
+visudo -c >/dev/null 2>&1
+permit worker
+no_direct_worker
+worker_ready=1
+echo WORKER_DIRECT_POLKIT_REVOKED=PASS
 install -o root -g root -m 0440 "$D/sudoers" "$policy"
 visudo -c >/dev/null 2>&1
 for a in status start stop restart backup; do permit "$a"; done
@@ -250,6 +324,8 @@ negative
 echo EXACT_SUDO_SCOPE=PASS
 revoke_grant
 negative
+permit worker
+no_direct_worker
 echo EXACT_SUDO_REVOCATION=PASS
 install -o root -g root -m 0440 "$D/sudoers" "$policy"
 visudo -c >/dev/null 2>&1
@@ -262,6 +338,8 @@ systemctl is-active --quiet "$agent"
 flock -u 9
 # Real nonmutating exercise through the effective UID/sudo boundary.
 runuser -u sentinelx -- "$wrapper" status
+permit worker
+no_direct_worker
 for a in status start stop restart backup; do permit "$a"; done
 negative
 armed=0
