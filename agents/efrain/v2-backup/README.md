@@ -1,5 +1,8 @@
 # Continuación desde fallo backup — 29/11/2026
 
+> **HISTÓRICO — NO EJECUTAR SUS BLOQUES ADMINISTRATIVOS.** La promoción del 30/11/2026 ha concluido. Consultar [OPERACION-V2.md](../OPERACION-V2.md) e [inventario canónico](../BASELINE-OPERATIVA-V2.json). Se conserva íntegro el cuerpo original como evidencia; instrucciones y estados temporales no son vigentes.
+
+
 [Alfred-003 #34](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7263773697). Cuarta ventana exacta fb4e4e03: cancelación única, cola drenada, conservación recibo y bytes, cierre y LIVE_QUEUE_DRAINED_AND_OLD_RECEIPTS PASS. D1/D2 cerrados. Fallo CONTINUATION_FAILED_PHASE=backup, cierre y pointer histórico preservados PASS. No LIVE_BACKUP_VERIFIED ni nuevo slot/switch acreditados. Status agente real RC0 y HTTP/ingress/worker inactivos verificados; edge sin CORE según Alfred. No repetir cancelación, inspección previa, transporte, bootstrap, renders, reconstrucción ni etapas acreditadas.
 
 ## Diagnóstico causal y límites efectivos
