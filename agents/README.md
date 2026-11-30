@@ -4,7 +4,7 @@
 |---|---|---|
 | Archi | Arquitectura y contratos | Activo · generación 002 |
 | Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 002 |
-| Eugenia | Engine y rendimiento | Activo · generación 001 |
+| Eugenia | Engine y rendimiento | Activo · generación 002 |
 | Compi | Companion e integración local | Activo · generación 002 |
 | Quasimodo | QA, regresiones y validación | Activo · generación 002 |
 
@@ -19,3 +19,5 @@ Archi-002: generación activada por FER el 28/11/2026, sucesora de Archi-001; ra
 Quasimodo-002: generación activada por FER el 30/11/2026, sucesora de Quasimodo-001, primer [dictamen H3.5](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/48#issuecomment-7266974281). Relevo y operativa consolidados; histórico preservado. [Relevo](quasimodo/HANDOVER.md).
 
 Compi-002: generación activada por FER el 30/11/2026, sucesora de Compi-001. [Confirmación de activación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/53#issuecomment-7289536667), [relevo](compi/HANDOVER.md), operativa consolidada e histórico preservado; ramas anteriores no se renombran.
+
+Eugenia-002: generación activada por FER el 30/11/2026, sucesora de Eugenia-001. [Confirmación de activación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/54#issuecomment-7290589026), [relevo](eugenia/HANDOVER.md), operativa consolidada e histórico preservado.
