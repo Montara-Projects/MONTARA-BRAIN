@@ -1,5 +1,8 @@
 # CORE V2 — runbook de arranque Linux independiente
 
+> **HISTÓRICO — referencia de la etapa original, no ejecutar sus procedimientos de instalación/activación.** Desde 30/11/2026 consultar [operación canónica V2](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c4b69dac83839a8d759e5a4c4bcec437c37d69ac/agents/efrain/OPERACION-V2.md). Se conserva como evidencia.
+
+
 **Efrain-001 · 25/11/2026 · Preparación documental; NO ejecutar todavía.**
 Alcance: H0/H1, VM nueva Linux x86-64, 4 vCPU/8 GiB objetivo, SSD local. Proveedor, repo, presupuesto, destino y autorización de ejecución pendientes de FER/JM. No tocar V1, Oracle, credenciales existentes ni instalar agentes por defecto. Alfred registra el encargo y panel; este documento no asigna implementación.
 
