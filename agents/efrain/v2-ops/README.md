@@ -1,5 +1,8 @@
 # Autonomía V2 — candidato de operaciones ordinarias
 
+> **HISTÓRICO — NO EJECUTAR SUS BLOQUES ADMINISTRATIVOS.** La promoción del 30/11/2026 ha concluido. Consultar [OPERACION-V2.md](../OPERACION-V2.md) e [inventario canónico](../BASELINE-OPERATIVA-V2.json). Se conserva íntegro el cuerpo original como evidencia; instrucciones y estados temporales no son vigentes.
+
+
 **NO EJECUTAR.** [Mandato FER/Alfred](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/32#issuecomment-7238440207). Rama aislada. Diseño para piloto Contabo H2.10, no plataforma general. No modifica producto, permisos, servicios ni estado vivo. Alta 2→4 y gate humano cerrado INCREMENTAL_ADMISSION=PASS ([#32 7238709806](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/32#issuecomment-7238709806)). Candidato corregido B1/B2/B3 según [QA #38](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/38#issuecomment-7239736088), pendiente nueva aceptación focalizada. No autorización de activación.
 
 ## Autoridad y alternativas
