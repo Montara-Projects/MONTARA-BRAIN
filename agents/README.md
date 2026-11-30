@@ -5,7 +5,7 @@
 | Archi | Arquitectura y contratos | Activo · generación 002 |
 | Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 002 |
 | Eugenia | Engine y rendimiento | Activo · generación 001 |
-| Compi | Companion e integración local | Activo · generación 001 |
+| Compi | Companion e integración local | Activo · generación 002 |
 | Quasimodo | QA, regresiones y validación | Activo · generación 002 |
 
 FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. No se presupone que exista un chat activo ni una tarea asignada. Las identidades no son usuarios autenticados de GitHub.
@@ -17,3 +17,5 @@ FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. N
 Archi-002: generación activada por FER el 28/11/2026, sucesora de Archi-001; ramas y evidencias históricas conservadas. [Relevo](archi/HANDOVER.md).
 
 Quasimodo-002: generación activada por FER el 30/11/2026, sucesora de Quasimodo-001, primer [dictamen H3.5](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/48#issuecomment-7266974281). Relevo y operativa consolidados; histórico preservado. [Relevo](quasimodo/HANDOVER.md).
+
+Compi-002: generación activada por FER el 30/11/2026, sucesora de Compi-001. [Confirmación de activación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/53#issuecomment-7289536667), [relevo](compi/HANDOVER.md), operativa consolidada e histórico preservado; ramas anteriores no se renombran.
