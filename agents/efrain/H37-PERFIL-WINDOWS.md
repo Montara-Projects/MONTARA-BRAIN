@@ -63,3 +63,21 @@ Reutilizar package.py y manifest format 1 del histórico (no reconstruir), fijar
 
 ### Decisión material propuesta a Alfred/Eugenia
 Único candidato Gyan 9.1 directo, ZIP auténtico exacto, sin choco. Antes de ejecución, extracción y evidencia hash/tamaño de ambos ejecutables, licencia/procedencia; considerar cotejo 7z exacto si disponible legítimamente. Ratificación explícita del nuevo par de hashes y delta por Eugenia/Compi/Alfred, no guard genérico ni aceptación arbitraria. Después gate fuente acotado: resolución real, versión/flags/encoders libx264/aac, ABI/venv/ACL y preflight sin render; sólo si delta AV material lo exige, decidir prueba separada. No cambiar pines Engine/Core, no construir sucesor ni instalar en FER. Conservar correcciones argv/Git, no reintentar gate idéntico; próxima operación tras decisión material. AV0/build0, V1/host intactos.
+
+## 6. Procedencia audiovisual recuperada — 01/12/2026
+
+[Mandatos Alfred 7295403069/7295557976](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/60#issuecomment-7295557976), [investigación ampliada](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/513bce1d34f667100679cfa15178340f500a5215/docs/H37-INVESTIGACION-DISTRIBUCION.md), [entrega de evidencia #60](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/60#issuecomment-7295684488). Recuperado JÚPITER W3L 05/11, workflow b956b566916d5b9a98dbf2864338c4bce089af3b y run41932220683 completed/success exacto: shims Chocolatey no son binarios reales, solución bin privado y PATH hijo restringido. Precedente 9.0.2, no prueba identidad 9.1; no reproducido ni modificado V1.
+
+Cotejo efectivo separado [run46540678270/job142278226997](https://github.com/Montara-Projects/Montara-Core/actions/runs/46540678270/job/142278226997) completed/success, HEAD 2ab74c983941bbef8a1a8544d935198ae744e319, script c531e52bc58777f622ac3234df97af9abd92b897, workflow 861d06c2fb1fcb7d3543bc1c86f0d2e88dcdf9df. Primer run46540584667 FAIL antes de descarga por hash de checkout CRLF; corregido core.autocrlf=false sin alterar guard. Sólo dos archivos nuevos frente a dc70cc5, gate general y producto intactos. Extractor 7-Zip26.06 preinstalado en runner por ruta absoluta, SHA256 dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76; sin instalar Chocolatey ni otro extractor.
+
+| Objeto | Bytes | SHA256 |
+|---|---:|---|
+| Gyan 9.1 essentials 7z | 36671021 | 835b9a733445ba7a56a37a26cf7bde84e2f3ce7da2a8ec984276bb2abb1b922c |
+| Gyan 9.1 essentials ZIP | 119467219 | b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd |
+| bin/ffmpeg.exe (ambos) | 110590976 | ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07 |
+| bin/ffprobe.exe (ambos) | 110374912 | df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08 |
+| LICENSE (ambos) | 35147 | 8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903 |
+
+Tag Gyan9.1, fuente FFmpeg74e4393595. Digest publicado del 7z de Chocolatey9.1.0 coincide con el 7z Gyan descargado/rehash; ambos ejecutables y licencia extraídos de forma selectiva coinciden en tamaño y SHA256 entre 7z y ZIP autenticados. **PASS procedencia; no ejecución AV ni equivalencia perceptual nueva**. No prueba bytes de shim ni reconstrucción del runner H3.6. Licencia identificada por miembro y digest; no autorización redistribución.
+
+Propuesta: mantener ZIP fijado como proveedor de laboratorio, 7z sólo prueba puente histórica; nuevo par explícito de hashes reales debe recibir ACK Eugenia y aceptación Alfred antes de ejecutar el gate restante (versiones/flags/encoders/resolución, wheelhouse/venv/ABI/ACL/preflight). No sustituir guard automáticamente, no reescribir manifest histórico ni reproducir shim. Compi: sin cambio de contrato/layout/estado; criterio futuro manifest separa archivo proveedor, miembro real y ruta efectiva; consultar sólo delta empaquetado relevante. AV_EXECUTIONS=0, renders0/builds0. Main Core 8acd735d sin cambios. No kit, instalación humana ni gasto. 
