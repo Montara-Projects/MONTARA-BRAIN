@@ -1,5 +1,8 @@
 # D1 — cola persistente tras recuperación efectiva D2 (29/11/2026)
 
+> **HISTÓRICO — NO EJECUTAR SUS BLOQUES ADMINISTRATIVOS.** La promoción del 30/11/2026 ha concluido. Consultar [OPERACION-V2.md](../OPERACION-V2.md) e [inventario canónico](../BASELINE-OPERATIVA-V2.json). Se conserva íntegro el cuerpo original como evidencia; instrucciones y estados temporales no son vigentes.
+
+
 [Mandato Alfred-003](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7263207848), [aceptación real status D2](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7263175818). Tercera ventana PASS transporte/status real/cierre, FAIL QUEUE_NOT_DRAINED antes de quick_check/FK/recibos/backup/slot nuevo/switch. Edge inerte según Alfred. Status real SentinelX comprobado Efrain RC0: ACL active/exited, HTTP/ingress/worker inactive/dead, enrol not-found. Strict8 y disabled/file_ops intactos. No extrapolar todos los verbos operativos. No repetir loaders antiguos ni instalar transporte. No asumir fixture descartable ni arrancar worker, no cancelar ni recuperar trabajo desconocido, no SQL mutante.
 
 ## Diagnóstico mínimo y autoridad
