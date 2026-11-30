@@ -1,5 +1,8 @@
 # Backup definitivo de workspaces Engine y continuación (29/11/2026)
 
+> **HISTÓRICO — NO EJECUTAR SUS BLOQUES ADMINISTRATIVOS.** La promoción del 30/11/2026 ha concluido. Consultar [OPERACION-V2.md](../OPERACION-V2.md) e [inventario canónico](../BASELINE-OPERATIVA-V2.json). Se conserva íntegro el cuerpo original como evidencia; instrucciones y estados temporales no son vigentes.
+
+
 [Alfred #34 7264024743](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7264024743): inspección real BACKUPS root:0700 vacío; cuatro raíces UID piloto, modos regulares privados, attempts contiene dos symlinks 0777. Causa suficiente del rechazo: inventory histórico rechaza bits077 y symlinks. [Adaptador histórico](https://github.com/Montara-Projects/Montara-Core/blob/4a7fb469d5a750e1384685695cabb24523ed78a9/src/montara_core/adapters/zucker_engine.py) y [candidato Core](https://github.com/Montara-Projects/Montara-Core/blob/a2cb21c9a9b4474c630c4b53a6f5d4783f87e877/src/montara_core/adapters/zucker_engine.py) crean las mismas dos referencias; identidad/destino exactos en vivo aún por comprobar. D1/D2 y cancelación/cola0/recibo reales acreditados; no copiar un backup inexistente ni volver a ejecutar reuse-only. Status real cerrado RC0 comprobado, edge inerte según Alfred.
 
 ## Política de backup v2, permanente para ambos slots retenidos
