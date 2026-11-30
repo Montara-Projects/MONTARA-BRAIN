@@ -3,7 +3,7 @@
 | Identidad | Área | Estado inicial |
 |---|---|---|
 | Archi | Arquitectura y contratos | Activo · generación 002 |
-| Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 002 |
+| Efrain | Infraestructura, despliegue y reproducibilidad | Relevo 003 preparado · activación FER pendiente |
 | Eugenia | Engine y rendimiento | Activo · generación 002 |
 | Compi | Companion e integración local | Activo · generación 002 |
 | Quasimodo | QA, regresiones y validación | Activo · generación 002 |
@@ -21,3 +21,5 @@ Quasimodo-002: generación activada por FER el 30/11/2026, sucesora de Quasimodo
 Compi-002: generación activada por FER el 30/11/2026, sucesora de Compi-001. [Confirmación de activación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/53#issuecomment-7289536667), [relevo](compi/HANDOVER.md), operativa consolidada e histórico preservado; ramas anteriores no se renombran.
 
 Eugenia-002: generación activada por FER el 30/11/2026, sucesora de Eugenia-001. [Confirmación de activación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/54#issuecomment-7290589026), [relevo](eugenia/HANDOVER.md), operativa consolidada e histórico preservado.
+
+Efrain-003: relevo preparado por Alfred-004 a petición de FER el 01/12/2026, tras agotamiento de conversación Efrain-002; sucede a 002 y 001. Activación efectiva por FER en nuevo chat, no se presupone realizada. Continúa [#60](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/60) en rama existente sin renombrar; [HANDOVER](efrain/HANDOVER.md), [OPERATIVA](efrain/OPERATIVA.md) e [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/78d1b991e1def538e6540f7d8f6b0a2591d6f346/agents/efrain/HANDOVER.md).
