@@ -1,0 +1,191 @@
+{
+  "format": 1,
+  "purpose": "Inventario documental de baseline aceptada, no manifiesto ejecutable ni autorización de despliegue",
+  "release": {
+    "core": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+    "tree": "e9a749d28dbd16345ad86b8422d86b151627f1bd",
+    "renderer": "1fb15f87eb8df9e1ac08123fb7a8e79ffad1c24d",
+    "engine": "9af275b18535005e36bd289a68ceb4a1d2f6c506",
+    "slot": "66dd2e627d47",
+    "retained_slot": "c7e11118d2d1",
+    "schema": 5,
+    "python": "3.12.12",
+    "manifest_sha256": "ed75583d2705a6768f374d4e933d9f48b00356e77259918582197a8fa6d85c33",
+    "wheel_sha256": "66dd2e627d47412ec936be3f456e93dd261a25a884814e0c3ed509f26378a103",
+    "python_archive_sha256": "0fc397877213e4016a1505d6b9069cb36fc2d83074eb3f96996b291bafd351d9",
+    "sources_archive_sha256": "6f64849569d23d986d9ec4b7f3c3871306477f696b53238778965e0a9dcd1e8c",
+    "wheel_count": 22,
+    "deb_count": 148,
+    "cloudflared_sha256": "56f13335143ec0e22772963290683a84a04114a35ec64cbc794a4d39ff9bb8cf"
+  },
+  "sources": {
+    "helper": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-backup-links/ops-backup-next.py",
+      "git_blob": "be12848b4a2b6fc4ce1abdf32fc6e4478b9c2be5",
+      "bytes": 24386,
+      "installed_path": "/usr/local/sbin/montara-v2-ops-root"
+    },
+    "broker": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-backup-links/broker-next.py",
+      "git_blob": "8d406de2782095e82f497561457e9f8ce497d412",
+      "bytes": 2401,
+      "installed_path": "/usr/local/sbin/montara-v2-ops-broker.py"
+    },
+    "client": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-continuation/client.py",
+      "git_blob": "918ad4499c990d8279e1b5a957b39abd25a643b7",
+      "bytes": 1334,
+      "installed_path": "/usr/local/libexec/montara-v2-ops-client.py"
+    },
+    "ops_wrapper": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-continuation/ops-client.sh",
+      "git_blob": "2a7d4ee284cf0adec71cd998dbf265f5616f847b",
+      "bytes": 227,
+      "installed_path": "/usr/local/bin/montara-v2-ops"
+    },
+    "worker_wrapper": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-continuation/worker-client.sh",
+      "git_blob": "36086c75f76e0622b8525604b12041856703cb00",
+      "bytes": 161,
+      "installed_path": "/usr/local/bin/montara-pilot-worker-start"
+    },
+    "socket": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-continuation/montara-v2-ops.socket",
+      "git_blob": "daab2078da286bd97e858462fa6ca03a2df98c7d",
+      "bytes": 255,
+      "installed_path": "/etc/systemd/system/montara-v2-ops.socket"
+    },
+    "broker_service": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-continuation/montara-v2-ops@.service",
+      "git_blob": "04113921aaa47dda1bf5d4ef66e05c78719bc1f5",
+      "bytes": 305,
+      "installed_path": "/etc/systemd/system/montara-v2-ops@.service"
+    },
+    "installer": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-release/install-offline.py",
+      "git_blob": "716ebd8df407bd4d5303bed4e797494cd58bce3e",
+      "bytes": 8823
+    },
+    "manifest": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-release/manifest.json",
+      "git_blob": "db854d9640b35044e34152cd4fd8decac9fe9fe8",
+      "bytes": 6498
+    },
+    "state_gate": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-continuation/check-state.py",
+      "git_blob": "cfb6f0e8ba1bb9a7d56791301c9140b3683ec82f",
+      "bytes": 3024
+    },
+    "prepare": {
+      "repo": "Montara-Projects/MONTARA-BRAIN",
+      "commit": "7706b71e8da96e93a153404fbefb4c26316ec892",
+      "path": "agents/efrain/v2-release/prepare.sh",
+      "git_blob": "7bb56346f09a5221627c5f42ffc0ad51c64c3f6d",
+      "bytes": 4986
+    },
+    "http": {
+      "repo": "Montara-Projects/Montara-Core",
+      "commit": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+      "path": "release/h2.10/montara-pilot-http.service",
+      "git_blob": "d39310dd76febab0dfa371ee536c56832c9d53c1",
+      "bytes": 616
+    },
+    "worker": {
+      "repo": "Montara-Projects/Montara-Core",
+      "commit": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+      "path": "release/h2.10/montara-pilot-worker.service",
+      "git_blob": "6d9df7806b9567aa5fef4467f6984ef69f26af30",
+      "bytes": 895
+    },
+    "ingress": {
+      "repo": "Montara-Projects/Montara-Core",
+      "commit": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+      "path": "release/h2.10/montara-pilot-ingress.service",
+      "git_blob": "ebad4fc19cc26a7243541b395c2366d0b46e1278",
+      "bytes": 777
+    },
+    "acl": {
+      "repo": "Montara-Projects/Montara-Core",
+      "commit": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+      "path": "release/h2.10/montara-pilot-acl.service",
+      "git_blob": "1675a3a57a303ef78c514714e3081c628150c20d",
+      "bytes": 358
+    },
+    "host_baseline": {
+      "repo": "Montara-Projects/Montara-Core",
+      "commit": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+      "path": "release/h2.10/host-baseline-noble-20261127.json",
+      "git_blob": "ba9b0e317cc7b609bd4a4eb2eb52eb61fd646b5a",
+      "bytes": 1536
+    },
+    "host_check": {
+      "repo": "Montara-Projects/Montara-Core",
+      "commit": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+      "path": "release/h2.10/check-host-baseline.py",
+      "git_blob": "0638387e6ae965bbeebcc5ae48ed5de149036f51",
+      "bytes": 6366
+    },
+    "python_lock": {
+      "repo": "Montara-Projects/Montara-Core",
+      "commit": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+      "path": "release/manifests/h2.7-python-lock.json",
+      "git_blob": "81731b789adba706f2971e3260e56345f2b0381c",
+      "bytes": 7608
+    },
+    "ffmpeg_lock": {
+      "repo": "Montara-Projects/Montara-Core",
+      "commit": "a2cb21c9a9b4474c630c4b53a6f5d4783f87e877",
+      "path": "release/manifests/h2.6-ffmpeg-lock.json",
+      "git_blob": "f425eed4a28ef2c5bb60a042c0ffbfe9d11b59e6",
+      "bytes": 54163
+    }
+  },
+  "fixture_bank": [
+    {
+      "name": "camera-a.mp4",
+      "bytes": 63410,
+      "sha256": "f290175c1fb7f2587baf6e535b0f6adde0ad78b2d31ec250ae027a0590abfbc7"
+    },
+    {
+      "name": "camera-b.mp4",
+      "bytes": 63194,
+      "sha256": "2817a6ab4b4833f40a5eb9534a90c2c173d3affe408045594f54daa09d87674d"
+    },
+    {
+      "name": "master.wav",
+      "bytes": 576078,
+      "sha256": "8ae3abdb2fef54830f15e0177af8daa92cfb8481564fc9822a9acee950eaf33e"
+    }
+  ],
+  "evidence": {
+    "promotion": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7264312046",
+    "human_previous_receipt": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7264554268",
+    "human_new_render": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7264620899",
+    "qa": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7264201099"
+  },
+  "limits": [
+    "No instalación integral en VM limpia acreditada",
+    "No restauración real entre proveedores acreditada",
+    "No inventario vivo directo de archivos root; pines fuentes aprobadas y evidencia de promoción"
+  ]
+}

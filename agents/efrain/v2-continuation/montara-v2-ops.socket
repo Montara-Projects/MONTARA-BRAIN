@@ -1,0 +1,13 @@
+[Unit]
+Description=Montara V2 restricted local operations socket
+[Socket]
+ListenStream=/run/montara-v2-ops.sock
+SocketUser=root
+SocketGroup=sentinelx
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+Backlog=8
+RemoveOnStop=yes
+[Install]
+WantedBy=sockets.target
