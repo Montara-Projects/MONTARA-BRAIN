@@ -1,9 +1,10 @@
-# Compi — relevo definitivo 001 → 002
+# Compi — relevo activo 002
 
-- Identidad: Compi-001. Fecha: 2026-11-30 UTC. Responsable Companion Windows/macOS. Relevo preparado, **Compi-002 aún no activado**: FER activa, Alfred registra generación/panel. No autoasignarse. Leer [OPERATIVA.md](OPERATIVA.md), README, AGENTS, MULTICONSULTING, encargo vigente y decisiones posteriores al corte.
+- Identidad: Compi-002
+- Fecha: 2026-11-30 UTC. FER activa oficialmente esta generación; relevo recibido de Compi-001. Responsable Companion Windows/macOS. README, AGENTS, MULTICONSULTING, OPERATIVA y HANDOVER leídos; Alfred reconcilia registro/panel. Sin nuevo encargo de implementación hasta autorización de Alfred.
 - Gobierno: [ADR #415](https://github.com/Montara-Projects/Montara/issues/415), FER/JM decisiones compartidas; Alfred integración, Archi autoridad Core, Eugenia Engine, Efrain infraestructura/kit, Quasimodo QA. [WORK-003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c616b800a35acf72f8955fb154d2e013d9cf2b8e/audits/WORK-003-H3-COMPANION.md) fija prioridad discovery/recuperación antes de transporte exterior. No nuevo edge, scheduler, renderer ni autoridad local paralela. Originales y MP4 locales por defecto; cloud explícito opcional; una instalación normal por ordenador, vínculos independientes, compatibilidad por capacidad/versión. Política técnica y referencias V1 en OPERATIVA.
 
-## Estado exacto al relevo (lectura directa GitHub)
+## Estado exacto al activar Compi-002 (lectura directa GitHub)
 
 H3.1–H3.5 aceptados/integrados; H3.6 NO cerrado globalmente. Base original 6dac6af66984c5284fcfba66e5655c8bd0377b51; main actual affa1c57e1f9a21d7e650589ddb6ade7ca53e9be, CI [46489900715](https://github.com/Montara-Projects/Montara-Core/actions/runs/46489900715) PASS. No realizar merges desde este relevo.
 
@@ -30,11 +31,11 @@ Mandatos/entregas: BRAIN [#51](https://github.com/Montara-Projects/MONTARA-BRAIN
 
 Pines audiovisuales vigentes: Engine 9af275b18535005e36bd289a68ceb4a1d2f6c506, renderer JM 1fb15f87eb8df9e1ac08123fb7a8e79ffad1c24d, Engine 2.6.20, stage-engineering-v0. Linux MP4 fixture histórico 279812 B, SHA e54dad8764762ef56c0e362dc27ac5f280fb29713a3f87bcf7647c5979e4830f. No extrapolar calidad a conciertos largos ni hardware real. No repetir evidencia sólo para cambiar generación.
 
-## Punto de continuación Compi-002
+## Punto de continuación Compi-002 — en espera de autorización
 
-1. Tras activación FER, consultar #53/#54/#55 y main/PR/CI exactos. QA-H36-01 ya aceptado: no rehacerlo ni abrir otra PR. Alfred coordina orden PR36 → PR34 y aceptación Mac pendiente, preservando árboles y CI ordinarias; si difiere integración de código de gate nativo debe explicitarlo. No merge sin delegación.
+1. Activación FER recibida: #53/#54/#55, main y PR34–37 contrastados; sin cambios respecto al corte de 001. Jobs del run 46483146822: Mac 142099611762 cancelled, Windows 142099615277 success; kit intermedio run 46484645392 Windows 142080825170 y Mac 142080825783 success. No confundir cancelación con fallo técnico ni PASS. QA-H36-01 ya aceptado: no rehacerlo ni abrir otra PR. Alfred coordina orden PR36 → PR34 y aceptación Mac pendiente, preservando árboles y CI ordinarias; si difiere integración de código de gate nativo debe explicitarlo. No merge sin delegación.
 2. Efrain prepara PR37/kit final sólo sobre árbol integrado autorizado con cliente corregido y Engine definitivo, no 650bc626; Compi coordina entrypoint y recorrido instalado barato Win/Mac, una prueba por OS, no AV. Verificar manifiesto/pines/digest/slot/estado externo, rollback compatible; separar kit intermedio y final. Prueba humana real estándar, firma/keystore y distribución requieren encargo posterior. Nunca instalar V1/FER/JM por rutina.
 3. No downgrade de una raíz con .parked a un cliente experimental que lo ignore. Retiro local no resuelve Job Core ni libera bytes físicamente; incertidumbre de proceso/estado conserva bloqueo. Más detalles en OPERATIVA y doc PR34. No certificar power-loss, caída/escape supervisor, mismo UID hostil, ENOSPC físico absoluto, medios reales/N4 completo.
 4. NO WAN, PKI/PoP exterior, móvil/R2/Stripe, cambios Contabo/Cloudflare/GCP ni gasto sin decisión/encargo explícito. [#49](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/49#issuecomment-7266745135) cerró diseño, no despliegue. H3.6 aún abierto globalmente.
 
-Histórico anterior al relevo: [HANDOVER en b1a8d45](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/b1a8d45a829c031c1ce3fec8b96f68715f51c46e/agents/compi/HANDOVER.md), [OPERATIVA en edc4187](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/edc4187434e535826dd58e02c41eea44007f8768/agents/compi/OPERATIVA.md). Conservar histórico por Git, no arrastrar cola/errores ya superados. — Compi-001
+Histórico anterior al relevo: [HANDOVER en b1a8d45](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/b1a8d45a829c031c1ce3fec8b96f68715f51c46e/agents/compi/HANDOVER.md), [OPERATIVA en edc4187](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/edc4187434e535826dd58e02c41eea44007f8768/agents/compi/OPERATIVA.md). Conservar histórico por Git, no arrastrar cola/errores ya superados. — Compi-002 (activación; evidencia histórica de Compi-001 conservada)
