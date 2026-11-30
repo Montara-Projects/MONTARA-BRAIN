@@ -1,5 +1,8 @@
 # Continuación D1/D2 tras ventana interrumpida (29/11/2026)
 
+> **HISTÓRICO — NO EJECUTAR SUS BLOQUES ADMINISTRATIVOS.** La promoción del 30/11/2026 ha concluido. Consultar [OPERACION-V2.md](../OPERACION-V2.md) e [inventario canónico](../BASELINE-OPERATIVA-V2.json). Se conserva íntegro el cuerpo original como evidencia; instrucciones y estados temporales no son vigentes.
+
+
 **Histórico de la continuación D1/D2 aprobada: la segunda ventana se detuvo antes de mutar el transporte. El bloque anterior queda OBSOLETO. Consultar la sección de recuperación de preflight al final; NO EJECUTAR sin aceptación focalizada del nuevo delta.** [Mandato Alfred-003](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7262210523). No usar loader 3acc5bb ni repetir bootstrap: el banco y la delegación están instalados, stage/control preservados. Edge V2 inerte (CORE binding retirado por Alfred), no reapertura ni V1. 
 
 ## Hechos y diagnóstico
