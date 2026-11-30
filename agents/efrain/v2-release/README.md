@@ -1,5 +1,8 @@
 # Release integrado a2cb21c — N2/N3/N5
 
+> **HISTÓRICO — NO EJECUTAR SUS BLOQUES ADMINISTRATIVOS.** La promoción del 30/11/2026 ha concluido. Consultar [OPERACION-V2.md](../OPERACION-V2.md) e [inventario canónico](../BASELINE-OPERATIVA-V2.json). Se conserva íntegro el cuerpo original como evidencia; instrucciones y estados temporales no son vigentes.
+
+
 **Candidato R1 corregido, NO EJECUTAR hasta aceptación focalizada R1 y autorización final FER.** [Mandato Alfred](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7248210138); [GO B1/B2/B3](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/34#issuecomment-7248171044) exacto PR33 c6d71cbc, no repetir. Core main a2cb21c9a9b4474c630c4b53a6f5d4783f87e877, árbol e9a749d28dbd16345ad86b8422d86b151627f1bd idéntico candidato QA, [main CI](https://github.com/Montara-Projects/Montara-Core/actions/runs/46205786396) completed/success. Baseline instalada sigue histórica wheel c7e11118d2d1c5bffe658b3ed2ef11ed8101e47e6ef027bd6a601c442bb8304f; no tocar servidor activo. No merge propio, nuevo gasto ni renders.
 
 ## Artefactos y gates
