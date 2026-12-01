@@ -61,3 +61,60 @@ Alfred acepta CI/merge PR45 y pin exacto (cotejar tree runtime; si merge SHA dis
 [Gate inicial46732175408/job142946233050](https://github.com/Montara-Projects/Montara-Core/actions/runs/46732175408/job/142946233050) HEAD6368561306000765cbc2c79725d4f821a3186784/treecaba1d348ad3f3bea42d766129415d10a24f89c1, rama temporal efrain-003/h38-incremental-gate, 5 adiciones QA excluidas de PR46. completed/failure; exact provenance, NuGet/Gyan/MinGit/checkouts, 22 wheels, PS5.1 parse y rechazo Server guard PASS. Baseline format2 scratch real setup únicamente (ZIP113929551 B SHA256 930195889d859e24f6bcd3d927f831c3543e9484f51b469263b2d9e5fc22e88b, seal1c669105053623d15255f2e0a416d4f0b5d406e142ccfc3b6b397d91c4a8058e), NO identidad FER ni old gate. Retiro/boot/TTY/host admisión simulados explícitos, no prueba física. Presupuesto old venv349862936 B, wheel expanded341118241 B (4675 entries), persistente729625652 B, pico1157001557 B, piso2147483648 B; no medición física FER. Paquete nuevo construido/instalado (digest6be89d810a44c80e1aa8b856e19bed6b64750b247728cf80a036740c4c1bb04e), preflight interno alcanzado, STOP en sel.shared post build PackageRefused shared profile tree, no candidato admitido ni selector. [Diagnóstico7323906899](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/62#issuecomment-7323906899): no distingue Python/Git; inspección reveló omisión PYTHONDONTWRITEBYTECODE=1 al limpiar PYTHON* para hijos, venv/ensurepip/backend podrían escribir caches en base; causa plausible, no diff causal exacto del primer run (scratch efímero). No relajar rehash ni borrar archivos para esconder discrepancia.
 
 Delta focal [7323964989](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/62#issuecomment-7323964989): PR46 HEAD44b1f14146d0e5f711e48cf580dc7303aacd5bf5/tree2cf59d6d37dfaee238817744360bb720a31d0c9b, sólo package.py blob ae1eb74cccadabaa77c18df8c28846be04a14dfe (clean_env restaura PYTHONDONTWRITEBYTECODE=1 y crea venv con base absoluta -I -B y entorno limpio) y selector.py cdb32a89623e4199006c73e81459083dad04b0c5 (entorno hijo y checks Python/Git separados). Sin cambiar pins, Compi, runtime o ADR. CI Linux46733150047 completed/success exacto. Nueva ejecución justificada [46733308282/job142950283406](https://github.com/Montara-Projects/Montara-Core/actions/runs/46733308282/job/142950283406), HEADba06ad1ce8f70af58482f02061f129a0ac38b31d/treec773d3c9ee6dd4798443a79a952d5921e6862516, rama efrain-003/h38-incremental-gate-fix, diagnóstico inventario sólo ante fallo, PS5.1 hash bootstrap; gate aún in_progress al corte. No repetir pruebas QA/seam ni AV; reconstrucción baseline scratch sólo necesaria por runner efímero. Custodia metadata, no binarios, no host/reinicio/retiro/cleanup. No ejecutar aún.
+
+
+## 7. Bloque de intervención futura (NO EJECUTAR hasta GO Alfred y FER)
+
+Preparado para el pin de receta 44b1f14146d0e5f711e48cf580dc7303aacd5bf5/tree2cf59d6d37dfaee238817744360bb720a31d0c9b, sujeto al resultado del gate y aceptación; si cambia, regenerar bloque exacto y no usar el antiguo. Bootstrap update.ps1 blob6e23648efa75523211dfb3b41449b114c07f9f81, 10757 bytes, SHA256 467c8f53f48dd9f964b4dd075a255ea5c79522ad9bd4ecf5f3d78c79285ea9d6. El bloque exterior es preparación documental, no ejecutado en FER. Una sola intervención PS5.1 x64 ordinaria; no se pide el ZIP histórico de nuevo. Descarga sólo el bootstrap (fuente); etapa privada exclusiva, reutilizable si íntegra tras Restart completo voluntario. No ejecutar código de red sin hash, no policy bypass, no volver a descargar si existe parcial, no borrar.
+
+```powershell
+$ErrorActionPreference='Stop'
+$revision='44b1f14146d0e5f711e48cf580dc7303aacd5bf5'
+$tree='2cf59d6d37dfaee238817744360bb720a31d0c9b'
+$expected='467c8f53f48dd9f964b4dd075a255ea5c79522ad9bd4ecf5f3d78c79285ea9d6'
+$u=[Security.Principal.WindowsIdentity]::GetCurrent().User
+$principal=New-Object Security.Principal.WindowsPrincipal ([Security.Principal.WindowsIdentity]::GetCurrent())
+$os=Get-CimInstance Win32_OperatingSystem
+if($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -or $os.ProductType -ne 1 -or [int]$os.BuildNumber -ne 19045 -or ![Environment]::Is64BitProcess -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64'){throw 'STOP perfil'}
+$local=[Environment]::GetFolderPath('LocalApplicationData')
+$x=Get-Item -LiteralPath $local -Force
+while($null -ne $x){if($x.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'STOP reparse'};$x=$x.Parent}
+$drive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($local))
+if($drive.DriveType -ne 'Fixed' -or $drive.DriveFormat -ne 'NTFS' -or $drive.AvailableFreeSpace -lt 2GB){throw 'STOP volumen/espacio'}
+$stage=Join-Path $local ('MontaraV2Update-'+$revision.Substring(0,12))
+$new=!(Test-Path -LiteralPath $stage)
+if($new){
+ $acl=New-Object Security.AccessControl.DirectorySecurity
+ $acl.SetOwner($u);$acl.SetAccessRuleProtection($true,$false)
+ foreach($sid in @($u,[Security.Principal.SecurityIdentifier]::new('S-1-5-18'))){
+  $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow'))
+ }
+ [void][IO.Directory]::CreateDirectory($stage,$acl)
+}
+$item=Get-Item -LiteralPath $stage -Force
+if(!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'STOP staging'}
+$actual=Get-Acl -LiteralPath $stage
+if($actual.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $u.Value -or !$actual.AreAccessRulesProtected){throw 'STOP ACL'}
+$own=$false
+foreach($ace in $actual.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){
+ if($ace.IdentityReference.Value -notin @($u.Value,'S-1-5-18') -or $ace.AccessControlType -ne 'Allow'){throw 'STOP ACL'}
+ if($ace.IdentityReference.Value -eq $u.Value -and ($ace.FileSystemRights -band [Security.AccessControl.FileSystemRights]::FullControl) -eq [Security.AccessControl.FileSystemRights]::FullControl){$own=$true}
+}
+if(!$own){throw 'STOP owner rights'}
+$script=Join-Path $stage 'update.ps1'
+if($new){
+ $curl=Join-Path $env:SystemRoot 'System32\curl.exe'
+ $url="https://raw.githubusercontent.com/Montara-Projects/Montara-Core/$revision/release/companion-h3.8-incremental/update.ps1"
+ & $curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 10757 --output $script $url
+ if($LASTEXITCODE -ne 0){throw 'STOP descarga; preservar'}
+}
+$f=Get-Item -LiteralPath $script -Force
+if($f.PSIsContainer -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $f.Length -ne 10757 -or (Get-FileHash -LiteralPath $script -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected){throw 'STOP integridad bootstrap'}
+$ps=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+# ONLY with real FER consent recorded after Alfred accepts the exact recipe:
+& $ps -NoProfile -File $script -Mode Update -RecipeCommit $revision -RecipeTree $tree -Approval FER_APPROVED_H38_INCREMENTAL
+if($LASTEXITCODE -ne 0){throw 'STOP actualizacion; preservar'}
+
+```
+
+Update contiene Plan (inventario y presupuesto), consentimiento staging código, prepare/resolve/verify exactos con TTY, prueba real del SO y posible RECOVERY_PAUSED. Si se requiere Restart completo, detener aquí, no apagar/fast startup; tras autorización y reinicio, mismo bloque reusa staging verificado y receta, no descargar otra vez ni repetir ensayo. Si STOP por cualquier otra causa, preservar y diagnosticar; no reintentar por rutina. Compartir únicamente marcadores saneados. No autoarranque ni ensayo: tras candidato físico nuevo aceptado y autorización independiente, reutilizar mismo bootstrap verificado con -Mode Experiment -RecipeCommit/-RecipeTree exactos -CandidateSha256 digest nuevo y -Approval FER_APPROVED_H38_CONTINUATION. No usar digest runner ni histórico. La autorización del usuario no se sustituye por marcadores. 
