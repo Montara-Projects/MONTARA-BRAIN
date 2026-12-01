@@ -1,0 +1,95 @@
+{
+  "issue": {
+    "html_url": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/55"
+  },
+  "pr": {
+    "html_url": "https://github.com/Montara-Projects/Montara-Core/pull/37",
+    "head": {
+      "sha": "c646df9e899f5f9dec0eca3023d4ddb0208af8f7",
+      "ref": "efrain-002/h3-6-package"
+    },
+    "base": {
+      "ref": "main"
+    },
+    "merged": true,
+    "merge_commit_sha": "8099e4aa1b62710f96e8479434454b65d89a7c68"
+  },
+  "comentarios": [
+    {
+      "id": 7291395813,
+      "html_url": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/55#issuecomment-7291395813",
+      "issue_url": "https://api.github.com/repos/Montara-Projects/MONTARA-BRAIN/issues/55"
+    },
+    {
+      "id": 7291529252,
+      "html_url": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/55#issuecomment-7291529252",
+      "issue_url": "https://api.github.com/repos/Montara-Projects/MONTARA-BRAIN/issues/55"
+    }
+  ],
+  "ejecuciones": [
+    {
+      "run": {
+        "id": 46505337664,
+        "html_url": "https://github.com/Montara-Projects/Montara-Core/actions/runs/46505337664",
+        "head_sha": "c646df9e899f5f9dec0eca3023d4ddb0208af8f7",
+        "head_branch": "efrain-002/h3-6-package",
+        "run_attempt": 1,
+        "path": ".github/workflows/companion-h3-6-package.yml",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      "jobs": {
+        "total_count": 2,
+        "jobs": [
+          {
+            "id": 142153960869,
+            "name": "package (windows-2022)",
+            "run_id": 46505337664,
+            "run_attempt": 1,
+            "head_sha": "c646df9e899f5f9dec0eca3023d4ddb0208af8f7",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 142153961518,
+            "name": "package (macos-15)",
+            "run_id": 46505337664,
+            "run_attempt": 1,
+            "head_sha": "c646df9e899f5f9dec0eca3023d4ddb0208af8f7",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    },
+    {
+      "run": {
+        "id": 46509809204,
+        "html_url": "https://github.com/Montara-Projects/Montara-Core/actions/runs/46509809204",
+        "head_sha": "8099e4aa1b62710f96e8479434454b65d89a7c68",
+        "head_branch": "main",
+        "run_attempt": 1,
+        "path": ".github/workflows/ci.yml",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      "jobs": {
+        "total_count": 1,
+        "jobs": [
+          {
+            "id": 142169752974,
+            "name": "package-smoke",
+            "run_id": 46509809204,
+            "run_attempt": 1,
+            "head_sha": "8099e4aa1b62710f96e8479434454b65d89a7c68",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    }
+  ],
+  "panel": null
+}
