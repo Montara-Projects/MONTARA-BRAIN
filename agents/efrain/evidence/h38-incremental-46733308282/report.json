@@ -1,0 +1,79 @@
+{
+  "scope": "RUNNER_ONLY; synthetic retirement boundary; selector FAIL; NOT FER; NOT READY",
+  "run": 46733308282,
+  "job": 142950283406,
+  "head": "ba06ad1ce8f70af58482f02061f129a0ac38b31d",
+  "manifest_sha256": "741f0e4b56936548957f9b737202915d6aeac390556b1d915668b598acdf7431",
+  "candidate_record_from_log": {
+    "archive_bytes": 113932938,
+    "archive_sha256": "d28d1df1f1e7f301ff59cc06675da45f5829acd253c327c7917cbf450ffdd14e",
+    "core_commit": "bad138dd5dce19999530a14908dfab5ccd36b70d",
+    "core_tree": "59d8f6f08aea880f3834a5e993da08344d9bcfdd",
+    "engine_commit": "9af275b18535005e36bd289a68ceb4a1d2f6c506",
+    "engine_tree": "6f128e48e8691b613e8694ef9de14386bbcb7cda",
+    "format": 1,
+    "installed_seal_sha256": "0696688c12d3f73a665c152a51f3dedc9a96f713cfb08de83657b494caa25207",
+    "layout": "short-v1",
+    "manifest_sha256": "741f0e4b56936548957f9b737202915d6aeac390556b1d915668b598acdf7431",
+    "old_candidate_sha256": "4efc91698dda2591d337243116aff859ee664386f75fa4c0e41a1763ea88a64f",
+    "original_record_sha256": "7edddf6fe406fabf5c891410f9a228a2ce470310ccbdba97c6b651404183a81b",
+    "recipe_commit": "44b1f14146d0e5f711e48cf580dc7303aacd5bf5",
+    "recipe_files": {
+      "release/companion-h3.8-incremental/CONTINUACION.md": "215e15ed2876b5a0dc49f0d267f714c9e00cb2627362b6d428c04578dee315c5",
+      "release/companion-h3.8-incremental/README.md": "8f96b2b768b6de4be3d79122010670b89e33862f70a15ccce428c52a8b4fafaf",
+      "release/companion-h3.8-incremental/check-plan.json": "aa5383a9a82bf681a86b4fc4fc06a8169e0a73d597e6c0c3b2eab642a4051025",
+      "release/companion-h3.8-incremental/continue_experiment.py": "b011bed96365efe382b2a436f4f42601ac74420d861f37e0c3934ba242271c20",
+      "release/companion-h3.8-incremental/launch.py": "e0a777c41f3e17b53c1b13b5c7616107be258d5635d8a7f98724d5ffbbe29504",
+      "release/companion-h3.8-incremental/package.py": "96a906da7c4c9eda26c17b6acd816b574fe6eb89d1372f06d74ed1116432e28c",
+      "release/companion-h3.8-incremental/provision.py": "dd571aa3ce6abd3cada77ae3c05200db55db45b68f8c0ededab36ecd60f632b8",
+      "release/companion-h3.8-incremental/selector.py": "7ea5ea2ffac11a638c06e748bd318dbd66e53a5019afc0cc91a148edaf526b9d",
+      "release/companion-h3.8-incremental/test_continuation.py": "6d7d3cd1eadd1ada6f4928704d6416847e76721253b6a01086de6c511fba5a79",
+      "release/companion-h3.8-incremental/test_incremental_plan.py": "338e50ab197078af335a07a50a3ee6ed2b49774fd22db4c8b38006353efd81e5",
+      "release/companion-h3.8-incremental/update.ps1": "467c8f53f48dd9f964b4dd075a255ea5c79522ad9bd4ecf5f3d78c79285ea9d6",
+      "release/companion-h3.8-incremental/wheel-lock.json": "913ba0dbd243a171600dae6fc833e9be02acdbec376c83cbec3dd20685ec439f",
+      "release/companion-h3.8/RECUPERACION-FER.md": "ee9eb519121055609bf6e00ca7dc99e7c605f2087520a06b2cf3b9a055904e37",
+      "release/companion-h3.8/recover_fixture.py": "67a45470abecbbe2288c56085a5011da695ab017a5c17f677a84b71e073e5b8f",
+      "release/companion-h3.8/test_recover_fixture.py": "1071d77bcfd61e355c63278da1335b4b01c7432bbba0f54283dbdc4bb3d9d875"
+    },
+    "recipe_tree": "2cf59d6d37dfaee238817744360bb720a31d0c9b",
+    "recovery": {
+      "complete_sha256": "f20bfcade27b7ef7f56a4893052fe0ba44fed7ab3fcae7761d6d6b38acc20f34",
+      "fence_sha256": "dafbe2e237538d78ec58ac1dfe1b84a36f4675c37f9aa58759472c44e6b5097e",
+      "plan_sha256": "d340960599a64b4f9169845f705cbef6abd1dae3046d37193c2eced0b53ae809"
+    },
+    "renderer_commit": "1fb15f87eb8df9e1ac08123fb7a8e79ffad1c24d",
+    "renderer_tree": "08d1f8698f105b3dd5d972880a15b810b751f55f",
+    "scope": "FER-synthetic-laboratory-incremental",
+    "slot_relative_path": "slots/d28d1df1f1e7f301ff59cc06675da45f5829acd253c327c7917cbf450ffdd14e"
+  },
+  "budget": {
+    "admissible": true,
+    "floor_bytes": 2147483648,
+    "free_bytes": 234041987072,
+    "old_venv_logical_bytes": 349862936,
+    "peak_budget_bytes": 1157001557,
+    "persistent_budget_bytes": 729625652,
+    "scope": "estimate from previous seal/ZIP central directory; not allocated bytes or hard cap",
+    "wheel_entries": 4675,
+    "wheel_expanded_bytes": 341118241
+  },
+  "space": {
+    "before_free_bytes": 234041982976,
+    "after_free_bytes": 233419223040,
+    "minimum_sampled_free_bytes": 233419239424,
+    "scope": "checkpoint samples, not physical peak"
+  },
+  "logical": {
+    "additional_total_retained": 604196529,
+    "new_archive": 113932938,
+    "new_slot": 465718856,
+    "new_venv": 349868241,
+    "old_slot": 465704548,
+    "update_tree_including_archive": 138477673
+  },
+  "existing_profile_slot_state_rehash": "PASS",
+  "dependency_redownloads": 0,
+  "third_party_wheelhouse_copy_bytes": 0,
+  "selector": "FAIL_PRIVATE_OWNER",
+  "av_renders": 0
+}
