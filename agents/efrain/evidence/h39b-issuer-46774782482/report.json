@@ -1,0 +1,107 @@
+{
+  "scope": "issuer and synthetic TLS only, not Core authorization or end-to-end enrollment; same process/UID; no production custody",
+  "base": "0116437989bb0f7f31b2d698cfec3fda93dbef06",
+  "head": "a02f2ccd27e5a6e4170542c284226623b232ea4e",
+  "tree": "ff7ff20297cf6536ac093e4a1178abf295335086",
+  "run": 46774782482,
+  "job": 143097314701,
+  "conclusion": "success",
+  "network": "namespace loopback only; no default routes; no egress during test",
+  "checks": {
+    "ca_bound": true,
+    "client_eku": true,
+    "csr_rejections_each_entry": 11,
+    "distinct_keys": true,
+    "exact_expiry": true,
+    "neutral_subject": true,
+    "no_ca_key_file": true,
+    "signature_verified": true,
+    "time_rejections": 6
+  },
+  "tls": {
+    "initial_direct": true,
+    "new_key_relay": true,
+    "peer_der_matches": true,
+    "scope": "synthetic TLS only; old certificate retirement is Core responsibility",
+    "separate_server_client_ca": true
+  },
+  "load": [
+    {
+      "combined": {
+        "max_ms": 0.6988,
+        "p95_ms": 0.6988,
+        "samples": 2
+      },
+      "inspect": {
+        "max_ms": 0.2787,
+        "p95_ms": 0.2787,
+        "samples": 2
+      },
+      "issue": {
+        "max_ms": 0.4202,
+        "p95_ms": 0.4202,
+        "samples": 2
+      },
+      "issued": 2,
+      "process_cpu_ms": 1.484,
+      "process_cpu_percent_one_core": 105.861,
+      "process_peak_rss_bytes": 39809024,
+      "scope": "issuer only; excludes Core/SQLite/OIDC/network, no claim of end-to-end deadline",
+      "wall_ms": 1.4019,
+      "workers": 1
+    },
+    {
+      "combined": {
+        "max_ms": 1.5247,
+        "p95_ms": 1.5247,
+        "samples": 8
+      },
+      "inspect": {
+        "max_ms": 0.6546,
+        "p95_ms": 0.6546,
+        "samples": 8
+      },
+      "issue": {
+        "max_ms": 1.2334,
+        "p95_ms": 1.2334,
+        "samples": 8
+      },
+      "issued": 8,
+      "process_cpu_ms": 5.0805,
+      "process_cpu_percent_one_core": 142.612,
+      "process_peak_rss_bytes": 39940096,
+      "scope": "issuer only; excludes Core/SQLite/OIDC/network, no claim of end-to-end deadline",
+      "wall_ms": 3.5625,
+      "workers": 4
+    },
+    {
+      "combined": {
+        "max_ms": 5.5912,
+        "p95_ms": 5.5219,
+        "samples": 24
+      },
+      "inspect": {
+        "max_ms": 2.5024,
+        "p95_ms": 2.0578,
+        "samples": 24
+      },
+      "issue": {
+        "max_ms": 5.403,
+        "p95_ms": 4.2777,
+        "samples": 24
+      },
+      "issued": 24,
+      "process_cpu_ms": 14.4426,
+      "process_cpu_percent_one_core": 156.698,
+      "process_peak_rss_bytes": 40464384,
+      "scope": "issuer only; excludes Core/SQLite/OIDC/network, no claim of end-to-end deadline",
+      "wall_ms": 9.2168,
+      "workers": 12
+    }
+  ],
+  "core_starts": 0,
+  "av_renders": 0,
+  "public_ports": 0,
+  "host_actions": 0,
+  "binary_artifacts": 0
+}
