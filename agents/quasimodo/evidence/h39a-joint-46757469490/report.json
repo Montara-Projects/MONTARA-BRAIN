@@ -1,0 +1,426 @@
+{
+  "scope": "H3.9a Core real, synthetic metadata, isolated loopback network, shared process/UID; four synchronized discovery rounds per route and population; successful latency only, failures reported separately; not WAN",
+  "candidate": "dbbcff200d6c018b6cc77bf65ba4387db6555591",
+  "tree": "165469afb4e1960796f6e8bcdfd3681a9ffb60cd",
+  "qa_head": "f2127b54dade2683258c7241b52c80b4c80aeaaa",
+  "run": 46757469490,
+  "linux_job": 143036853451,
+  "linux_conclusion": "failure",
+  "failure_after_accredited_phases": "harness attempted multiple simultaneous domain jobs; global running-job claim preexisting returns null; assign HTTP400. Idle/renew phases not accredited.",
+  "mac_job": 143036852776,
+  "mac_conclusion": "success",
+  "mac_duration_s": 36.819,
+  "security_markers": [
+    "RELAY_PEER_HOST_SCOPE_BUSY_CUT=PASS",
+    "NO_AUTOMATIC_RETRY=PASS",
+    "SHARED_PEER_RATE_ACROSS_ROUTES=PASS",
+    "CROSS_ROUTE_ACK_RECOVERY_LEGACY_RECEIPT=PASS",
+    "RECEIPTS=1",
+    "AV_RENDERS=0",
+    "REEXECUTIONS=0"
+  ],
+  "capacity": [
+    {
+      "client": {
+        "metadata_rx": 72,
+        "metadata_tx": 660,
+        "receipt_rx": 0,
+        "requests_sent": 4,
+        "responses_read": 4
+      },
+      "links": 1,
+      "metrics": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 4,
+        "successful": {
+          "max_ms": 45.8398,
+          "p50_ms": 45.4814,
+          "p95_ms": 45.8398,
+          "samples": 4
+        }
+      },
+      "peak_active_cumulative": 2,
+      "relay": {
+        "accepted": 0,
+        "admitted": 0,
+        "closed": 0,
+        "connected": 0,
+        "core_to_device_bytes": 0,
+        "device_to_core_bytes": 0,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "rejected": 0,
+        "worker_cpu_ns": 0
+      },
+      "resource": {
+        "process_cpu_ms": 30.9989,
+        "process_cpu_percent_one_core": 2.377,
+        "process_peak_rss_bytes": 56684544,
+        "wall_ms": 1304.1125
+      },
+      "rounds": 4,
+      "route": "direct",
+      "server": {
+        "accepted": 4,
+        "deadline_expired": 0,
+        "dispatch_busy": 0,
+        "dispatch_finished": 4,
+        "dispatch_seconds": 0.008170727999996075,
+        "dispatch_started": 4,
+        "peer_rejected": 0,
+        "pre_tls_rejected": 0,
+        "tls_attempts": 4,
+        "tls_failures": 0,
+        "tls_successes": 4
+      },
+      "sqlite_wait": "NOT_MEASURED"
+    },
+    {
+      "client": {
+        "metadata_rx": 72,
+        "metadata_tx": 660,
+        "receipt_rx": 0,
+        "requests_sent": 4,
+        "responses_read": 4
+      },
+      "links": 1,
+      "metrics": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 4,
+        "successful": {
+          "max_ms": 219.4219,
+          "p50_ms": 48.8082,
+          "p95_ms": 219.4219,
+          "samples": 4
+        }
+      },
+      "peak_active_cumulative": 2,
+      "relay": {
+        "accepted": 4,
+        "admitted": 4,
+        "closed": 4,
+        "connected": 4,
+        "core_to_device_bytes": 5720,
+        "device_to_core_bytes": 7168,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "rejected": 0,
+        "worker_cpu_ns": 2708096
+      },
+      "resource": {
+        "process_cpu_ms": 36.3935,
+        "process_cpu_percent_one_core": 2.323,
+        "process_peak_rss_bytes": 56815616,
+        "wall_ms": 1566.8142
+      },
+      "rounds": 4,
+      "route": "relay",
+      "server": {
+        "accepted": 4,
+        "deadline_expired": 0,
+        "dispatch_busy": 0,
+        "dispatch_finished": 4,
+        "dispatch_seconds": 0.2667438380000249,
+        "dispatch_started": 4,
+        "peer_rejected": 0,
+        "pre_tls_rejected": 0,
+        "tls_attempts": 4,
+        "tls_failures": 0,
+        "tls_successes": 4
+      },
+      "sqlite_wait": "NOT_MEASURED"
+    },
+    {
+      "client": {
+        "metadata_rx": 72,
+        "metadata_tx": 2640,
+        "receipt_rx": 0,
+        "requests_sent": 16,
+        "responses_read": 4
+      },
+      "links": 4,
+      "metrics": {
+        "dropped": 0,
+        "error": 12,
+        "failed": {
+          "max_ms": 46.38,
+          "p50_ms": 45.2295,
+          "p95_ms": 46.38,
+          "samples": 12
+        },
+        "ok": 4,
+        "successful": {
+          "max_ms": 48.3002,
+          "p50_ms": 46.8898,
+          "p95_ms": 48.3002,
+          "samples": 4
+        }
+      },
+      "peak_active_cumulative": 4,
+      "relay": {
+        "accepted": 0,
+        "admitted": 0,
+        "closed": 0,
+        "connected": 0,
+        "core_to_device_bytes": 0,
+        "device_to_core_bytes": 0,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "rejected": 0,
+        "worker_cpu_ns": 0
+      },
+      "resource": {
+        "process_cpu_ms": 84.2376,
+        "process_cpu_percent_one_core": 6.407,
+        "process_peak_rss_bytes": 57864192,
+        "wall_ms": 1314.8468
+      },
+      "rounds": 4,
+      "route": "direct",
+      "server": {
+        "accepted": 16,
+        "deadline_expired": 0,
+        "dispatch_busy": 12,
+        "dispatch_finished": 4,
+        "dispatch_seconds": 0.013226350000010711,
+        "dispatch_started": 4,
+        "peer_rejected": 0,
+        "pre_tls_rejected": 0,
+        "tls_attempts": 16,
+        "tls_failures": 0,
+        "tls_successes": 16
+      },
+      "sqlite_wait": "NOT_MEASURED"
+    },
+    {
+      "client": {
+        "metadata_rx": 72,
+        "metadata_tx": 2640,
+        "receipt_rx": 0,
+        "requests_sent": 16,
+        "responses_read": 4
+      },
+      "links": 4,
+      "metrics": {
+        "dropped": 0,
+        "error": 12,
+        "failed": {
+          "max_ms": 48.8212,
+          "p50_ms": 46.9956,
+          "p95_ms": 48.8212,
+          "samples": 12
+        },
+        "ok": 4,
+        "successful": {
+          "max_ms": 50.4719,
+          "p50_ms": 49.4896,
+          "p95_ms": 50.4719,
+          "samples": 4
+        }
+      },
+      "peak_active_cumulative": 4,
+      "relay": {
+        "accepted": 16,
+        "admitted": 16,
+        "closed": 16,
+        "connected": 16,
+        "core_to_device_bytes": 23180,
+        "device_to_core_bytes": 28661,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "rejected": 0,
+        "worker_cpu_ns": 10681710
+      },
+      "resource": {
+        "process_cpu_ms": 101.9694,
+        "process_cpu_percent_one_core": 7.7,
+        "process_peak_rss_bytes": 59297792,
+        "wall_ms": 1324.2313
+      },
+      "rounds": 4,
+      "route": "relay",
+      "server": {
+        "accepted": 16,
+        "deadline_expired": 0,
+        "dispatch_busy": 12,
+        "dispatch_finished": 4,
+        "dispatch_seconds": 0.015996642999979827,
+        "dispatch_started": 4,
+        "peer_rejected": 0,
+        "pre_tls_rejected": 0,
+        "tls_attempts": 16,
+        "tls_failures": 0,
+        "tls_successes": 16
+      },
+      "sqlite_wait": "NOT_MEASURED"
+    },
+    {
+      "client": {
+        "metadata_rx": 234,
+        "metadata_tx": 7920,
+        "receipt_rx": 0,
+        "requests_sent": 48,
+        "responses_read": 13
+      },
+      "links": 12,
+      "metrics": {
+        "dropped": 0,
+        "error": 35,
+        "failed": {
+          "max_ms": 54.9401,
+          "p50_ms": 50.1676,
+          "p95_ms": 54.8599,
+          "samples": 35
+        },
+        "ok": 13,
+        "successful": {
+          "max_ms": 58.7463,
+          "p50_ms": 52.8466,
+          "p95_ms": 58.7463,
+          "samples": 13
+        }
+      },
+      "peak_active_cumulative": 12,
+      "relay": {
+        "accepted": 0,
+        "admitted": 0,
+        "closed": 0,
+        "connected": 0,
+        "core_to_device_bytes": 0,
+        "device_to_core_bytes": 0,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "rejected": 0,
+        "worker_cpu_ns": 0
+      },
+      "resource": {
+        "process_cpu_ms": 223.5754,
+        "process_cpu_percent_one_core": 16.516,
+        "process_peak_rss_bytes": 61788160,
+        "wall_ms": 1353.7062
+      },
+      "rounds": 4,
+      "route": "direct",
+      "server": {
+        "accepted": 48,
+        "deadline_expired": 0,
+        "dispatch_busy": 35,
+        "dispatch_finished": 13,
+        "dispatch_seconds": 0.036762132000006886,
+        "dispatch_started": 13,
+        "peer_rejected": 0,
+        "pre_tls_rejected": 0,
+        "tls_attempts": 48,
+        "tls_failures": 0,
+        "tls_successes": 48
+      },
+      "sqlite_wait": "NOT_MEASURED"
+    },
+    {
+      "client": {
+        "metadata_rx": 270,
+        "metadata_tx": 7920,
+        "receipt_rx": 0,
+        "requests_sent": 48,
+        "responses_read": 15
+      },
+      "links": 12,
+      "metrics": {
+        "dropped": 0,
+        "error": 33,
+        "failed": {
+          "max_ms": 61.5594,
+          "p50_ms": 55.2027,
+          "p95_ms": 61.2379,
+          "samples": 33
+        },
+        "ok": 15,
+        "successful": {
+          "max_ms": 63.7745,
+          "p50_ms": 56.4968,
+          "p95_ms": 63.7745,
+          "samples": 15
+        }
+      },
+      "peak_active_cumulative": 12,
+      "relay": {
+        "accepted": 48,
+        "admitted": 48,
+        "closed": 48,
+        "connected": 48,
+        "core_to_device_bytes": 69471,
+        "device_to_core_bytes": 85988,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 4,
+        "lifetime": 0,
+        "rejected": 0,
+        "worker_cpu_ns": 32587473
+      },
+      "resource": {
+        "process_cpu_ms": 263.2924,
+        "process_cpu_percent_one_core": 19.084,
+        "process_peak_rss_bytes": 63524864,
+        "wall_ms": 1379.6487
+      },
+      "rounds": 4,
+      "route": "relay",
+      "server": {
+        "accepted": 48,
+        "deadline_expired": 0,
+        "dispatch_busy": 33,
+        "dispatch_finished": 15,
+        "dispatch_seconds": 0.04587398699997891,
+        "dispatch_started": 15,
+        "peer_rejected": 0,
+        "pre_tls_rejected": 0,
+        "tls_attempts": 48,
+        "tls_failures": 0,
+        "tls_successes": 48
+      },
+      "sqlite_wait": "NOT_MEASURED"
+    }
+  ],
+  "limits": {
+    "max_connections": 16,
+    "accept_rate": 32,
+    "accept_burst": 32,
+    "peer_rate": 4,
+    "peer_burst": 12,
+    "max_dispatch": 1
+  },
+  "limitations": [
+    "No separate TLS handshake timings; TLS successes counted by server",
+    "SQLite wait NOT_MEASURED; dispatch seconds includes application and SQLite",
+    "CPU total shared process; RSS historical high-water; relay worker CPU only; TCP stream bytes relay only",
+    "Measured bursts include deliberate 0.28 s spacing, no throughput ceiling",
+    "No Mac historical matrix repetition; Mac direct/relay/legacy smoke only",
+    "Linux test failure after phases; no overall PASS; namespace cleanup trap configured but final explicit marker not reached"
+  ],
+  "av_renders": 0,
+  "reexecutions": 0
+}
