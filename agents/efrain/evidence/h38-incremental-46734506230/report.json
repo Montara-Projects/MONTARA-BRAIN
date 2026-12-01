@@ -1,0 +1,93 @@
+{
+  "scope": "RUNNER_ONLY; synthetic retirement boundary and one-shot marker; NOT FER; NO PHYSICAL RETIREMENT",
+  "run": 46734506230,
+  "job": 142954589061,
+  "head": "0fe20c33450b498ac4eb27062a2d9c23d76147a5",
+  "tree": "c8c03645eaab07070fbba0e48296139593c01b63",
+  "manifest_sha256": "438fc85416e38e4e428a318562e5353683e9acdbf8cf0d0802687878c7cd5e8e",
+  "candidate_record_from_log": {
+    "archive_bytes": 113932938,
+    "archive_sha256": "cc2d4a7a4441b701b756b7d83eeb8755dff425e0831103e63e64e270ae674fd8",
+    "core_commit": "bad138dd5dce19999530a14908dfab5ccd36b70d",
+    "core_tree": "59d8f6f08aea880f3834a5e993da08344d9bcfdd",
+    "engine_commit": "9af275b18535005e36bd289a68ceb4a1d2f6c506",
+    "engine_tree": "6f128e48e8691b613e8694ef9de14386bbcb7cda",
+    "format": 1,
+    "installed_seal_sha256": "a80f4c2bb3dc92db0beb80b4372dbe5aef4d6b72e263a32cf58ba39086b9dde4",
+    "layout": "short-v1",
+    "manifest_sha256": "438fc85416e38e4e428a318562e5353683e9acdbf8cf0d0802687878c7cd5e8e",
+    "old_candidate_sha256": "3a34b582d2a5af7f131f2a8ce83366d0bb0b555a2e55537d7a4017fc237e5926",
+    "original_record_sha256": "fc5be481608a8916fb63d194b9488add8aed203376f63350a44cdd6062f1e00a",
+    "recipe_commit": "370586995fb61b3531ad494196dc48a930a08816",
+    "recipe_files": {
+      "release/companion-h3.8-incremental/CONTINUACION.md": "215e15ed2876b5a0dc49f0d267f714c9e00cb2627362b6d428c04578dee315c5",
+      "release/companion-h3.8-incremental/README.md": "8f96b2b768b6de4be3d79122010670b89e33862f70a15ccce428c52a8b4fafaf",
+      "release/companion-h3.8-incremental/check-plan.json": "aa5383a9a82bf681a86b4fc4fc06a8169e0a73d597e6c0c3b2eab642a4051025",
+      "release/companion-h3.8-incremental/continue_experiment.py": "b011bed96365efe382b2a436f4f42601ac74420d861f37e0c3934ba242271c20",
+      "release/companion-h3.8-incremental/launch.py": "e0a777c41f3e17b53c1b13b5c7616107be258d5635d8a7f98724d5ffbbe29504",
+      "release/companion-h3.8-incremental/package.py": "96a906da7c4c9eda26c17b6acd816b574fe6eb89d1372f06d74ed1116432e28c",
+      "release/companion-h3.8-incremental/provision.py": "b0fe149da095ca1a72110e5d015a989884e71c812f74c288f4ce052e4bf7bd97",
+      "release/companion-h3.8-incremental/selector.py": "60b91054bf988a10596392da962a649253854208aed0a95e051c863d10ab3376",
+      "release/companion-h3.8-incremental/test_continuation.py": "6d7d3cd1eadd1ada6f4928704d6416847e76721253b6a01086de6c511fba5a79",
+      "release/companion-h3.8-incremental/test_incremental_plan.py": "338e50ab197078af335a07a50a3ee6ed2b49774fd22db4c8b38006353efd81e5",
+      "release/companion-h3.8-incremental/update.ps1": "467c8f53f48dd9f964b4dd075a255ea5c79522ad9bd4ecf5f3d78c79285ea9d6",
+      "release/companion-h3.8-incremental/wheel-lock.json": "913ba0dbd243a171600dae6fc833e9be02acdbec376c83cbec3dd20685ec439f",
+      "release/companion-h3.8/RECUPERACION-FER.md": "ee9eb519121055609bf6e00ca7dc99e7c605f2087520a06b2cf3b9a055904e37",
+      "release/companion-h3.8/recover_fixture.py": "67a45470abecbbe2288c56085a5011da695ab017a5c17f677a84b71e073e5b8f",
+      "release/companion-h3.8/test_recover_fixture.py": "1071d77bcfd61e355c63278da1335b4b01c7432bbba0f54283dbdc4bb3d9d875"
+    },
+    "recipe_tree": "be1e7d51c52a8cd2f7ef8d8ac27eb0cd0998e582",
+    "recovery": {
+      "complete_sha256": "f20bfcade27b7ef7f56a4893052fe0ba44fed7ab3fcae7761d6d6b38acc20f34",
+      "fence_sha256": "efa5a341ae19ab939e79edb1de495f1107b9cfd6aaa6695009c6044469342e19",
+      "plan_sha256": "d340960599a64b4f9169845f705cbef6abd1dae3046d37193c2eced0b53ae809"
+    },
+    "renderer_commit": "1fb15f87eb8df9e1ac08123fb7a8e79ffad1c24d",
+    "renderer_tree": "08d1f8698f105b3dd5d972880a15b810b751f55f",
+    "scope": "FER-synthetic-laboratory-incremental",
+    "slot_relative_path": "slots/cc2d4a7a4441b701b756b7d83eeb8755dff425e0831103e63e64e270ae674fd8"
+  },
+  "budget": {
+    "admissible": true,
+    "floor_bytes": 2147483648,
+    "free_bytes": 155810701312,
+    "old_venv_logical_bytes": 349862936,
+    "peak_budget_bytes": 1157001557,
+    "persistent_budget_bytes": 729625652,
+    "scope": "estimate from previous seal/ZIP central directory; not allocated bytes or hard cap",
+    "wheel_entries": 4675,
+    "wheel_expanded_bytes": 341118241
+  },
+  "space": {
+    "before_free_bytes": 155810697216,
+    "after_free_bytes": 155187937280,
+    "minimum_sampled_free_bytes": 155187953664,
+    "scope": "checkpoint samples, not physical peak"
+  },
+  "logical": {
+    "additional_total_retained": 604197840,
+    "new_archive": 113932938,
+    "new_slot": 465718856,
+    "new_venv": 349868241,
+    "old_slot": 465704548,
+    "update_tree_including_archive": 138478984
+  },
+  "baseline": {
+    "sha256": "3a34b582d2a5af7f131f2a8ce83366d0bb0b555a2e55537d7a4017fc237e5926",
+    "bytes": 113929551,
+    "seal_sha256": "eb2358d57508855c2ef02b748cdcf95499dd3d6bec1fa79098ac0d2f0e66412f"
+  },
+  "existing_profile_slot_state_rehash": "PASS",
+  "dependency_redownloads": 0,
+  "third_party_wheelhouse_copy_bytes": 0,
+  "installed_preflight": "PASS",
+  "ps51_parse": "PASS",
+  "ps51_server_guard": "PASS",
+  "selector": "PASS_WITH_SYNTHETIC_RETIREMENT_BOUNDARY",
+  "continuation_interface": "PASS_IMPORT_ONLY",
+  "one_shot_post_verify": "PASS_WITH_SYNTHETIC_MARKER",
+  "av_renders": 0,
+  "core_starts": 0,
+  "host_actions": 0,
+  "binary_artifacts": 0
+}
