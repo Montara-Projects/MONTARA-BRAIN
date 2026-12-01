@@ -1,0 +1,1374 @@
+{
+  "scope": "synthetic TLS echo, no Core/Companion/AV; shared process/UID; direct 12 backlog anomaly requires controlled comparison; not production capacity",
+  "base": "0ceb9b3f6ecf71ca3f2f8c85a9c3d3804a117ad0",
+  "head": "3b36565ab9b9cd1584f6fbce5de257b6306c51d9",
+  "tree": "26e49aaeb086dec962897e6b4b12071656ba977c",
+  "run": 46753133378,
+  "job": 143021369638,
+  "conclusion": "success",
+  "network": "namespace loopback only; no default routes; no egress during test",
+  "bursts": [
+    {
+      "completed_per_second": 331.225,
+      "completed_requests": 4,
+      "echo_server": {
+        "echoes": 4,
+        "peer_mismatch": 0,
+        "rejected": 0,
+        "tls_attempts": 4,
+        "tls_failures": 0,
+        "tls_successes": 4
+      },
+      "mode": "direct",
+      "operations": {
+        "discover": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "renew": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "request": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 4,
+          "successful": {
+            "max_ms": 4.0831,
+            "p50_ms": 2.242,
+            "p95_ms": 4.0831,
+            "samples": 4
+          }
+        },
+        "sqlite_begin_immediate": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_commit": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_rollback": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_transaction": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "tls_handshake": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 4,
+          "successful": {
+            "max_ms": 2.0148,
+            "p50_ms": 1.1104,
+            "p95_ms": 2.0148,
+            "samples": 4
+          }
+        }
+      },
+      "process_cpu_ms": 13.123,
+      "process_cpu_percent_one_core": 108.666,
+      "process_peak_rss_bytes": 25563136,
+      "relay": null,
+      "requests_per_worker": 4,
+      "sample_limit_per_kind": 4096,
+      "scope": "synthetic echo; CPU whole process; TCP bytes relay only; not Core capacity",
+      "traffic": {
+        "metadata_rx": 132,
+        "metadata_tx": 132,
+        "requests_sent": 4,
+        "responses_read": 4
+      },
+      "wall_ms": 12.0764,
+      "workers": 1
+    },
+    {
+      "completed_per_second": 313.807,
+      "completed_requests": 4,
+      "echo_server": {
+        "echoes": 4,
+        "peer_mismatch": 0,
+        "rejected": 0,
+        "tls_attempts": 4,
+        "tls_failures": 0,
+        "tls_successes": 4
+      },
+      "mode": "relay",
+      "operations": {
+        "discover": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "renew": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "request": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 4,
+          "successful": {
+            "max_ms": 3.1344,
+            "p50_ms": 2.6222,
+            "p95_ms": 3.1344,
+            "samples": 4
+          }
+        },
+        "sqlite_begin_immediate": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_commit": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_rollback": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_transaction": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "tls_handshake": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 4,
+          "successful": {
+            "max_ms": 1.845,
+            "p50_ms": 1.5036,
+            "p95_ms": 1.845,
+            "samples": 4
+          }
+        }
+      },
+      "process_cpu_ms": 15.3414,
+      "process_cpu_percent_one_core": 120.356,
+      "process_peak_rss_bytes": 25825280,
+      "relay": {
+        "accept_cpu_ns": 603389,
+        "accepted": 4,
+        "active": 0,
+        "admitted": 4,
+        "closed": 4,
+        "connected": 4,
+        "core_to_device_bytes": 10688,
+        "delay_ms_per_chunk_direction": 0,
+        "device_to_core_bytes": 6350,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "max_active": 2,
+        "max_connections": 16,
+        "max_pending_bytes_per_connection": 32768,
+        "rejected": 0,
+        "worker_cpu_ns": 1800869
+      },
+      "requests_per_worker": 4,
+      "sample_limit_per_kind": 4096,
+      "scope": "synthetic echo; CPU whole process; TCP bytes relay only; not Core capacity",
+      "traffic": {
+        "metadata_rx": 132,
+        "metadata_tx": 132,
+        "requests_sent": 4,
+        "responses_read": 4
+      },
+      "wall_ms": 12.7467,
+      "workers": 1
+    },
+    {
+      "completed_per_second": 616.169,
+      "completed_requests": 16,
+      "echo_server": {
+        "echoes": 16,
+        "peer_mismatch": 0,
+        "rejected": 0,
+        "tls_attempts": 16,
+        "tls_failures": 0,
+        "tls_successes": 16
+      },
+      "mode": "direct",
+      "operations": {
+        "discover": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "renew": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "request": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 16,
+          "successful": {
+            "max_ms": 6.9039,
+            "p50_ms": 4.7517,
+            "p95_ms": 6.9039,
+            "samples": 16
+          }
+        },
+        "sqlite_begin_immediate": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_commit": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_rollback": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_transaction": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "tls_handshake": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 16,
+          "successful": {
+            "max_ms": 5.8954,
+            "p50_ms": 3.1057,
+            "p95_ms": 5.8954,
+            "samples": 16
+          }
+        }
+      },
+      "process_cpu_ms": 81.2465,
+      "process_cpu_percent_one_core": 312.885,
+      "process_peak_rss_bytes": 26349568,
+      "relay": null,
+      "requests_per_worker": 4,
+      "sample_limit_per_kind": 4096,
+      "scope": "synthetic echo; CPU whole process; TCP bytes relay only; not Core capacity",
+      "traffic": {
+        "metadata_rx": 528,
+        "metadata_tx": 528,
+        "requests_sent": 16,
+        "responses_read": 16
+      },
+      "wall_ms": 25.9669,
+      "workers": 4
+    },
+    {
+      "completed_per_second": 496.036,
+      "completed_requests": 16,
+      "echo_server": {
+        "echoes": 16,
+        "peer_mismatch": 0,
+        "rejected": 0,
+        "tls_attempts": 16,
+        "tls_failures": 0,
+        "tls_successes": 16
+      },
+      "mode": "relay",
+      "operations": {
+        "discover": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "renew": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "request": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 16,
+          "successful": {
+            "max_ms": 8.6838,
+            "p50_ms": 6.6441,
+            "p95_ms": 8.6838,
+            "samples": 16
+          }
+        },
+        "sqlite_begin_immediate": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_commit": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_rollback": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_transaction": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "tls_handshake": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 16,
+          "successful": {
+            "max_ms": 5.4758,
+            "p50_ms": 3.1939,
+            "p95_ms": 5.4758,
+            "samples": 16
+          }
+        }
+      },
+      "process_cpu_ms": 86.2222,
+      "process_cpu_percent_one_core": 267.309,
+      "process_peak_rss_bytes": 27136000,
+      "relay": {
+        "accept_cpu_ns": 1824553,
+        "accepted": 16,
+        "active": 0,
+        "admitted": 16,
+        "closed": 16,
+        "connected": 16,
+        "core_to_device_bytes": 42751,
+        "delay_ms_per_chunk_direction": 0,
+        "device_to_core_bytes": 25408,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "max_active": 5,
+        "max_connections": 16,
+        "max_pending_bytes_per_connection": 32768,
+        "rejected": 0,
+        "worker_cpu_ns": 10128394
+      },
+      "requests_per_worker": 4,
+      "sample_limit_per_kind": 4096,
+      "scope": "synthetic echo; CPU whole process; TCP bytes relay only; not Core capacity",
+      "traffic": {
+        "metadata_rx": 528,
+        "metadata_tx": 528,
+        "requests_sent": 16,
+        "responses_read": 16
+      },
+      "wall_ms": 32.2557,
+      "workers": 4
+    },
+    {
+      "completed_per_second": 44.521,
+      "completed_requests": 48,
+      "echo_server": {
+        "echoes": 48,
+        "peer_mismatch": 0,
+        "rejected": 0,
+        "tls_attempts": 48,
+        "tls_failures": 0,
+        "tls_successes": 48
+      },
+      "mode": "direct",
+      "operations": {
+        "discover": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "renew": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "request": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 48,
+          "successful": {
+            "max_ms": 1052.4706,
+            "p50_ms": 9.5465,
+            "p95_ms": 1052.2609,
+            "samples": 48
+          }
+        },
+        "sqlite_begin_immediate": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_commit": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_rollback": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_transaction": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "tls_handshake": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 48,
+          "successful": {
+            "max_ms": 10.2932,
+            "p50_ms": 3.6595,
+            "p95_ms": 9.2183,
+            "samples": 48
+          }
+        }
+      },
+      "process_cpu_ms": 212.7886,
+      "process_cpu_percent_one_core": 19.736,
+      "process_peak_rss_bytes": 28164096,
+      "relay": null,
+      "requests_per_worker": 4,
+      "sample_limit_per_kind": 4096,
+      "scope": "synthetic echo; CPU whole process; TCP bytes relay only; not Core capacity",
+      "traffic": {
+        "metadata_rx": 1584,
+        "metadata_tx": 1584,
+        "requests_sent": 48,
+        "responses_read": 48
+      },
+      "wall_ms": 1078.1541,
+      "workers": 12
+    },
+    {
+      "completed_per_second": 436.857,
+      "completed_requests": 48,
+      "echo_server": {
+        "echoes": 48,
+        "peer_mismatch": 0,
+        "rejected": 0,
+        "tls_attempts": 48,
+        "tls_failures": 0,
+        "tls_successes": 48
+      },
+      "mode": "relay",
+      "operations": {
+        "discover": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "renew": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "request": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 48,
+          "successful": {
+            "max_ms": 33.7097,
+            "p50_ms": 23.2111,
+            "p95_ms": 32.0643,
+            "samples": 48
+          }
+        },
+        "sqlite_begin_immediate": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_commit": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_rollback": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_transaction": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "tls_handshake": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 48,
+          "successful": {
+            "max_ms": 20.8192,
+            "p50_ms": 14.1723,
+            "p95_ms": 19.7143,
+            "samples": 48
+          }
+        }
+      },
+      "process_cpu_ms": 241.3868,
+      "process_cpu_percent_one_core": 219.69,
+      "process_peak_rss_bytes": 30371840,
+      "relay": {
+        "accept_cpu_ns": 5734406,
+        "accepted": 48,
+        "active": 0,
+        "admitted": 48,
+        "closed": 48,
+        "connected": 48,
+        "core_to_device_bytes": 128253,
+        "delay_ms_per_chunk_direction": 0,
+        "device_to_core_bytes": 76219,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "max_active": 14,
+        "max_connections": 16,
+        "max_pending_bytes_per_connection": 32768,
+        "rejected": 0,
+        "worker_cpu_ns": 36741873
+      },
+      "requests_per_worker": 4,
+      "sample_limit_per_kind": 4096,
+      "scope": "synthetic echo; CPU whole process; TCP bytes relay only; not Core capacity",
+      "traffic": {
+        "metadata_rx": 1584,
+        "metadata_tx": 1584,
+        "requests_sent": 48,
+        "responses_read": 48
+      },
+      "wall_ms": 109.8758,
+      "workers": 12
+    },
+    {
+      "completed_per_second": 30.106,
+      "completed_requests": 16,
+      "echo_server": {
+        "echoes": 16,
+        "peer_mismatch": 0,
+        "rejected": 0,
+        "tls_attempts": 16,
+        "tls_failures": 0,
+        "tls_successes": 16
+      },
+      "mode": "relay-delay25",
+      "operations": {
+        "discover": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "renew": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "request": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 16,
+          "successful": {
+            "max_ms": 133.5948,
+            "p50_ms": 131.0605,
+            "p95_ms": 133.5948,
+            "samples": 16
+          }
+        },
+        "sqlite_begin_immediate": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_commit": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_rollback": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "sqlite_transaction": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 0,
+          "successful": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          }
+        },
+        "tls_handshake": {
+          "dropped": 0,
+          "error": 0,
+          "failed": {
+            "max_ms": null,
+            "p50_ms": null,
+            "p95_ms": null,
+            "samples": 0
+          },
+          "ok": 16,
+          "successful": {
+            "max_ms": 54.5084,
+            "p50_ms": 53.3762,
+            "p95_ms": 54.5084,
+            "samples": 16
+          }
+        }
+      },
+      "process_cpu_ms": 112.2428,
+      "process_cpu_percent_one_core": 21.12,
+      "process_peak_rss_bytes": 30371840,
+      "relay": {
+        "accept_cpu_ns": 2453337,
+        "accepted": 16,
+        "active": 0,
+        "admitted": 16,
+        "closed": 16,
+        "connected": 16,
+        "core_to_device_bytes": 42756,
+        "delay_ms_per_chunk_direction": 25,
+        "device_to_core_bytes": 25410,
+        "forced": 0,
+        "idle": 0,
+        "io_errors": 0,
+        "lifetime": 0,
+        "max_active": 5,
+        "max_connections": 16,
+        "max_pending_bytes_per_connection": 32768,
+        "rejected": 0,
+        "worker_cpu_ns": 14287328
+      },
+      "requests_per_worker": 4,
+      "sample_limit_per_kind": 4096,
+      "scope": "25 ms per chunk per direction; not WAN RTT emulator",
+      "traffic": {
+        "metadata_rx": 528,
+        "metadata_tx": 528,
+        "requests_sent": 16,
+        "responses_read": 16
+      },
+      "wall_ms": 531.4545,
+      "workers": 4
+    }
+  ],
+  "boundary": {
+    "disconnect_no_implicit_retry": true,
+    "explicit_reconnect": true,
+    "idle_expiry": true,
+    "max_connections_rejected_before_upstream": true,
+    "nonloopback_rejected": true,
+    "relay_teardown": true,
+    "same_server_and_client_identity": true,
+    "wrong_ca_and_name_rejected": true
+  },
+  "sqlite": {
+    "begin_immediate": {
+      "dropped": 0,
+      "error": 0,
+      "failed": {
+        "max_ms": null,
+        "p50_ms": null,
+        "p95_ms": null,
+        "samples": 0
+      },
+      "ok": 1,
+      "successful": {
+        "max_ms": 103.9059,
+        "p50_ms": 103.9059,
+        "p95_ms": 103.9059,
+        "samples": 1
+      }
+    },
+    "commit": {
+      "dropped": 0,
+      "error": 0,
+      "failed": {
+        "max_ms": null,
+        "p50_ms": null,
+        "p95_ms": null,
+        "samples": 0
+      },
+      "ok": 1,
+      "successful": {
+        "max_ms": 0.7839,
+        "p50_ms": 0.7839,
+        "p95_ms": 0.7839,
+        "samples": 1
+      }
+    },
+    "scope": "synthetic DB only; BEGIN IMMEDIATE includes wait+execution, not pure lock wait",
+    "transaction": {
+      "dropped": 0,
+      "error": 0,
+      "failed": {
+        "max_ms": null,
+        "p50_ms": null,
+        "p95_ms": null,
+        "samples": 0
+      },
+      "ok": 1,
+      "successful": {
+        "max_ms": 1.0507,
+        "p50_ms": 1.0507,
+        "p95_ms": 1.0507,
+        "samples": 1
+      }
+    }
+  },
+  "estimates": {
+    "active": {
+      "assumption": "status+grant+authorize each 30 s; excludes failures and other calls",
+      "attempts": 1,
+      "expected_requests": 360,
+      "hours_active": 1
+    },
+    "idle": [
+      {
+        "assumption": "one poll per interval; excludes hello, activity, errors and latency",
+        "devices": 2,
+        "expected_requests_per_day": 5760,
+        "expected_tls_connections_per_day_if_one_per_request": 5760,
+        "hours_per_day": 8,
+        "jitter_s": [
+          5,
+          15
+        ]
+      },
+      {
+        "assumption": "one poll per interval; excludes hello, activity, errors and latency",
+        "devices": 2,
+        "expected_requests_per_day": 3840,
+        "expected_tls_connections_per_day_if_one_per_request": 3840,
+        "hours_per_day": 8,
+        "jitter_s": [
+          12,
+          18
+        ]
+      },
+      {
+        "assumption": "one poll per interval; excludes hello, activity, errors and latency",
+        "devices": 12,
+        "expected_requests_per_day": 103680,
+        "expected_tls_connections_per_day_if_one_per_request": 103680,
+        "hours_per_day": 24,
+        "jitter_s": [
+          5,
+          15
+        ]
+      },
+      {
+        "assumption": "one poll per interval; excludes hello, activity, errors and latency",
+        "devices": 12,
+        "expected_requests_per_day": 69120,
+        "expected_tls_connections_per_day_if_one_per_request": 69120,
+        "hours_per_day": 24,
+        "jitter_s": [
+          12,
+          18
+        ]
+      }
+    ],
+    "scope": "modeled, not observed cadence"
+  },
+  "core_starts": 0,
+  "av_renders": 0,
+  "public_ports": 0,
+  "host_actions": 0,
+  "binary_artifacts": 0
+}
