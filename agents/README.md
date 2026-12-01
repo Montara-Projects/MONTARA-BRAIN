@@ -11,7 +11,7 @@
 FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. No se presupone que exista un chat activo ni una tarea asignada. Las identidades no son usuarios autenticados de GitHub.
 
 ## Coordinación y auditoría
-- Alfred-004: asistente de coordinación e integración de FER; relevo en [alfred/HANDOVER.md](alfred/HANDOVER.md). Activo · generación 004, activada por FER el 30/11/2026; sucede a Alfred-003 (29/11), Alfred-002 (26/11) y Alfred-001, histórico preservado.
+- Alfred-005: asistente de coordinación e integración de FER; relevo en [alfred/HANDOVER.md](alfred/HANDOVER.md). Activo · generación 005, activada por FER el 02/12/2026; sucede a Alfred-004 (30/11), Alfred-003 (29/11), Alfred-002 (26/11) y Alfred-001. [Último relevo íntegro Alfred-004](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/23244bf234e1406d4b780ee9fb11e0531b5016ee/agents/alfred/HANDOVER.md).
 - Work-001: auditor independiente; dictámenes en ../audits/. Codex, auditor alternativo. FER conserva autoridad y decisiones compartidas con JM.
 
 Archi-002: generación activada por FER el 28/11/2026, sucesora de Archi-001; ramas y evidencias históricas conservadas. [Relevo](archi/HANDOVER.md).
