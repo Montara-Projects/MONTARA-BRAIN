@@ -57,6 +57,7 @@ for tag,p in (("ROOT","/"),("OPT","/opt"),("VAR_LIB","/var/lib")):
     mark(tag+"_FREE_INODES",s.f_favail)
 mark("CLOCK_SYNC",run("timedatectl","show","-p","NTPSynchronized","--value") or "NOT_RUN")
 mark("H2_SLOT_PIN","PASS")
+mark("H2_BACKUP_ROOT","PRESENT" if mode_ok("/var/lib/montara-v2-backups",0) else "REVIEW")
 mark("H2_SLOT_ROOT_OWNED","PASS" if mode_ok(expected,0) and not (expected.stat().st_mode & 0o022) else "REVIEW")
 puid=uid("montara-pilot")
 mark("H2_PRIVATE_STATE","PASS" if puid is not None and mode_ok("/var/lib/montara-pilot",puid,0o700) else "REVIEW")
@@ -125,6 +126,54 @@ if isinstance(nft,dict) and isinstance(nft.get("nftables"),list):
         prio=c.get("prio");prio=prio if isinstance(prio,int) else "?"
         pol=c.get("policy");pol=pol if pol in ("accept","drop") else "?"
         mark("NFT_CHAIN_"+str(i),f"{fam}/{hook}/priority={prio}/policy={pol}/rules={len(rr)}/actions="+",".join(f"{k}:{v}" for k,v in sorted(counts.items())))
+    # A compact semantic summary; aliases and known port categories only.
+    aliases={(c.get("family"),c.get("table"),c.get("name")):"C"+str(i) for i,c in enumerate(chains,1)}
+    safeports={v:k for k,v in ports.items()};safeports.update({8080:"H2_HTTP",20246:"H2_METRICS"})
+    def category(left,right):
+        if not isinstance(left,dict):return "complex"
+        if isinstance(left.get("payload"),dict):
+            p=left["payload"]; proto,field=p.get("protocol"),p.get("field")
+            if proto in ("tcp","udp") and field in ("dport","sport"):
+                vals=right if isinstance(right,list) else [right]
+                if all(type(x) is int for x in vals):
+                    return proto+"."+field+"="+"/".join(sorted({safeports.get(x,"OTHER_PORT") for x in vals}))
+                return proto+"."+field+"=SET_OR_RANGE"
+            if proto in ("ip","ip6") and field in ("saddr","daddr"):
+                try:
+                    addr=ipaddress.ip_network(right,strict=False)
+                    tag="LOOPBACK" if addr.is_loopback else ("PRIVATE" if addr.is_private else "OTHER")
+                except (TypeError,ValueError): tag="SET_OR_RANGE"
+                return proto+"."+field+"="+tag
+        if isinstance(left.get("meta"),dict):
+            k=left["meta"].get("key")
+            if k in ("iifname","oifname"):return k+"="+("LOOPBACK" if right=="lo" else "OTHER")
+            if k in ("skuid","skgid"):
+                names={uid("montara-pilot"):"H2_CORE",uid("sentinelx"):"AGENT",uid("montara-pilot-ingress"):"H2_INGRESS",uid("montara-ingress"):"H2_INGRESS"}
+                return k+"="+(names.get(right,"OTHER_UID") if k=="skuid" and type(right) is int else "OTHER_ID_OR_SET")
+            if k in ("nfproto","l4proto"):return k
+        if isinstance(left.get("ct"),dict):
+            key=left["ct"].get("key")
+            if key in ("state","direction"):
+                vals=right if isinstance(right,list) else [right]
+                safe={"new","established","related","invalid","untracked","reply","original"}
+                return "ct."+key+"="+"/".join(sorted({x if isinstance(x,str) and x in safe else "OTHER" for x in vals}))
+        return "complex"
+    if len(rules)<=80:
+        for i,r in enumerate(rules,1):
+            ident=(r.get("family"),r.get("table"),r.get("chain"))
+            selectors=[]; actions=[]
+            for e in r.get("expr",[]):
+                if not isinstance(e,dict):selectors.append("complex");continue
+                if isinstance(e.get("match"),dict):
+                    m=e["match"];op=m.get("op")
+                    selectors.append(("NOT:" if op=="!=" else "")+category(m.get("left"),m.get("right")))
+                for v in ("accept","drop","reject","jump","goto","dnat","snat","redirect","masquerade","vmap","map","return"):
+                    if v in e:
+                        if v in ("jump","goto") and isinstance(e[v],dict):
+                            actions.append(v+":"+aliases.get((ident[0],ident[1],e[v].get("target")),"UNKNOWN"))
+                        else:actions.append(v)
+            mark("NFT_RULE_SUMMARY_"+str(i),aliases.get(ident,"UNKNOWN")+"/"+";".join(selectors)+"/"+",".join(actions))
+    else: mark("NFT_RULE_SUMMARY","NOT_RUN_TOO_MANY_RULES")
     mark("NFT_EFFECTIVE_POLICY","PRIVATE_REVIEW_REQUIRED_BEFORE_OPEN")
 else:mark("NFT_READ","NOT_RUN")
 for label,fn in (("IPV4","/proc/net/ip_tables_names"),("IPV6","/proc/net/ip6_tables_names")):
@@ -170,6 +219,10 @@ if matched and isinstance(links,list):
             mark("IF_"+direction.upper()+"_SINCE_INIT_MiB",n//1024**2 if isinstance(n,int) else "NOT_RUN")
 mark("PANEL_TRAFFIC_INCLUDED",ask("Plan actual incluye trafico y no muestra recargo aplicable"))
 mark("PANEL_NO_NEW_FIXED_FEE",ask("Se mantiene VPS e IP actuales sin nueva cuota fija por este piloto"))
+with open("/dev/tty","r+") as tty:
+    tty.write("Cuota recurrente actual total del VPS en EUR/mes (solo cifra, Enter si desconocida): ");tty.flush()
+    monthly=tty.readline().strip().replace(",",".")
+mark("PANEL_CURRENT_EUR_MONTH",monthly if re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,2})?",monthly) else "NOT_RUN")
 mark("PANEL_FIREWALL",ask("Firewall de red de Contabo asignado y activo"))
 mark("PANEL_RULE_AUTHORITY",ask("Puedes revisar/retirar una regla dedicada si fuera necesaria"))
 mark("FER_ORIGIN_STABLE",ask("La red desde la que haras el piloto permite mantener la misma IPv4 publica durante la sesion"))
