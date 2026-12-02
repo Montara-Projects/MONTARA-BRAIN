@@ -72,7 +72,8 @@ for u in montara-pilot-acl montara-pilot-http montara-pilot-ingress; do systemct
 test "$(systemctl show montara-pilot-worker.service -p ActiveState --value)" = inactive
 test "$(df -PB1 /opt | awk 'NR==2{print $4}')" -ge 25769803776
 test "$(df -Pi /var/lib | awk 'NR==2{print $4}')" -ge 50000
-for p in "$B" "$C" "$D" "$BK" "/run/$RELAY" "$W/h310b-private-result-01.txt"; do test ! -e "$p" && test ! -L "$p"; done
+test "$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)" -ge 1572864
+for p in "$B" "$C" "$D" "$BK" "/run/$RELAY" /run/montara-wan-authorized "$W/h310b-private-result-01.txt"; do test ! -e "$p" && test ! -L "$p"; done
 for a in "$CORE" "$RELAY" "$INGRESS"; do
     ! getent passwd "$a" >/dev/null
     ! getent group "$a" >/dev/null
@@ -248,6 +249,7 @@ private=["/opt/montara-pilot","/etc/montara-pilot","/var/lib/montara-pilot","/va
 assert all(Path(p).is_dir() for p in private)
 for k,v in {"CORE_UNIT":core+".service","CONFIG_PATH":str(c/"relay/nginx.conf"),"PRIVATE_PATHS":" ".join(private)}.items():unit=unit.replace("@"+k+"@",v)
 unit=unit.replace("/usr/sbin/nginx",str(b/"nginx/bin/nginx"))
+unit=unit.replace("[Unit]\n","[Unit]\nConditionPathExists=/run/montara-wan-authorized\n",1)
 assert "@" not in unit
 Path("/etc/systemd/system/"+relay+".service").write_text(unit)
 PY
@@ -256,6 +258,7 @@ cat >"/etc/systemd/system/$CORE.service" <<UNIT
 [Unit]
 Description=Montara H3 private Core (attended, no automatic initialization)
 After=network.target
+ConditionPathExists=/run/montara-wan-authorized
 ConditionPathExists=$C/core/core.toml
 ConditionPathExists=$C/core/pilot.json
 [Service]
@@ -288,6 +291,8 @@ MemoryMax=768M
 CPUQuota=100%
 UNIT
 chmod 0644 "/etc/systemd/system/$CORE.service" "/etc/systemd/system/$RELAY.service"
+# Freeze the retained build inputs after their last use; never run mutable staging as root later.
+seal_core "$B/stage"
 # Private marker only (not DB, CA or secret); known existing targets for negative open.
 install -o "$CORE" -g "$CORE" -m 0600 /dev/null "$D/infra-probe"
 test -f /etc/montara-pilot/core.toml
@@ -320,14 +325,16 @@ from pathlib import Path
 import sys
 b,c,slot=map(Path,sys.argv[1:4]);core,relay,web=sys.argv[4:]
 a=Path("/etc/systemd/system/"+core+".service").read_text().splitlines()
-a=[l for l in a if not l.startswith("ConditionPathExists=")]
+a=[l for l in a if not l.startswith(("ConditionPathExists=","RuntimeMaxSec="))]
+a.insert(a.index("[Service]")+1,"TimeoutStartSec=30s")
 a=["Type=oneshot" if l=="Type=simple" else ("ExecStart="+str(slot/"venv/bin/python")+" -I -B "+str(slot/"experiments/remote_h39_pilot/core_start.py")+" --help") if l.startswith("ExecStart=") else l for l in a]
 Path("/run/systemd/system/montara-wan-core-check.service").write_text("\n".join(a)+"\n")
 r=Path("/etc/systemd/system/"+relay+".service").read_text().splitlines()
-r=[l for l in r if not l.startswith(("Requisite=","StopPropagatedFrom="))]
+r=[l for l in r if not l.startswith(("Requisite=","StopPropagatedFrom=","ConditionPathExists="))]
+r=["RuntimeMaxSec=30s" if l.startswith("RuntimeMaxSec=") else l for l in r]
 r=["After=network.target" if l.startswith("After=") else l for l in r]
 i=r.index("[Service]")+1
-r[i:i]=["ExecStartPre=/usr/bin/python3 -I -B "+str(b/"nginx/check.py")+" "+web,
+r[i:i]=["TimeoutStartSec=10s","ExecStartPre=/usr/bin/python3 -I -B "+str(b/"nginx/check.py")+" "+web,
         "ExecStartPre="+str(b/"nginx/bin/nginx")+" -e stderr -p /run/"+relay+" -c "+str(c/"relay/nginx.conf")+" -t"]
 Path("/run/systemd/system/montara-wan-relay-check.service").write_text("\n".join(r)+"\n")
 PY
@@ -394,6 +401,7 @@ out=subprocess.check_output(["ss","-H","-ltn"],text=True)
 assert not any(line.split()[3].rsplit(":",1)[-1] in ports for line in out.splitlines() if len(line.split())>=5)
 PY
 test ! -e "$C/core/core.toml" && test ! -e "$C/core/pilot.json"
+test ! -e /run/montara-wan-authorized
 test -z "$(find "$D/db" -mindepth 1 -print -quit)"
 for u in montara-pilot-acl montara-pilot-http montara-pilot-ingress; do systemctl is-active --quiet "$u.service"; done
 test "$(realpath /opt/montara-pilot/current)" = /opt/montara-pilot/releases/66dd2e627d47
