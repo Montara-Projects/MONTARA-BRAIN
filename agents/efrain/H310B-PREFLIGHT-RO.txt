@@ -1,9 +1,10 @@
 sudo /usr/bin/python3 -I -B - <<'MONTARA_PREFLIGHT_RO'
 # H3.10b / BRAIN #70. PEGAR COMPLETO en la terminal habitual del Contabo V2.
 # Solo lectura. Sin instalaciones, red externa, escrituras, servicios o firewall.
-import collections, getpass, ipaddress, json, os, pathlib, platform, pwd, grp, re, shutil, stat, subprocess, sys
+import collections, getpass, ipaddress, json, os, platform, pwd, grp, re, stat, subprocess, sys
 from pathlib import Path
 os.environ["LC_ALL"]="C"
+os.environ["PATH"]="/usr/sbin:/usr/bin:/sbin:/bin"
 def mark(k,v): print(k+"="+str(v),flush=True)
 def run(*a,timeout=20):
     try:
@@ -26,16 +27,21 @@ def uid(name):
 def group(name):
     try: return grp.getgrnam(name).gr_gid
     except KeyError: return None
+def prompt(q):
+    with open("/dev/tty","w") as out:
+        out.write(q);out.flush()
+    with open("/dev/tty","r") as inp: return inp.readline().strip()
 def ask(q,choices=("s","n","?")):
-    with open("/dev/tty","r+") as tty:
-        tty.write(q+" ["+"/".join(choices)+"]: ");tty.flush()
-        a=tty.readline().strip().lower()
+    a=prompt(q+" ["+"/".join(choices)+"]: ").lower()
     return a if a in choices else "?"
 def version(cmd):
     a=run(*cmd)
     return (re.search(r"\d+(?:\.\d+)*",a).group(0) if a and re.search(r"\d+(?:\.\d+)*",a) else "NOT_RUN")
-if os.geteuid()!=0 or not Path("/dev/tty").exists():
+if os.geteuid()!=0:
     mark("STOP","requiere operador root en terminal interactiva");sys.exit(1)
+try: os.close(os.open("/dev/tty",os.O_RDWR|os.O_NOCTTY))
+except OSError:
+    mark("STOP","terminal interactiva requerida");sys.exit(1)
 base=Path("/opt/montara-pilot")
 expected=base/"releases/66dd2e627d47"
 if not (base/"current").is_symlink() or (base/"current").resolve()!=expected:
@@ -64,7 +70,9 @@ mark("H2_PRIVATE_STATE","PASS" if puid is not None and mode_ok("/var/lib/montara
 mark("H2_CONFIG_DIR","PASS" if mode_ok("/etc/montara-pilot",0) and not (Path("/etc/montara-pilot").stat().st_mode & 0o022) else "REVIEW")
 for tag,unit in (("ACL","montara-pilot-acl"),("HTTP","montara-pilot-http"),("INGRESS","montara-pilot-ingress"),("WORKER","montara-pilot-worker")):
     v=run("systemctl","show",unit+".service","-p","ActiveState","-p","SubState","-p","Result","--value")
-    mark("H2_"+tag, "/".join(v.splitlines()) if v else "NOT_RUN")
+    vals=v.splitlines() if v else []
+    safe={"active","inactive","failed","activating","deactivating","running","exited","dead","success","exit-code","timeout","signal","resources","start-limit-hit","protocol","watchdog","oom-kill","core-dump"}
+    mark("H2_"+tag,"/".join(x if x in safe else "REVIEW" for x in vals) if vals else "NOT_RUN")
 for name in ("core","relay","ingress"):
     account="montara-wan-"+name
     mark("H3_ACCOUNT_"+name.upper(),"FREE" if uid(account) is None and group(account) is None else "COLLISION")
@@ -111,6 +119,7 @@ nft=jrun("nft","-j","list","ruleset")
 if isinstance(nft,dict) and isinstance(nft.get("nftables"),list):
     objs=nft["nftables"]; chains=[x["chain"] for x in objs if "chain" in x]; rules=[x["rule"] for x in objs if "rule" in x]
     mark("NFT_READ","PASS");mark("NFT_BASE_CHAINS",sum("hook" in c for c in chains))
+    mark("NFT_H3_TABLE","COLLISION" if any(isinstance(x.get("table"),dict) and x["table"].get("name")=="montara_wan_h310b" for x in objs) else "FREE")
     mark("NFT_RULES_TOTAL",len(rules));mark("NFT_SETS_MAPS",sum("set" in x or "map" in x for x in objs))
     # Alias chain names; report only hook/priority/policy, counts and categories.
     for i,c in enumerate(chains,1):
@@ -219,9 +228,7 @@ if matched and isinstance(links,list):
             mark("IF_"+direction.upper()+"_SINCE_INIT_MiB",n//1024**2 if isinstance(n,int) else "NOT_RUN")
 mark("PANEL_TRAFFIC_INCLUDED",ask("Plan actual incluye trafico y no muestra recargo aplicable"))
 mark("PANEL_NO_NEW_FIXED_FEE",ask("Se mantiene VPS e IP actuales sin nueva cuota fija por este piloto"))
-with open("/dev/tty","r+") as tty:
-    tty.write("Cuota recurrente actual total del VPS en EUR/mes (solo cifra, Enter si desconocida): ");tty.flush()
-    monthly=tty.readline().strip().replace(",",".")
+monthly=prompt("Cuota recurrente actual total del VPS en EUR/mes (solo cifra, Enter si desconocida): ").replace(",",".")
 mark("PANEL_CURRENT_EUR_MONTH",monthly if re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,2})?",monthly) else "NOT_RUN")
 mark("PANEL_FIREWALL",ask("Firewall de red de Contabo asignado y activo"))
 mark("PANEL_RULE_AUTHORITY",ask("Puedes revisar/retirar una regla dedicada si fuera necesaria"))
