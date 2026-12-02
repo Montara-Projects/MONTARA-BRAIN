@@ -1,0 +1,178 @@
+sudo /usr/bin/python3 -I -B - <<'MONTARA_PREFLIGHT_RO'
+# H3.10b / BRAIN #70. PEGAR COMPLETO en la terminal habitual del Contabo V2.
+# Solo lectura. Sin instalaciones, red externa, escrituras, servicios o firewall.
+import collections, getpass, ipaddress, json, os, pathlib, platform, pwd, grp, re, shutil, stat, subprocess, sys
+from pathlib import Path
+os.environ["LC_ALL"]="C"
+def mark(k,v): print(k+"="+str(v),flush=True)
+def run(*a,timeout=20):
+    try:
+        p=subprocess.run(a,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+                         text=True,timeout=timeout,check=False)
+        return p.stdout.strip() if p.returncode==0 else None
+    except (OSError,subprocess.TimeoutExpired): return None
+def jrun(*a):
+    try: return json.loads(run(*a) or "")
+    except (TypeError,ValueError): return None
+def exists(p): return os.path.lexists(p)
+def mode_ok(p,uid=None,mode=None):
+    try:
+        s=Path(p).lstat()
+        return stat.S_ISDIR(s.st_mode) and not stat.S_ISLNK(s.st_mode) and (uid is None or s.st_uid==uid) and (mode is None or stat.S_IMODE(s.st_mode)==mode)
+    except OSError: return False
+def uid(name):
+    try: return pwd.getpwnam(name).pw_uid
+    except KeyError: return None
+def group(name):
+    try: return grp.getgrnam(name).gr_gid
+    except KeyError: return None
+def ask(q,choices=("s","n","?")):
+    with open("/dev/tty","r+") as tty:
+        tty.write(q+" ["+"/".join(choices)+"]: ");tty.flush()
+        a=tty.readline().strip().lower()
+    return a if a in choices else "?"
+def version(cmd):
+    a=run(*cmd)
+    return (re.search(r"\d+(?:\.\d+)*",a).group(0) if a and re.search(r"\d+(?:\.\d+)*",a) else "NOT_RUN")
+if os.geteuid()!=0 or not Path("/dev/tty").exists():
+    mark("STOP","requiere operador root en terminal interactiva");sys.exit(1)
+base=Path("/opt/montara-pilot")
+expected=base/"releases/66dd2e627d47"
+if not (base/"current").is_symlink() or (base/"current").resolve()!=expected:
+    mark("STOP","baseline H2 distinta; no continuar");sys.exit(1)
+mark("PREFLIGHT","H310B_RO_BEGIN")
+osr=platform.freedesktop_os_release()
+mark("OS",osr.get("ID","?")+" "+osr.get("VERSION_ID","?")+" "+platform.machine())
+mark("SYSTEMD_VERSION",version(("systemd","--version")))
+mark("CGROUP_V2","YES" if Path("/sys/fs/cgroup/cgroup.controllers").is_file() else "NO")
+mark("CPU_AFFINITY",len(os.sched_getaffinity(0)))
+mark("LOAD_1_5_15",",".join(f"{n:.2f}" for n in os.getloadavg()))
+mem=Path("/proc/meminfo").read_text().splitlines()
+for name in ("MemTotal","MemAvailable","SwapTotal"):
+    v=next((x.split()[1] for x in mem if x.startswith(name+":")),None)
+    mark(name+"_MiB",int(v)//1024 if v else "NOT_RUN")
+for tag,p in (("ROOT","/"),("OPT","/opt"),("VAR_LIB","/var/lib")):
+    s=os.statvfs(p)
+    mark(tag+"_FREE_MiB",s.f_bavail*s.f_frsize//1024**2)
+    mark(tag+"_FREE_INODES",s.f_favail)
+mark("CLOCK_SYNC",run("timedatectl","show","-p","NTPSynchronized","--value") or "NOT_RUN")
+mark("H2_SLOT_PIN","PASS")
+mark("H2_SLOT_ROOT_OWNED","PASS" if mode_ok(expected,0) and not (expected.stat().st_mode & 0o022) else "REVIEW")
+puid=uid("montara-pilot")
+mark("H2_PRIVATE_STATE","PASS" if puid is not None and mode_ok("/var/lib/montara-pilot",puid,0o700) else "REVIEW")
+mark("H2_CONFIG_DIR","PASS" if mode_ok("/etc/montara-pilot",0) and not (Path("/etc/montara-pilot").stat().st_mode & 0o022) else "REVIEW")
+for tag,unit in (("ACL","montara-pilot-acl"),("HTTP","montara-pilot-http"),("INGRESS","montara-pilot-ingress"),("WORKER","montara-pilot-worker")):
+    v=run("systemctl","show",unit+".service","-p","ActiveState","-p","SubState","-p","Result","--value")
+    mark("H2_"+tag, "/".join(v.splitlines()) if v else "NOT_RUN")
+for name in ("core","relay","ingress"):
+    account="montara-wan-"+name
+    mark("H3_ACCOUNT_"+name.upper(),"FREE" if uid(account) is None and group(account) is None else "COLLISION")
+    v=run("systemctl","show",account+".service","-p","LoadState","--value")
+    mark("H3_UNIT_"+name.upper(),"FREE" if v=="not-found" else ("NOT_RUN" if v is None else "COLLISION"))
+for tag,p in (("SLOT","/opt/montara-wan"),("STATE","/var/lib/montara-wan"),("CONFIG","/etc/montara-wan"),("BACKUP","/var/lib/montara-wan-backups"),("RUN","/run/montara-wan-relay")):
+    mark("H3_PATH_"+tag,"COLLISION" if exists(p) else "FREE")
+# Candidate ports only; no binding, scanning or connections.
+# A/B are proposals, not endpoints already configured.
+ports={"A_BROWSER":28080,"A_CORE":28443,"A_PUBLIC":28444,
+       "B_BROWSER":38080,"B_CORE":38443,"B_PUBLIC":38444}
+def sockets(*args):
+    v=run("ss","-H",*args)
+    if v is None:return None
+    out=[]
+    for line in v.splitlines():
+        p=line.split()
+        if len(p)<5:return None
+        addr,sep,port=p[3].rpartition(":")
+        if sep and port.isdecimal():out.append((addr.strip("[]"),int(port)))
+    return out
+tcp=sockets("-tan")
+listeners=sockets("-ltn")
+for tag,port in ports.items():
+    mark("PORT_"+tag,"NOT_RUN" if tcp is None else ("BUSY" if any(p==port for a,p in tcp) else "FREE_NOW"))
+for tag,port in (("HTTP",8080),("METRICS",20246)):
+    ls=[] if listeners is None else [a for a,p in listeners if p==port]
+    mark("H2_"+tag+"_BIND","NOT_RUN" if listeners is None else ("ABSENT" if not ls else ("LOOPBACK_ONLY" if all(a in ("127.0.0.1","::1") for a in ls) else "REVIEW")))
+# Check reserved systemd sockets without printing unit names or addresses.
+socks=run("systemctl","list-sockets","--all","--no-pager","--no-legend")
+for tag,port in ports.items():
+    mark("SOCKET_"+tag,"NOT_RUN" if socks is None else ("REVIEW" if re.search(r":"+str(port)+r"(?:\s|$)",socks) else "NO_LISTED_COLLISION"))
+for p in ("nginx","nginx-common","libnginx-mod-stream","nftables","iptables"):
+    a=run("dpkg-query","-W","-f=${db:Status-Abbrev} ${Version}",p)
+    mark("PKG_"+p,"INSTALLED "+a[3:].strip() if a and a.startswith("ii ") and re.fullmatch(r"[a-zA-Z0-9.+:~_-]+",a[3:].strip()) else "NOT_INSTALLED_OR_UNKNOWN")
+    if p in ("nginx","libnginx-mod-stream"):
+        c=run("apt-cache","-o","Dir::Cache::pkgcache=","-o","Dir::Cache::srcpkgcache=","policy",p)
+        m=re.search(r"Candidate:\s+([a-zA-Z0-9.+:~_()-]+)",c or "")
+        mark("APT_CACHED_"+p,m.group(1) if m else "NOT_RUN")
+mark("NGINX_BINARY","PRESENT" if os.access("/usr/sbin/nginx",os.X_OK) else "ABSENT")
+mark("NGINX_STREAM_MODULE","PRESENT" if Path("/usr/lib/nginx/modules/ngx_stream_module.so").is_file() else "ABSENT")
+# Read existing firewall structure, never emit addresses, actual rules, UIDs or names.
+nft=jrun("nft","-j","list","ruleset")
+if isinstance(nft,dict) and isinstance(nft.get("nftables"),list):
+    objs=nft["nftables"]; chains=[x["chain"] for x in objs if "chain" in x]; rules=[x["rule"] for x in objs if "rule" in x]
+    mark("NFT_READ","PASS");mark("NFT_BASE_CHAINS",sum("hook" in c for c in chains))
+    mark("NFT_RULES_TOTAL",len(rules));mark("NFT_SETS_MAPS",sum("set" in x or "map" in x for x in objs))
+    # Alias chain names; report only hook/priority/policy, counts and categories.
+    for i,c in enumerate(chains,1):
+        hook=c.get("hook")
+        if hook not in ("input","output","forward","prerouting","postrouting","ingress","egress"):continue
+        rr=[r for r in rules if (r.get("family"),r.get("table"),r.get("chain"))==(c.get("family"),c.get("table"),c.get("name"))]
+        counts=collections.Counter()
+        for r in rr:
+            for e in r.get("expr",[]):
+                for v in ("accept","drop","reject","jump","goto","dnat","snat","redirect","masquerade","vmap","map"):
+                    if v in e:counts[v]+=1
+        fam=c.get("family");fam=fam if fam in ("inet","ip","ip6","arp","bridge","netdev") else "?"
+        prio=c.get("prio");prio=prio if isinstance(prio,int) else "?"
+        pol=c.get("policy");pol=pol if pol in ("accept","drop") else "?"
+        mark("NFT_CHAIN_"+str(i),f"{fam}/{hook}/priority={prio}/policy={pol}/rules={len(rr)}/actions="+",".join(f"{k}:{v}" for k,v in sorted(counts.items())))
+    mark("NFT_EFFECTIVE_POLICY","PRIVATE_REVIEW_REQUIRED_BEFORE_OPEN")
+else:mark("NFT_READ","NOT_RUN")
+for label,fn in (("IPV4","/proc/net/ip_tables_names"),("IPV6","/proc/net/ip6_tables_names")):
+    try: mark("LEGACY_"+label+"_TABLE_COUNT",len(Path(fn).read_text().split()))
+    except OSError: mark("LEGACY_"+label+"_TABLE_COUNT","NOT_RUN")
+for u in ("ufw","firewalld","nftables"):
+    v=run("systemctl","show",u+".service","-p","ActiveState","--value")
+    mark("FW_"+u,v if v in ("active","inactive","failed","activating","deactivating") else "NOT_RUN")
+# Custody of already existing artifacts; hashes as sentinelx, not root from mutable workspace.
+w="/srv/montara-core/workspaces/efrain/"
+artifacts=[
+("PYTHON",w+"release-a2cb21c-artifacts/python.tar","0fc397877213e4016a1505d6b9069cb36fc2d83074eb3f96996b291bafd351d9"),
+("SETUPTOOLS",w+"scratch-h2-10-drift-wheels-full/setuptools-75.8.2-py3-none-any.whl","558e47c15f1811c1fa7adbd0096669bf76c1d3f433f58324df69f3f5ecac4e8f"),
+("WHEEL",w+"scratch-h2-10-drift-wheels-full/wheel-0.45.1-py3-none-any.whl","708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"),
+("PYJWT",w+"scratch-h2-10-drift-wheels-full/pyjwt-2.15.1-py3-none-any.whl","42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193"),
+("CRYPTO",w+"scratch-h2-10-drift-wheels-full/cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl","9dab55f57c74c3cad24c323bacbbd04be4705ba6eb0d92e920b1fc4837ed5079"),
+("CFFI",w+"scratch-h2-10-drift-wheels-full/cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl","c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf"),
+("PYCPARSER",w+"scratch-h2-10-drift-wheels-full/pycparser-3.12-py3-none-any.whl","a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e")]
+for tag,p,h in artifacts:
+    v=run("/usr/sbin/runuser","-u","sentinelx","--","/usr/bin/sha256sum","--",p,timeout=60)
+    mark("CUSTODY_"+tag,"NOT_RUN" if not v else ("PASS" if v.split()[0]==h else "HASH_MISMATCH"))
+# Panel observations supplied by operator, not inferred or read from credentials.
+print("PANEL: consulta sin cambios; s=si, n=no, ?=no comprobado.",flush=True)
+mark("PANEL_IP_INCLUDED",ask("IPv4 publica estatica incluida en el VPS actual"))
+try: entered=getpass.getpass("IPv4 del VPS segun panel (oculta; Enter si no sabes): ").strip()
+except (EOFError,KeyboardInterrupt): entered=""
+addrs=jrun("ip","-j","-4","addr","show","scope","global")
+matched=[]
+try:
+    expected_ip=ipaddress.IPv4Address(entered)
+    if expected_ip.is_global and isinstance(addrs,list):
+        matched=[x.get("ifindex") for x in addrs if any(a.get("local")==str(expected_ip) for a in x.get("addr_info",[]))]
+    mark("PANEL_IPV4_HOST_MATCH","PASS" if matched else "REVIEW")
+except ValueError: mark("PANEL_IPV4_HOST_MATCH","NOT_RUN")
+del entered
+links=jrun("ip","-j","-s","link","show")
+if matched and isinstance(links,list):
+    ls=[x for x in links if x.get("ifindex") in matched]
+    if len(ls)==1:
+        st=ls[0].get("stats64") or ls[0].get("stats") or {}
+        for direction in ("rx","tx"):
+            n=st.get(direction,{}).get("bytes")
+            mark("IF_"+direction.upper()+"_SINCE_INIT_MiB",n//1024**2 if isinstance(n,int) else "NOT_RUN")
+mark("PANEL_TRAFFIC_INCLUDED",ask("Plan actual incluye trafico y no muestra recargo aplicable"))
+mark("PANEL_NO_NEW_FIXED_FEE",ask("Se mantiene VPS e IP actuales sin nueva cuota fija por este piloto"))
+mark("PANEL_FIREWALL",ask("Firewall de red de Contabo asignado y activo"))
+mark("PANEL_RULE_AUTHORITY",ask("Puedes revisar/retirar una regla dedicada si fuera necesaria"))
+mark("FER_ORIGIN_STABLE",ask("La red desde la que haras el piloto permite mantener la misma IPv4 publica durante la sesion"))
+mark("OPERATOR_CONSOLE",ask("Tienes acceso de rescate/consola y terminal autorizada para cerrar el piloto"))
+mark("PREFLIGHT","H310B_RO_END")
+MONTARA_PREFLIGHT_RO
