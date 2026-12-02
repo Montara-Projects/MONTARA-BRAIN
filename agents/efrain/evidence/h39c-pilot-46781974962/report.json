@@ -1,0 +1,248 @@
+{
+  "scope": "synthetic CA/SQLite sentinel and TLS echo; real separated relay UID/ACL/network boundary, NOT Core restart/recovery/renew/stop or WAN",
+  "base": "bbfec93e8622875baa84e5e969b5348007c80cec",
+  "head": "7aeff5ac41d1c3fb3c768e763b084def4b046c5a",
+  "tree": "cf8129d191e94912f90203f47660f0085a38ae4f",
+  "run": 46781974962,
+  "job": 143122213535,
+  "conclusion": "success",
+  "custody": {
+    "ca_validity_days": 7,
+    "exclusive_backup_restore_exact": true,
+    "leaf_validity_hours": 24,
+    "negative_load_init_copy_cases": 11,
+    "new_leaf_after_restore": true,
+    "original_and_synthetic_db_unchanged": true,
+    "same_ca_and_old_leaf": true,
+    "scope": "synthetic CA and SQLite sentinel; not Core recovery",
+    "separate_process_restart": true
+  },
+  "isolation": {
+    "capabilities_zero": true,
+    "no_new_privs": true,
+    "private_read_write_denied": 6,
+    "uid_separate": true,
+    "unauthorized_listener_denied": true
+  },
+  "tls": {
+    "new_leaf_relay_after_restore": true,
+    "old_leaf_direct": true
+  },
+  "sustained": {
+    "active_links": 1,
+    "delay_ms_per_chunk_direction": 40,
+    "devices": 12,
+    "duration_s": 65.001,
+    "expected_outage_errors": 5,
+    "forced_cut_connections": 1,
+    "operations": {
+      "discover": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 0,
+        "successful": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        }
+      },
+      "renew": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 0,
+        "successful": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        }
+      },
+      "request": {
+        "dropped": 0,
+        "error": 5,
+        "failed": {
+          "max_ms": 1.3112,
+          "p50_ms": 0.8722,
+          "p95_ms": 1.3112,
+          "samples": 5
+        },
+        "ok": 52,
+        "successful": {
+          "max_ms": 205.3023,
+          "p50_ms": 204.482,
+          "p95_ms": 205.2223,
+          "samples": 52
+        }
+      },
+      "sqlite_begin_immediate": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 0,
+        "successful": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        }
+      },
+      "sqlite_commit": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 0,
+        "successful": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        }
+      },
+      "sqlite_rollback": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 0,
+        "successful": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        }
+      },
+      "sqlite_transaction": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 0,
+        "successful": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        }
+      },
+      "tcp_connect": {
+        "dropped": 0,
+        "error": 0,
+        "failed": {
+          "max_ms": null,
+          "p50_ms": null,
+          "p95_ms": null,
+          "samples": 0
+        },
+        "ok": 57,
+        "successful": {
+          "max_ms": 0.2562,
+          "p50_ms": 0.2132,
+          "p95_ms": 0.2475,
+          "samples": 57
+        }
+      },
+      "tls_handshake": {
+        "dropped": 0,
+        "error": 5,
+        "failed": {
+          "max_ms": 0.9118,
+          "p50_ms": 0.4716,
+          "p95_ms": 0.9118,
+          "samples": 5
+        },
+        "ok": 52,
+        "successful": {
+          "max_ms": 82.9784,
+          "p50_ms": 82.3881,
+          "p95_ms": 82.8086,
+          "samples": 52
+        }
+      }
+    },
+    "outage_s": 4.933,
+    "process_cpu_ms": 432.5153,
+    "process_cpu_percent_one_core": 0.663,
+    "process_peak_rss_bytes": 42393600,
+    "sample_limit_per_kind": 4096,
+    "scheduled": 57,
+    "scope": "synthetic control traffic; NOT Core renewal or stop authority",
+    "successful": 52,
+    "traffic": {
+      "metadata_rx": 52,
+      "metadata_tx": 52,
+      "requests_sent": 52,
+      "responses_read": 52
+    },
+    "wall_ms": 65199.0449
+  },
+  "relay": {
+    "closed": true,
+    "process_cpu_ms": 123.778728,
+    "process_peak_rss_bytes": 13717504,
+    "relay": {
+      "accept_cpu_ns": 48788180,
+      "accepted": 61,
+      "active": 0,
+      "admitted": 61,
+      "closed": 61,
+      "connected": 55,
+      "core_to_device_bytes": 125372,
+      "delay_ms_per_chunk_direction": 40,
+      "device_to_core_bytes": 66095,
+      "forced": 1,
+      "idle": 0,
+      "io_errors": 6,
+      "lifetime": 0,
+      "max_active": 2,
+      "max_connections": 16,
+      "max_pending_bytes_per_connection": 32768,
+      "rejected": 0,
+      "worker_cpu_ns": 61558721
+    }
+  },
+  "server": {
+    "echoes": 55,
+    "peer_mismatch": 0,
+    "rejected": 0,
+    "tls_attempts": 56,
+    "tls_failures": 1,
+    "tls_successes": 55
+  },
+  "network": "namespace loopback only; IPv4 relay UID egress fixed upstream; IPv6 denied; teardown PASS",
+  "core_starts": 0,
+  "av_renders": 0,
+  "public_ports": 0,
+  "host_actions": 0,
+  "binary_artifacts": 0
+}
