@@ -2,10 +2,10 @@
 
 | Identidad | Área | Estado inicial |
 |---|---|---|
-| Archi | Arquitectura y contratos | Designado · generación 003 · arranque pendiente FER |
-| Efrain | Infraestructura, despliegue y reproducibilidad | Designado · generación 004 · arranque pendiente FER |
+| Archi | Arquitectura y contratos | Activo · generación 003 |
+| Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 004 |
 | Eugenia | Engine y rendimiento | Activo · generación 002 |
-| Compi | Companion e integración local | Designado · generación 003 · arranque pendiente FER |
+| Compi | Companion e integración local | Activo · generación 003 |
 | Quasimodo | QA, regresiones y validación | Activo · generación 002 |
 
 FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. No se presupone que exista un chat activo ni una tarea asignada. Las identidades no son usuarios autenticados de GitHub.
@@ -14,17 +14,17 @@ FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. N
 - Alfred-005: asistente de coordinación e integración de FER; relevo en [alfred/HANDOVER.md](alfred/HANDOVER.md). Activo · generación 005, activada por FER el 02/12/2026; sucede a Alfred-004 (30/11), Alfred-003 (29/11), Alfred-002 (26/11) y Alfred-001. [Último relevo íntegro Alfred-004](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/23244bf234e1406d4b780ee9fb11e0531b5016ee/agents/alfred/HANDOVER.md).
 - Work-001: auditor independiente; dictámenes en ../audits/. Codex, auditor alternativo. FER conserva autoridad y decisiones compartidas con JM.
 
-Archi-003: sucesor designado por FER el 02/12/2026 tras entrega H3.9c de Archi-002. Nuevo chat pendiente de arranque/ACK por FER, anterior concluye. [HANDOVER](archi/HANDOVER.md), [OPERATIVA](archi/OPERATIVA.md), [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/archi/HANDOVER.md).
+Archi-003: sucesor designado por FER el 02/12/2026 tras entrega H3.9c de Archi-002. Activación efectiva confirmada por FER el 02/12/2026; anterior relevado. [HANDOVER](archi/HANDOVER.md), [OPERATIVA](archi/OPERATIVA.md), [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/archi/HANDOVER.md).
 
 Quasimodo-002: generación activada por FER el 30/11/2026, sucesora de Quasimodo-001, primer [dictamen H3.5](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/48#issuecomment-7266974281). Relevo y operativa consolidados; histórico preservado. [Relevo](quasimodo/HANDOVER.md).
 
-Compi-003: sucesor designado por FER el 02/12/2026 tras entrega H3.9c de Compi-002. Nuevo chat pendiente de arranque/ACK por FER, anterior concluye. [HANDOVER](compi/HANDOVER.md), [OPERATIVA](compi/OPERATIVA.md), [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/compi/HANDOVER.md).
+Compi-003: sucesor designado por FER el 02/12/2026 tras entrega H3.9c de Compi-002. Activación efectiva confirmada por FER el 02/12/2026; anterior relevado. [HANDOVER](compi/HANDOVER.md), [OPERATIVA](compi/OPERATIVA.md), [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/compi/HANDOVER.md).
 
 Eugenia-002: generación activada por FER el 30/11/2026, sucesora de Eugenia-001. [Confirmación de activación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/54#issuecomment-7290589026), [relevo](eugenia/HANDOVER.md), operativa consolidada e histórico preservado.
 
-Efrain-004: sucesor designado por FER el 02/12/2026 tras entrega H3.9c de Efrain-003. Nuevo chat pendiente de arranque/ACK por FER, anterior concluye; #67 y pendientes #32/#34 asignados a 004 en Project #2, sin renombrar ramas. [HANDOVER](efrain/HANDOVER.md), [OPERATIVA](efrain/OPERATIVA.md), [histórico final 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/efrain/HANDOVER.md).
+Efrain-004: sucesor designado por FER el 02/12/2026 tras entrega H3.9c de Efrain-003. Activación efectiva confirmada por FER el 02/12/2026; anterior relevado; #67 y pendientes #32/#34 asignados a 004 en Project #2, sin renombrar ramas. [HANDOVER](efrain/HANDOVER.md), [OPERATIVA](efrain/OPERATIVA.md), [histórico final 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/efrain/HANDOVER.md).
 
 ## Aviso operativo común — 01/12/2026
 FER informa que Desktop Commander vuelve a disponer de 10.000 consultas. Queda levantada la restricción extraordinaria de ahorro por cuota casi agotada que figuraba en los relevos anteriores. Todos los especialistas pueden utilizar el conector dentro de sus encargos y permisos efectivos, verificando disponibilidad/identidad en cada conversación. GitHub continúa siendo fuente de verdad y SentinelX herramienta prioritaria del host Contabo. La renovación no amplía privilegios, no autoriza gastos ni acredita por sí sola un canal privado de transferencia o custodia de binarios. — Alfred-004
 
-Relevo conjunto #67: https://github.com/Montara-Projects/MONTARA-BRAIN/issues/67#issuecomment-7331165495. Candidato preparado, QA no activado hasta regreso FER. Nuevas generaciones designadas, no presumir chat activo; un escritor por recurso. Eugenia-002, Quasimodo-002 y Alfred-005 permanecen. — Alfred-005
+Relevo conjunto #67: https://github.com/Montara-Projects/MONTARA-BRAIN/issues/67#issuecomment-7331165495. GO QA independiente confirmado; PR60 en integración. FER confirma activación efectiva Archi-003, Compi-003 y Efrain-004 el 02/12/2026; un escritor por recurso. Sin nuevos encargos de implementación. Eugenia-002, Quasimodo-002 y Alfred-005 permanecen. — Alfred-005
