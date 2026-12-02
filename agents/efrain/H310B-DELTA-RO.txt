@@ -1,0 +1,164 @@
+sudo /usr/bin/python3 -I -B - <<'MONTARA_DELTA_RO'
+# BRAIN #70: solo delta UFW/IP/panel, sin repetir preflight ni hashes.
+import os,sys,subprocess,json,ipaddress,getpass,pwd,re
+from pathlib import Path
+os.environ.update(PATH="/usr/sbin:/usr/bin:/sbin:/bin",LC_ALL="C")
+def mark(k,v): print(k+"="+str(v),flush=True)
+def run(*a):
+    try:
+        p=subprocess.run(a,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,timeout=20)
+        return p.stdout if p.returncode==0 else None
+    except (OSError,subprocess.TimeoutExpired):return None
+def jrun(*a):
+    try:return json.loads(run(*a) or "")
+    except (TypeError,ValueError):return None
+def prompt(q):
+    with open("/dev/tty","w") as t:t.write(q);t.flush()
+    with open("/dev/tty","r") as t:return t.readline().strip()
+def ask(q):
+    a=prompt(q+" [s/n/?]: ").lower()
+    return a if a in ("s","n","?") else "?"
+def require(ok,code):
+    if not ok:raise RuntimeError(code)
+if os.geteuid()!=0 or Path("/opt/montara-pilot/current").resolve()!=Path("/opt/montara-pilot/releases/66dd2e627d47"):
+    mark("STOP","operador o baseline incorrecto");sys.exit(1)
+mark("DELTA","H310B_RO_BEGIN")
+# Introducir solo la IPv4 que muestra el panel. Nunca se imprime.
+try: server=ipaddress.IPv4Address(getpass.getpass("IPv4 del VPS segun panel (oculta): ").strip())
+except (ValueError,EOFError,KeyboardInterrupt):server=None
+addrs=jrun("ip","-j","-4","addr","show","scope","global")
+matched=[] if server is None or not isinstance(addrs,list) else [x for x in addrs if any(a.get("local")==str(server) for a in x.get("addr_info",[]))]
+mark("PANEL_IPV4_MATCH","NOT_RUN" if server is None or addrs is None else ("PASS" if server.is_global and len(matched)==1 else "REVIEW"))
+iface=matched[0].get("ifname") if len(matched)==1 else None
+ufw=run("ufw","status","verbose")
+mark("UFW_ACTIVE","PASS" if ufw and ufw.startswith("Status: active") else "REVIEW")
+default=re.search(r"^Default: (deny|reject|allow) \(incoming\), (deny|reject|allow) \(outgoing\)",ufw or "",re.M)
+mark("UFW_DEFAULT",("/".join(default.groups()) if default else "NOT_RUN"))
+for cmd in ("iptables","ip6tables"):
+    a=run(cmd,"--version") or ""
+    mark(cmd.upper()+"_BACKEND","nf_tables" if "(nf_tables)" in a else ("legacy" if "(legacy)" in a else "NOT_RUN"))
+for label,fn in (("V4","/proc/net/ip_tables_names"),("V6","/proc/net/ip6_tables_names")):
+    try:mark("LEGACY_"+label+"_TABLE_COUNT",len(Path(fn).read_text().split()))
+    except OSError:mark("LEGACY_"+label+"_TABLE_COUNT","NOT_RUN")
+# Exactamente el validador histórico H2, sin invocar ops start/stop.
+def validate_acl(data,uid):
+    require(isinstance(data,list) and all(set(x) in ({"metainfo"},{"table"},{"chain"},{"rule"}) for x in data),"ACL_DRIFT")
+    ts=[x["table"] for x in data if "table" in x]
+    cs=[x["chain"] for x in data if "chain" in x]
+    rs=[x["rule"] for x in data if "rule" in x]
+    require(len(ts)==len(cs)==1 and len(rs)==2,"ACL_DRIFT")
+    require((ts[0]["family"],ts[0]["name"])==("inet","montara_pilot_v2"),"ACL_DRIFT")
+    c=cs[0]
+    require(tuple(c[k] for k in ("family","table","name","type","hook","prio","policy"))==
+            ("inet","montara_pilot_v2","local_output","filter","output",-5,"accept"),"ACL_DRIFT")
+    for r,port in zip(rs,(8080,20246)):
+        require(tuple(r[k] for k in ("family","table","chain"))==("inet","montara_pilot_v2","local_output"),"ACL_DRIFT")
+        expr=r["expr"]
+        require(len(expr) in (4,5) and set(expr[-1])=={"reject"},"ACL_DRIFT")
+        m=[x["match"] for x in expr[:-1]]
+        if len(m)==4:
+            p=m.pop(1)
+            require(p["op"]=="==" and p["left"]=={"meta":{"key":"l4proto"}} and p["right"] in ("tcp",6),"ACL_DRIFT")
+        require(m[0]=={"op":"==","left":{"meta":{"key":"oifname"}},"right":"lo"},"ACL_DRIFT")
+        require(m[1]=={"op":"==","left":{"payload":{"protocol":"tcp","field":"dport"}},"right":port},"ACL_DRIFT")
+        require(m[2]["op"]=="!=" and m[2]["left"]=={"meta":{"key":"skuid"}},"ACL_DRIFT")
+        require(set(m[2]["right"]["set"])=={0,uid} if port==8080 else m[2]["right"]==0,"ACL_DRIFT")
+acl=jrun("nft","-j","-n","list","table","inet","montara_pilot_v2")
+try:
+    validate_acl(acl["nftables"],pwd.getpwnam("montara-pilot-ingress").pw_uid)
+    mark("H2_ACL_EXACT","PASS")
+except (RuntimeError,KeyError,TypeError,ValueError):mark("H2_ACL_EXACT","REVIEW")
+ruleset=jrun("nft","-j","-n","list","ruleset")
+if not isinstance(ruleset,dict) or not isinstance(ruleset.get("nftables"),list):
+    mark("NFT","NOT_RUN")
+else:
+    objs=ruleset["nftables"]; chains=[x["chain"] for x in objs if "chain" in x];rules=[x["rule"] for x in objs if "rule" in x]
+    def key(x):return (x.get("family"),x.get("table"),x.get("name",x.get("chain")))
+    aliases={key(c):"C"+str(i) for i,c in enumerate(chains,1)}
+    bychain={k:[] for k in aliases}
+    for r in rules:bychain.setdefault(key(r),[]).append(r)
+    # Solo hooks relevantes + cadenas alcanzables por saltos. No FORWARD.
+    active={key(c) for c in chains if c.get("hook") in ("input","output","prerouting","postrouting","ingress","egress")}
+    # Maps/verdict maps no se resuelven automaticamente: REVIEW.
+    for _ in range(len(chains)):
+        prev=len(active)
+        for k in list(active):
+            for r in bychain.get(k,[]):
+                for e in r.get("expr",[]):
+                    for op in ("jump","goto"):
+                        if isinstance(e.get(op),dict):active.add((k[0],k[1],e[op].get("target")))
+        if len(active)==prev:break
+    ports={28080:"A_BROWSER",28443:"A_CORE",28444:"A_PUBLIC",38080:"B_BROWSER",38443:"B_CORE",38444:"B_PUBLIC",8080:"H2_HTTP",20246:"H2_METRICS"}
+    allowed={"new","established","related","invalid","untracked","reply","original","tcp","udp","ipv4","ipv6","icmp","icmpv6","syn","ack","fin","rst","lo"}
+    def addr(v):
+        try:
+            if isinstance(v,dict) and "prefix" in v:
+                v=str(v["prefix"]["addr"])+"/"+str(v["prefix"]["len"])
+            n=ipaddress.ip_network(v,strict=False)
+            if n.prefixlen==0:return "ANY"
+            if n.is_loopback:return "LOOPBACK"
+            if server and n.version==4 and server in n:return "CONTAINS_VPS"
+            return "OTHER_NET"
+        except (ValueError,TypeError,KeyError):return "SET_OR_COMPLEX"
+    def vals(v):
+        if isinstance(v,dict) and isinstance(v.get("set"),list):return v["set"]
+        return v if isinstance(v,list) else [v]
+    def classify(left,right):
+        if not isinstance(left,dict):return "COMPLEX"
+        v=vals(right)
+        if isinstance(left.get("payload"),dict):
+            p=left["payload"];proto=p.get("protocol");field=p.get("field")
+            if proto in ("tcp","udp") and field in ("sport","dport"):
+                return proto+"."+field+"="+"/".join(sorted({ports.get(x,"OTHER_PORT") if type(x) is int else "RANGE_OR_SET" for x in v}))
+            if proto in ("ip","ip6") and field in ("saddr","daddr"):
+                return proto+"."+field+"="+"/".join(sorted({addr(x) for x in v}))
+        if isinstance(left.get("meta"),dict):
+            k=left["meta"].get("key")
+            if k in ("iifname","oifname"):
+                return k+"="+"/".join(sorted({"LOOPBACK" if x=="lo" else "VPS_IF" if iface and x==iface else "OTHER_IF" for x in v}))
+            if k in ("skuid","skgid"):return k+"=ID_OR_SET"
+            if k in ("l4proto","nfproto"):return k+"="+"/".join(sorted({x if isinstance(x,str) and x in allowed else "OTHER" for x in v}))
+        if isinstance(left.get("ct"),dict):
+            k=left["ct"].get("key")
+            if k in ("state","direction"):return "ct."+k+"="+"/".join(sorted({x if isinstance(x,str) and x in allowed else "OTHER" for x in v}))
+        return "COMPLEX"
+    mark("NFT_RELEVANT_CHAINS",len(active))
+    for c in chains:
+        k=key(c)
+        if k not in active:continue
+        fam=c.get("family");hook=c.get("hook");prio=c.get("prio");pol=c.get("policy")
+        name=c.get("name","")
+        role=name if re.fullmatch(r"ufw-(?:before|after|user|reject|track|logging|skip-to-policy)(?:-[a-z]+)+",name) else "OTHER"
+        mark("CHAIN_"+aliases[k],f"{fam}/{hook if hook in ('input','output','prerouting','postrouting','ingress','egress') else 'sub'}/{prio if type(prio) is int else '-'}/{pol if pol in ('accept','drop') else '-'}/{role}")
+        omitted=0
+        for i,r in enumerate(bychain.get(k,[]),1):
+            # Solo omitir coincidencias positivas con puerto TCP/UDP individual ajeno,
+            # si no es NAT ni salto ni transformación. Nunca inferir veredicto final.
+            e=r.get("expr",[])
+            unrelated=False
+            for x in e:
+                m=x.get("match")
+                if not isinstance(m,dict) or m.get("op")!="==":continue
+                l=m.get("left")
+                if isinstance(l,dict) and isinstance(l.get("payload"),dict):
+                    p=l["payload"];q=m.get("right")
+                    if p.get("protocol") in ("tcp","udp") and p.get("field")=="dport" and type(q) is int and q not in ports:unrelated=True
+            if unrelated and e and any(z in e[-1] for z in ("accept","drop","reject")):
+                omitted+=1;continue
+            summary=[]
+            for x in e:
+                if isinstance(x.get("match"),dict):
+                    m=x["match"];op=m.get("op")
+                    summary.append(("NOT:" if op=="!=" else "" if op=="==" else "OP?:")+classify(m.get("left"),m.get("right")))
+                for op in ("accept","drop","reject","return","jump","goto","dnat","snat","redirect","masquerade","vmap","map","queue","limit"):
+                    if op in x:summary.append(op+(":"+aliases.get((k[0],k[1],x[op].get("target")),"UNKNOWN") if op in ("jump","goto") and isinstance(x[op],dict) else ""))
+                if not any(z in x for z in ("match","accept","drop","reject","return","jump","goto","dnat","snat","redirect","masquerade","vmap","map","queue","limit","counter","log")):summary.append("COMPLEX")
+            mark(aliases[k]+"_RULE_"+str(i),";".join(summary) or "COUNTER_OR_LOG")
+        if omitted:mark(aliases[k]+"_OTHER_PORT_RULES_OMITTED",omitted)
+    mark("NFT_EFFECTIVE","LOCAL_REVIEW_REQUIRED_BEFORE_OPEN")
+print("Panel: consultar, sin cambiar nada. ? si no figura.",flush=True)
+mark("PANEL_TRAFFIC_INCLUDED",ask("En plan/ficha/factura consta trafico incluido sin recargo aplicable al piloto"))
+mark("PANEL_FIREWALL_ACTIVE",ask("El VPS tiene firewall de proveedor asignado y activo"))
+mark("PANEL_FIREWALL_RULE_POSSIBLE",ask("Si esta activo, permite revisar una excepcion temporal exclusiva para origen/puerto"))
+mark("DELTA","H310B_RO_END")
+MONTARA_DELTA_RO
