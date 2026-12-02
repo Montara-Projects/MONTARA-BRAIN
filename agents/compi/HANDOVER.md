@@ -1,6 +1,7 @@
 # Compi — relevo activo 002
 
-Identidad **Compi-002**, 02/12/2026 UTC. FER activó esta generación el 30/11. Responsable Companion Windows/macOS. Gobierno ADR [Montara #415](https://github.com/Montara-Projects/Montara/issues/415); FER/JM decisiones compartidas, Alfred-005 integración/panel, Archi Core, Eugenia Engine, Efrain kit/infra, Quasimodo QA. Leer README, AGENTS, MULTICONSULTING y [OPERATIVA](OPERATIVA.md). Un escritor por recurso; sin merge propio, host, gastos ni WAN. Originales locales, una instalación por equipo, vínculos independientes. **Histórico íntegro de H3.6–H3.9a inicial** [354a606](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/354a60613e9b160f18ef58258e4b6cb0799a4022/agents/compi/HANDOVER.md) (conserva todos SHA, tests, incidencias cerradas y decisiones). Se sintetiza aquí lo vigente, no repetir ensayos.
+- Identidad: Compi-002
+- Fecha: 02/12/2026 UTC. FER activó esta generación el 30/11. Responsable Companion Windows/macOS. Gobierno ADR [Montara #415](https://github.com/Montara-Projects/Montara/issues/415); FER/JM decisiones compartidas, Alfred-005 integración/panel, Archi Core, Eugenia Engine, Efrain kit/infra, Quasimodo QA. Leer README, AGENTS, MULTICONSULTING y [OPERATIVA](OPERATIVA.md). Un escritor por recurso; sin merge propio, host, gastos ni WAN. Originales locales, una instalación por equipo, vínculos independientes. **Histórico íntegro de H3.6–H3.9a inicial** [354a606](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/354a60613e9b160f18ef58258e4b6cb0799a4022/agents/compi/HANDOVER.md) (conserva todos SHA, tests, incidencias cerradas y decisiones). Se sintetiza aquí lo vigente, no repetir ensayos.
 
 ## Estado exacto — H3.9a integrado, H3.9b entrega propia
 
