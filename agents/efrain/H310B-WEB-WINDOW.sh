@@ -36,7 +36,7 @@ closed_unit(){ test "$(systemctl show "$1" -p MainPID --value)" = 0 && test "$(s
 exec 9>/run/lock/montara-wan-web.lock
 flock -n 9
 finish(){
-    local rc=$? clean=1
+    local rc=$? clean=1 failure_phase=$phase
     trap - EXIT INT TERM HUP
     set +e
     if (( armed )); then
@@ -66,7 +66,6 @@ finish(){
         fi
     fi
     if (( armed )); then
-        phase=POST_CLOSE
         if test "$(realpath /opt/montara-pilot/current)" = /opt/montara-pilot/releases/66dd2e627d47 \
             && systemctl is-active --quiet montara-pilot-acl.service \
             && systemctl is-active --quiet montara-pilot-http.service \
@@ -81,13 +80,13 @@ def norm(p):
 assert norm(sys.argv[1])==norm(sys.argv[2])
 PY
         then mark "H2_SLOT_SERVICES_UFW_NFT_UNCHANGED=PASS"
-        else mark "H2_OR_FIREWALL_POSTCHECK=REVIEW"; rc=1
+        else mark "H2_OR_FIREWALL_POSTCHECK=REVIEW"; rc=1; failure_phase=POST_CLOSE
         fi
     fi
     if (( rc==0 && ready && clean )); then
         mark "H310B_WEB_HOST=PASS"
     else
-        mark "H310B_WEB_HOST=STOP phase=$phase rc=$rc"
+        mark "H310B_WEB_HOST=STOP phase=$failure_phase rc=$rc"
         rc=1
     fi
     mark "HUMAN_OAUTH_AND_EDGE_CLOSURE=SEPARATE_EVIDENCE COMPANION_WAN=0 AV=0"
@@ -147,6 +146,10 @@ def check(r,expected,verdict):
     for e in es:
         if "match" not in e:continue
         v=e["match"].copy();v["right"]=normal(v["right"])
+        # ct state membership may be represented as "in" (bitmask) or equality.
+        if v["left"]==ct("state") and v["op"]=="in":v["op"]="=="
+        if isinstance(v["right"],dict) and set(v["right"])=={"set"} and v["op"]=="in":v["op"]="=="
+        if v["left"]==ct("state") and v["right"]=={"set":["established"]}:v["right"]="established"
         # Some nft builds explicitly serialize the implicit TCP protocol constraint.
         if v==m(meta("l4proto"),"tcp") and any(x["left"].get("payload",{}).get("protocol")=="tcp" for x in expected):continue
         if v==m(meta("nfproto"),"ipv4") and any(x["left"].get("payload",{}).get("protocol")=="ip" for x in expected):continue
@@ -171,7 +174,8 @@ PY
 # Confirm actual unit commands, identities and known time bounds, not only file names.
 for u in "$CORE" "$ING" "$RELAY"; do
     test "$(systemctl show "$u" -p Restart --value)" = no
-    test "$(systemctl show "$u" -p RuntimeMaxUSec --value)" = "1h 30min"
+    case "$(systemctl show "$u" -p RuntimeMaxUSec --value)" in "1h 30min"|"90min") ;; *) exit 1 ;; esac
+    test "$(systemctl show "$u" -p NeedDaemonReload --value)" = no
     test "$(systemctl show "$u" -p NoNewPrivileges --value)" = yes
 done
 test "$(systemctl show "$CORE" -p User --value)" = montara-wan-core
@@ -301,7 +305,7 @@ timer=1
 systemctl is-active --quiet "$CUT.timer"
 logged python3 -I -B "$T/window.py" "$T/profile.closed" "$deadline"
 ( set -o noclobber; cat "$T/marker" >"$MARK" )
-test ! -e /run/montara-wan-mtls-authorized
+test ! -e /run/montara-wan-mtls-authorized && test ! -L /run/montara-wan-mtls-authorized
 mark "WEB_ONLY_WINDOW_ARMED=PASS max_minutes=60 cutoff_minutes=55"
 phase=CORE_LOCAL_READY
 logged timeout 30s systemctl start "$CORE"
