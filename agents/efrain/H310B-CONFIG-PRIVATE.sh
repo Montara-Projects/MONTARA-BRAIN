@@ -138,12 +138,12 @@ def unique(pairs):
         assert k not in out
         out[k]=v
     return out
-def read_file(p,owner,limit=65536):
+def read_file(p,owner,mode=0o600,group=None,limit=65536):
     assert p.resolve()==p
     fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     with os.fdopen(fd,"rb") as f:
         s=os.fstat(f.fileno())
-        assert stat.S_ISREG(s.st_mode) and s.st_uid==owner and stat.S_IMODE(s.st_mode)==0o600 and s.st_nlink==1 and 0<s.st_size<=limit
+        assert stat.S_ISREG(s.st_mode) and s.st_uid==owner and stat.S_IMODE(s.st_mode)==mode and (group is None or s.st_gid==group) and s.st_nlink==1 and 0<s.st_size<=limit
         raw=f.read(limit+1);assert len(raw)==s.st_size
     return raw
 def private_dir(p,uid):
@@ -170,7 +170,9 @@ def hidden(prompt,parse,maxbytes):
                 raw+=line
                 if len(raw)>maxbytes:raise ValueError("input too large")
                 try: result=parse(raw.decode("utf-8"))
-                except json.JSONDecodeError:continue
+                except json.JSONDecodeError:
+                    if not line.strip():raise ValueError("JSON incompleto") from None
+                    continue
                 return result
         raise ValueError("input incomplete")
     finally:
@@ -180,8 +182,8 @@ for p in (c/"core",d,d/"db",d/"media",d/"work",d/"artifacts"):
     private_dir(p,cu.pw_uid)
 assert not any((c/"core").iterdir()) and not any((d/"db").iterdir())
 h2=Path("/etc/montara-pilot")
-h2uid=pwd.getpwnam("montara-pilot").pw_uid
-old=tomllib.loads(read_file(h2/"core.toml",h2uid).decode("utf-8"))
+h2gid=pwd.getpwnam("montara-pilot").pw_gid
+old=tomllib.loads(read_file(h2/"core.toml",0,mode=0o640,group=h2gid).decode("utf-8"))
 subs=read_file(h2/"allowed-subjects",0).decode("ascii").splitlines()
 assert len(subs)==4 and len(set(subs))==4 and all(re.fullmatch(r"[\x21-\x7e]{1,255}",s) for s in subs)
 assert old["pilot"]["allowed_subjects"]==subs
@@ -210,7 +212,8 @@ def parse_token(raw):
         assert len(parts)==4 and parts[:3]==["cloudflared","service","install"]
         s=parts[3]
     assert re.fullmatch(r"[A-Za-z0-9_+/\-=]{20,8192}",s)
-    obj=json.loads(base64.b64decode(s+"="*((-len(s))%4),altchars=b"-_",validate=True),object_pairs_hook=unique)
+    try:obj=json.loads(base64.b64decode(s+"="*((-len(s))%4),altchars=b"-_",validate=True),object_pairs_hook=unique)
+    except (ValueError,UnicodeError):raise ValueError("invalid tunnel token") from None
     assert isinstance(obj,dict) and set(obj)=={"a","t","s"}
     assert all(isinstance(obj[k],str) for k in obj) and obj["s"]
     assert sha(obj["a"])==ah and sha(obj["t"])==th
