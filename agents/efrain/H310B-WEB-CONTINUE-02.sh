@@ -198,17 +198,17 @@ if meta["guard"]:
     try:
         sys.argv=["<historical>",str(prev),*map(str,uids)]
         try:
-            exec(compile(original_code,"<stdin>","exec"),{})
+            exec(compile(original_code,"<original-guard-01>","exec"),{})
             print("ORIGINAL_NFT_VALIDATOR_REPLAY=PASS",flush=True)
         except AssertionError as e:
-            frames=[x for x in traceback.extract_tb(e.__traceback__) if x.filename=="<stdin>"]
+            frames=[x for x in traceback.extract_tb(e.__traceback__) if x.filename=="<original-guard-01>"]
             lines=[x.lineno for x in frames]
             print("ORIGINAL_NFT_VALIDATOR_REPLAY=ASSERTION lines="+",".join(map(str,lines)),flush=True)
             historical_changes=validate(prev)
             # Locate the precise failed rule via the old trusted verifier's check frame.
             tb=e.__traceback__;label=None
             while tb:
-                if tb.tb_frame.f_code.co_filename=="<stdin>" and tb.tb_frame.f_code.co_name=="check":
+                if tb.tb_frame.f_code.co_filename=="<original-guard-01>" and tb.tb_frame.f_code.co_name=="check":
                     v=tb.tb_frame.f_locals;r=v.get("r")
                     if isinstance(r,dict):
                         g=tb.tb_frame.f_globals
