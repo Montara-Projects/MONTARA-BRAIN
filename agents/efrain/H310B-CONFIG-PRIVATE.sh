@@ -1,5 +1,6 @@
 #!/bin/bash
 # BRAIN #70: final private configuration only. No listener, tunnel or public admission.
+set +x
 set -Eeuo pipefail
 umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
@@ -301,7 +302,19 @@ assert stat.S_ISREG(s.st_mode) and s.st_uid==int(sys.argv[2]) and stat.S_IMODE(s
 assert not os.path.lexists(q)
 os.rename(p,q);os.chown(q,0,0);os.chmod(q,0o600)
 PY
-mark "TWO_SEPARATE_AUTHORITIES_CREATED=PASS"
+# Record independent authority pin BEFORE initializing DB, outside service ownership.
+python3 -I -B - "$C" >>"$LOG" 2>&1 <<'PY'
+import os,sys,json,hashlib,ssl
+from pathlib import Path
+c=Path(sys.argv[1]);p=json.loads((c/"core/pilot.json").read_text())
+def sha(f):return hashlib.sha256(ssl.PEM_cert_to_DER_cert(f.read_text("ascii"))).hexdigest()
+client=sha(c/"core/client-ca.pem");server=sha(c/"core/server-ca.pem")
+assert client==p["ca_sha256"] and client!=server and p["db_identity"] is None
+a={"client_ca_sha256":client,"server_ca_sha256":server,"server_leaf_sha256":sha(c/"core/server-leaf.pem")}
+fd=os.open(c/"pins/authority-ca.json",os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+with os.fdopen(fd,"wb") as f:f.write((json.dumps(a,sort_keys=True)+"\n").encode("ascii"));f.flush();os.fsync(f.fileno())
+PY
+mark "TWO_SEPARATE_AUTHORITIES_CREATED_AND_PINNED=PASS"
 phase=EXCLUSIVE_DB_INIT
 # Exact installed CLI. No implicit init, no listeners.
 as_core "$PYEXE" -I -B "$SLOT/experiments/remote_h39_pilot/core_start.py" --config "$C/core/core.toml" --profile "$C/core/pilot.json" initialize >"$T/init.json" 2>>"$LOG"
@@ -317,6 +330,8 @@ assert profile["db_identity"] is None
 def der_sha(p):return hashlib.sha256(ssl.PEM_cert_to_DER_cert(p.read_text("ascii"))).hexdigest()
 client=der_sha(c/"core/client-ca.pem");server=der_sha(c/"core/server-ca.pem")
 assert client==profile["ca_sha256"] and client!=server
+root_ca=json.loads((c/"pins/authority-ca.json").read_text())
+assert root_ca=={"client_ca_sha256":client,"server_ca_sha256":server,"server_leaf_sha256":der_sha(c/"core/server-leaf.pem")}
 profile["db_identity"]=r["db_identity"]
 q=c/"core/.profile-init";g=p.stat().st_gid
 fd=os.open(q,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
@@ -478,6 +493,8 @@ for ch in ("local_input","local_output"):
 c,d=map(Path,sys.argv[4:6]);p=json.loads((c/"core/pilot.json").read_text());pin=json.loads((c/"pins/authority-db.json").read_text())
 s=(d/"db/core.sqlite").stat()
 assert p["close_at"]==0 and p["db_identity"]==pin["db_identity"]==[s.st_dev,s.st_ino] and p["ca_sha256"]==pin["client_ca_sha256"]
+auth=json.loads((c/"pins/authority-ca.json").read_text())
+assert all(auth[k]==pin[k] for k in ("client_ca_sha256","server_ca_sha256","server_leaf_sha256"))
 assert not os.path.lexists(c/"core/server-ca-transient.key")
 def sha(f):return hashlib.sha256(ssl.PEM_cert_to_DER_cert(f.read_text("ascii"))).hexdigest()
 assert sha(c/"core/client-ca.pem")==pin["client_ca_sha256"] and sha(c/"core/server-ca.pem")==pin["server_ca_sha256"]
