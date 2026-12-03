@@ -344,8 +344,9 @@ def match_new(a,n):
             else:q=None
         elif k=="--tcp-flags":
             assert len(terms)>=2;mask,val,*terms=terms
-            q=(set(mask.split(","))&{"SYN"})==(set() if val=="NONE" else set(val.split(",")))
-        elif k=="--syn":q=True
+            # Do not assume SYN flag variants (ECN, ALL/NONE) equivalent. A potentially matching terminal is a STOP.
+            q=None
+        elif k=="--syn":q=None
         else:q=None
         if q is None:unknown=True
         else:known.append(not q if neg else q)
@@ -806,7 +807,7 @@ mark "H310B_WAN_READY=PASS"
 export_agent "$REPORT" "$READY"
 ready=1
 phase=ATTENDED_WAN
-printf '\n%s\n%s\n%s\n' 'H310B_WAN_READY=PASS: avisa Alfred; solo tras GO Access y control Compi, sin AV.' 'Alfred cierra edge y Compi confirma cese/reconciliacion; despues Ctrl+C UNA VEZ en ESTA terminal para cerrar.' 'Si fallo, cambio IP o incertidumbre: Ctrl+C de emergencia, no reabrir ni repetir intento.' >/dev/tty
+printf '\n%s\n%s\n%s\n' 'H310B_WAN_READY=PASS: avisa Alfred; solo tras GO Access y control Compi, sin AV.' 'Compi confirma cese/reconciliacion y retirada acordada; Alfred cierra edge; despues Ctrl+C UNA VEZ AQUI.' 'Si fallo, cambio IP o incertidumbre: Ctrl+C de emergencia, no reabrir ni repetir intento.' >/dev/tty
 # No reliance on read/Enter (the accepted #71 session required INT).
 # At 50 min normal attended window stops; independent timer at 55, Core absolute 60.
 while (( $(date +%s) < deadline-600 )); do
