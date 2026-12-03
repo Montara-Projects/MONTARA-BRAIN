@@ -779,12 +779,18 @@ assert sorted(x for x in local if x.rsplit(":",1)[-1] in {"28080","28443","28444
 PY
 closed_unit "$RELAY"
 mark "CLOUDFLARED_LOCAL_READY_CONNECTION=PASS"
+phase=UFW_EXACT
+closed_unit "$RELAY"
+test "$(date +%s)" -lt "$((deadline-600))"
+systemctl is-active --quiet "$CUT.timer"
+logged python3 -I -B "$T/net.py" allow
+mark "UFW_EXACT_RULE_AND_EMPTY_BARRIER=PASS RELAY_NOT_STARTED=1"
 phase=RELAY_CLOSED_GATE
 cmp -s "$T/marker" "$MARK"
 test "$(date +%s)" -lt "$((deadline-600))"
 ( set -o noclobber; cat "$T/marker" >"$MARK2" )
 logged timeout 30s systemctl start "$RELAY"
-# The only new actual service/bind test. Set remains empty and UFW not modified.
+# The only new actual service/bind test. UFW exact and verified; admission set remains empty.
 python3 -I -B - "$T" "$RELAY" "$RU" >>"$LOG" 2>&1 <<'PY'
 import sys,time,subprocess,json
 from pathlib import Path
@@ -803,17 +809,15 @@ s={k:v.split() for k,v in (x.split(":",1) for x in Path(f"/proc/{p}/status").rea
 assert s["Uid"]==[uid]*4 and s["NoNewPrivs"]==["1"] and all(int(s[k][0],16)==0 for k in ("CapInh","CapPrm","CapEff","CapBnd","CapAmb"))
 PY
 mark "RELAY_REAL_IPV4_BIND_UID_NNP_CAP0=PASS ADMISSION_CLOSED=1"
-phase=UFW_EXACT
-test "$(date +%s)" -lt "$((deadline-600))"
-systemctl is-active --quiet "$CUT.timer"
-logged python3 -I -B "$T/net.py" allow
-mark "UFW_EXACT_RULE_AND_EMPTY_BARRIER=PASS"
 phase=ADMIT_ONE
 cmp -s "$T/marker" "$MARK"
 cmp -s "$T/marker" "$MARK2"
 systemctl is-active --quiet "$CUT.timer"
 logged python3 -I -B "$T/net.py" open "$deadline"
 mark "WAN_IPV4_SINGLE_SOURCE_TIMEOUT=PASS"
+# Effective client cutoff (earlier than Core absolute deadline); no endpoint or identity in report.
+mark "WAN_CONTROL_CLOSE_AT_EPOCH=$((deadline-600))"
+mark "CORE_CLOSE_AT_EPOCH=$deadline"
 flock -u 8
 mark "H310B_WAN_READY=PASS"
 export_agent "$REPORT" "$READY"
