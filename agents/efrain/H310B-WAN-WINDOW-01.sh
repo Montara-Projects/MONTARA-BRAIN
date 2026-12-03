@@ -48,7 +48,10 @@ finish(){
     if (( armed )); then
         flock -u 8 >/dev/null 2>&1 || true
         /bin/bash "$T/close.sh" manual >>"$LOG" 2>&1 || clean=0
-        if (( clean && timer )); then systemctl stop "$CUT.timer" >>"$LOG" 2>&1 || clean=0; fi
+        if (( clean && timer )); then
+            systemctl stop "$CUT.timer" >>"$LOG" 2>&1 || clean=0
+            if systemctl is-active --quiet "$CUT.timer"; then clean=0;fi
+        fi
         if (( clean )); then
             mark "WAN_ADMISSION_CLOSED_AND_OWN_UFW_NFT_RETIRED=PASS"
             mark "H3_WINDOW_CLOSED_SERVICES_0_PROFILE_0=PASS"
@@ -62,6 +65,15 @@ finish(){
         mark "H310B_WAN_HOST=PASS ATTENDED_INT=1"
     else
         mark "H310B_WAN_HOST=STOP phase=$failure_phase rc=$rc"
+        # Export only source basenames and line numbers from private traceback; never content/values.
+        python3 -I -B - "$LOG" <<'PYTRACE' | tee -a "$REPORT"
+import sys,re
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text(errors="replace") if p.is_file() else ""
+hits=re.findall(r'(?m)^  File "(?:[^"\n]*/)?(net\.py|window\.py|<stdin>|<guard-03-exact>)", line ([0-9]{1,5}), in [A-Za-z_<>]+$',s)
+print("PRIVATE_TRACE_LOCATIONS="+(",".join(k+":"+n for k,n in hits[-8:]) if hits else "UNAVAILABLE"))
+PYTRACE
         rc=1
     fi
     mark "CONTROL_HUMAN_EDGE_CLOSURE_AND_DEVICE_RECONCILIATION=SEPARATE_EVIDENCE AV=0"
@@ -572,7 +584,7 @@ if __name__=="__main__":
 PYNET
 phase=NETWORK_DELTA
 mark "GUARD_STEP=PRIVATE_NETWORK_INPUT"
-# RED_OK means: provider firewall inactive or already allows this exact source/port;
+# RED_OK means: provider firewall inactive or already has a specific exact source/port rule;
 # no new provider rule or paid resource is required; operator has console/authority.
 # No other questions, no endpoint in report. Input only when opening is authorized.
 python3 -I -B "$T/net.py" input "$IU" "$RU" 2>>"$LOG"
