@@ -81,6 +81,7 @@ for p in "$MARK" "$MARK2" "$DROP" "$WANCONF" "$READY" "$RESULT" "$CUTRESULT"; do
 done
 test "$(systemctl show "$CUT.timer" -p LoadState --value)" = not-found
 test "$(systemctl show "$CUT.service" -p LoadState --value)" = not-found
+for u in montara-wan-web-cutoff-01.timer montara-wan-web-cutoff-01.service; do test "$(systemctl show "$u" -p LoadState --value)" = not-found; done
 mark "GUARD_STEP=H2_SERVICES"
 test "$(realpath /opt/montara-pilot/current)" = /opt/montara-pilot/releases/66dd2e627d47
 for u in montara-pilot-acl montara-pilot-http montara-pilot-ingress; do systemctl is-active --quiet "$u.service"; done
@@ -245,7 +246,7 @@ mark "H3_IDENTITY_VALIDITY_GUARD_AND_UNITS=PASS"
 mark "COMPANION_EXTERNAL_DENY=PASS"
 cat >"$T/net.py" <<'PYNET'
 """Private H3-only delta. No commands run at import. Fail closed on unfamiliar representations."""
-import sys,os,json,re,ipaddress,shlex,subprocess,stat,time,getpass
+import sys,os,json,re,ipaddress,shlex,subprocess,stat,time,termios
 from pathlib import Path
 T=Path(__file__).parent
 TABLE="montara_wan_h310b"; SET="wan73_src_01"; TAG="montara-wan73-01"; PORT=28444
@@ -260,9 +261,19 @@ def ip4(v):
     return x
 def input_network():
     # One private input: exact addresses and material provider condition, not another consent.
-    with open("/dev/tty","r+") as tty:
-        assert tty.isatty()
-    raw=getpass.getpass("IPv4 publica PC FER, IPv4 VPS panel y RED_OK (separadas por espacios; ocultas): ")
+    fd=os.open("/dev/tty",os.O_RDWR|os.O_NOCTTY)
+    old=termios.tcgetattr(fd)
+    new=list(old);new[3]&=~(termios.ECHO|termios.ECHONL)
+    try:
+        assert os.isatty(fd)
+        termios.tcsetattr(fd,termios.TCSAFLUSH,new)
+        os.write(fd,b"IPv4 publica PC FER, IPv4 VPS panel y RED_OK (separadas por espacios; ocultas): ")
+        with os.fdopen(os.dup(fd),"rb",buffering=0) as tty:
+            line=tty.readline(128)
+        assert len(line)<128 and line.endswith(b"\n")
+        raw=line.decode("ascii")
+    finally:
+        termios.tcsetattr(fd,termios.TCSADRAIN,old);os.write(fd,b"\n");os.close(fd)
     s,d,ok=raw.split()
     assert ok=="RED_OK" and ip4(s)!=ip4(d)
     a=json.loads(run("ip","-j","-4","addr","show","scope","global"))
@@ -277,8 +288,12 @@ def spec(n):return ["allow","in","on",n["iface"],"proto","tcp","from",n["src"]+"
 def ufw_added():
     return [shlex.split(x) for x in run("ufw","show","added").splitlines() if x.startswith("ufw ")]
 def exact_added(a,n):
-    if a[:4]!=["ufw","allow","in","on"] or len(a)<5 or a[4]!=n["iface"]:return False
-    a=a[5:];fields={}
+    if a[:2]!=["ufw","allow"]:return False
+    # UFW may omit the default "in"; "out" and "route" remain invalid.
+    a=a[2:]
+    if a[:1]==["in"]:a=a[1:]
+    if a[:2]!=["on",n["iface"]]:return False
+    a=a[2:];fields={}
     while a:
         if len(a)<2 or a[0] not in ("proto","from","to","port","comment") or a[0] in fields:return False
         k,v,*a=a;fields[k]=v
@@ -457,6 +472,9 @@ def preflight(n):
     assert "nf_tables" in run("iptables","--version") and "nf_tables" in run("ip6tables","--version")
     # Reject unexpected active IPv4 hooks/NAT rather than speculate about their effects.
     a=load(T/"nft.before")["nftables"]
+    input_hooks=[x["chain"] for x in a if "chain" in x and x["chain"].get("family")=="ip" and x["chain"].get("table")=="filter" and x["chain"].get("name")=="INPUT"]
+    assert len(input_hooks)==1
+    h=input_hooks[0];assert (h["type"],h["hook"],h["prio"],h["policy"])==("filter","input",0,"drop")
     for x in a:
         if "flowtable" in x:raise AssertionError("flowtable review")
         c=x.get("chain")
@@ -483,6 +501,7 @@ def arm(n):
       f'insert rule inet {TABLE} local_output meta skuid {n["ru"]} oifname "{n["iface"]}" ip saddr {n["dst"]} ip daddr @{SET} tcp sport {PORT} ct state established ct direction reply counter return comment "{OTAG}"'
     ])
     verify_aug(nft_table(),n,False);other_nft(nft_all())
+    save(T/"own-handles.json", {r["comment"]:r["handle"] for r in verify_aug(nft_table(),n,False)[1]})
 def allow(n):
     verify_aug(nft_table(),n,False)
     assert ufw_added()==load(T/"ufw-added.before") and ipt_save()==load(T/"iptables.before") and ipt_save(6)==load(T/"ip6tables.before")
@@ -511,6 +530,10 @@ def deny(n):
         assert clean(a)==clean(load(T/"guard.json")["nftables"]);return
     # Only flush our uniquely named, newly created set. Even if other rules drift, stop origin.
     assert len(sets)==1 and sets[0]["name"]==SET and sets[0]["family"]=="inet" and sets[0]["table"]==TABLE and sets[0]["type"]=="ipv4_addr" and sets[0]["size"]==1 and set(sets[0]["flags"])=={"timeout"}
+    if (T/"own-handles.json").exists():
+        assert {r["comment"]:r["handle"] for r in own}==load(T/"own-handles.json")
+    else:
+        verify_aug(a,n,None)
     run("nft","flush","set","inet",TABLE,SET)
     verify_aug(nft_table(),n,False)
 def retire_ufw(n):
@@ -520,6 +543,9 @@ def retire_ufw(n):
     assert not any(exact_added(x,n) for x in base) and len(hits)<=1
     if hits:
         # Never delete by index; exact own tag/spec only. Do not delete preexisting rule.
+        assert not any(x.startswith("-A ufw-user-input ") and exact_kernel(shlex.split(x)[2:],n) for x in load(T/"iptables.before"))
+        live=[x for x in ipt_save() if x.startswith("-A ufw-user-input ") and exact_kernel(shlex.split(x)[2:],n)]
+        assert len(live)<=1
         run("ufw","--force","delete",*spec(n))
     assert ufw_added()==base and ipt_save()==load(T/"iptables.before") and ipt_save(6)==load(T/"ip6tables.before")
 def retire_nft(n):
@@ -529,6 +555,7 @@ def retire_nft(n):
         assert clean(a)==clean(load(T/"guard.json")["nftables"]);return
     s,rs=verify_aug(a,n,False)
     assert all(type(r["handle"]) is int and r["handle"]>0 for r in rs)
+    if (T/"own-handles.json").exists():assert {r["comment"]:r["handle"] for r in rs}==load(T/"own-handles.json")
     batch([f'delete rule inet {TABLE} {r["chain"]} handle {r["handle"]}' for r in rs]+[f"delete set inet {TABLE} {SET}"])
     assert clean(nft_table())==clean(load(T/"guard.json")["nftables"])
 def final(n):
