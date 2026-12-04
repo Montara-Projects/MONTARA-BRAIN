@@ -79,7 +79,7 @@ import sys,re
 from pathlib import Path
 p=Path(sys.argv[1])
 s=p.read_text(errors="replace") if p.is_file() else ""
-hits=re.findall(r'(?m)^  File "(?:[^"\n]*/)?(net\.py|window\.py|<stdin>|<guard-03-exact>)", line ([0-9]{1,5}), in [A-Za-z_<>]+$',s)
+hits=re.findall(r'(?m)^  File "(?:[^"\n]*/)?(net\.py|window\.py|backup\.py|<stdin>|<guard-03-exact>)", line ([0-9]{1,5}), in [A-Za-z_<>]+$',s)
 print("PRIVATE_TRACE_LOCATIONS="+(",".join(k+":"+n for k,n in hits[-8:]) if hits else "UNAVAILABLE"))
 PYTRACE
         rc=1
@@ -541,7 +541,7 @@ def preflight(n):
         q=Path(p)
         if q.exists():assert not q.read_text().strip(),"legacy tables review"
     v4=ipt_save();v6=ipt_save(6);added=ufw_added()
-    assert not any(TAG in x for row in added for x in row)
+    assert not any(any(tag in x for tag in (TAG,"montara-wan73-01","montara-wan73-02")) for row in added for x in row)
     assert not any(x.startswith("-A ufw-user-input ") and exact_kernel(shlex.split(x)[2:],n) for x in v4)
     decision(v4,n)
     save(T/"iptables.before",v4);save(T/"ip6tables.before",v6);save(T/"ufw-added.before",added)
@@ -646,6 +646,11 @@ def ident(p):
     return (s.st_dev,s.st_ino)
 db=d/"db/core.sqlite";expected=(int(dev),int(ino))
 assert ident(db)==expected
+# Bound metadata backup size, including a possible WAL; not AV or originals.
+assert db.stat().st_size<=64*1024*1024
+for suffix in ("-wal","-shm"):
+    side=Path(str(db)+suffix)
+    if os.path.lexists(side):assert ident(side) and side.stat().st_size<=64*1024*1024
 assert not any(stage.iterdir())
 a=d/"authority/authority.json"
 assert ident(a)
@@ -684,7 +689,7 @@ try:
     def progress(status,remaining,total):
         assert time.monotonic()<end,"backup budget exceeded"
     src.backup(dst,pages=128,progress=progress,sleep=.05)
-    assert counts(dst)==before and logical(dst)==digest
+    assert counts(dst)==before and logical(dst)==digest and target.stat().st_size<=64*1024*1024
     assert counts(src)==before and logical(src)==digest and src.execute("PRAGMA data_version").fetchone()==dv
 finally:
     dst.close();src.close()
@@ -704,6 +709,8 @@ snapshot(){
     for u in "$CORE" "$ING" "$RELAY"; do closed_unit "$u" || return 1;done
     test ! -e "$MARK" && test ! -L "$MARK" && test ! -e "$MARK2" && test ! -L "$MARK2" || return 1
     local BK=/var/lib/montara-wan-backups
+    # Keep H2 reserve; no directory inventory or pruning.
+    test "$(df -Pm "$D" | awk 'NR==2{print $4}')" -ge 20736 || return 1
     test "$(stat -c '%u:%a' "$BK")" = 0:700 && test "$(realpath "$BK")" = "$BK" || return 1
     dest="$BK/wan77-$mode-01"
     test ! -e "$dest" && test ! -L "$dest" || return 1
@@ -749,7 +756,6 @@ PY
 }
 phase=BACKUP_BEFORE
 # Bound disk use; existing H2 reserve not touched. Snapshot is tiny metadata, not media.
-test "$(df -Pm "$D" | awk 'NR==2{print $4}')" -ge 2048
 snapshot before
 mark "CURRENT_DB_CLIENT_CA_REVOCATION_LEDGER_BACKUP=PASS"
 # Materialize only a temporary relay config from exact installed template.
