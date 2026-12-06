@@ -1,7 +1,7 @@
 {
   "format": 1,
   "scope": "H4.3a physical synthetic preparation only",
-  "status": "CORE_BUILD_PASS_ACTIVATION_STOP",
+  "status": "CORE_BUILD_ACCEPTED_TRANSPORT_DECISION_PREPARED_ACTIVATION_STOP",
   "base": {
     "commit": "25c3a0457dee9c0132a019fb272e8953cca53fcd",
     "tree": "02adf074fa7926b54aa8c7400f81a3efa679615f",
@@ -45,7 +45,7 @@
   },
   "env": {
     "proposed_environment": "h43-physical",
-    "confirmed_environment": null,
+    "confirmed_environment": "h43-physical",
     "physical_host": null,
     "transport": null,
     "origin": null,
@@ -67,7 +67,7 @@
       "enable_frame_recipes": true,
       "enable_mix": true
     },
-    "guard_status": "STOP_CURRENT_CORE_REJECTS_REOPEN_IDENTITY_FOR_MIX_AND_UNGUARDED_CONNECTION_CAN_CREATE_DB",
+    "guard_status": "ARCHI_95_INTERFACE_AGREED_DONOR_AND_QA_PENDING_NO_EXCEPTION",
     "separate_from": [
       "H2",
       "H3 schema10",
@@ -148,13 +148,27 @@
     "no_cloud_media": true,
     "no_global_trust_changes": true,
     "requirements_before_activation": [
-      "protected schema12 fresh initialize and exact reopen or explicitly approved confined alternative by FER/JM/Alfred/Archi",
-      "existing Linux local/private topology and loopback-only browser/Companion reachability with effective listener/egress verification",
+      "Archi #95 accepted protected schema12 init and exact reopen, no exception; compatible final startup/QA",
+      "existing local/private Linux x64 and effective private route/trust verified, or explicitly authorized isolated Contabo slot with bounded WAN window",
       "OIDC/HTTPS and mTLS with fresh independent trust, exact owner/profile, browser private admission and certificate trust",
       "Compi slot and Alfred assets exact final pins",
-      "private custody and component license/notice obligations reviewed",
+      "private custody and component rights/notice obligations reviewed for actual internal use or transfer, no public binary upload",
       "specific human authorization"
-    ]
+    ],
+    "startup_source_delta": "H43-CORE-START-DELTA.json",
+    "assembled_client_source": {
+      "commit": "a4d6f740d755fe4818885e5a03e099db7c75b5db",
+      "tree": "79206ab740891b46150de27a0721b9a6ef4f7648",
+      "status": "SOURCE_DONOR_ACCEPTED_NOT_PHYSICAL"
+    },
+    "transport_decision": {
+      "status": "NO_LOCAL_PC_CONNECTOR_OR_REACHABILITY_EVIDENCE",
+      "preferred": "already_available_private_linux_x64_only_if_existing_and_effectively_verified",
+      "fallback": "existing_Contabo_isolated_slot_and_previously_accredited_transport_only_after_separate_authorization",
+      "no_new_vm_or_system_install": true,
+      "pc_preflight": "grouped RO future; no commands on any host now",
+      "route_verified": false
+    }
   },
   "licensing": {
     "status": "SOURCE_AND_DEPENDENCY_INVENTORY_ONLY_NO_DISTRIBUTION_CLEARANCE",

@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "status": "DRAFT_SOURCE_TRANSFORMATION_ONLY_NOT_AUTHORIZED_TO_APPLY_OR_RUN",
+  "base_commit": "25c3a0457dee9c0132a019fb272e8953cca53fcd",
+  "base_path": "experiments/remote_h39_pilot/core_start.py",
+  "base_blob": "9d89cf6404d56829a57a4f629bd54369ac9048a0",
+  "base_characters": 8771,
+  "intended_sibling": "experiments/remote_h39_pilot/core_start_h43.py",
+  "derived_characters": 8891,
+  "replacements": [
+    {
+      "from": "\"\"\"Private, attended H3.10a composition; no public bind or automatic initialization.\"\"\"",
+      "to": "\"\"\"Private attended H4.3a physical synthetic composition; no public bind or automatic initialization.\"\"\""
+    },
+    {
+      "from": "    validate_origin_environment(config.oidc.public_origin, profile[\"environment\"])\n",
+      "to": "    require(profile[\"environment\"] == \"h43-physical\")\n    validate_origin_environment(config.oidc.public_origin, profile[\"environment\"])\n"
+    },
+    {
+      "from": "type(subjects) is list and 1 <= len(subjects) <= 2",
+      "to": "type(subjects) is list and len(subjects) == 1"
+    },
+    {
+      "from": "require(now < close <= now + 2 * 3600)",
+      "to": "require(now < close <= now + 3600)"
+    },
+    {
+      "from": "                   pairing_environment=profile[\"environment\"], certificate_issuer=issuer)",
+      "to": "                   pairing_environment=profile[\"environment\"], certificate_issuer=issuer,\n                   enable_frame_recipes=True, enable_mix=True)"
+    },
+    {
+      "from": "print(\"PILOT_CORE_READY\", flush=True)",
+      "to": "print(\"H43_CORE_READY\", flush=True)"
+    },
+    {
+      "from": "argparse.ArgumentParser(description=\"Private attended H3.10a Core\")",
+      "to": "argparse.ArgumentParser(description=\"Private attended H4.3a Core\")"
+    },
+    {
+      "from": "print(\"PILOT_CORE_STOP\", file=sys.stderr, flush=True)",
+      "to": "print(\"H43_CORE_STOP\", file=sys.stderr, flush=True)"
+    }
+  ],
+  "static_check": {
+    "exact_unique_replacements": 8,
+    "unchanged_guard_markers": 16,
+    "source_executed": false,
+    "package_built": false,
+    "syntax_runtime_gate_pending": true
+  },
+  "requires": [
+    "Archi #95 final donor accepted and exact protected schema12 CI verified",
+    "Alfred assembled candidate with client and owner asset pins",
+    "independently reviewed exact new file hash and external manifest; no apply to legacy core_start.py",
+    "separate human authorization before physical install or activation"
+  ]
+}
