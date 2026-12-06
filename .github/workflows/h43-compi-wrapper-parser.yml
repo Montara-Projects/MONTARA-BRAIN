@@ -1,0 +1,29 @@
+name: H4.3 wrapper syntax only
+on:
+  push:
+    branches: [compi-004/h43-wrapper-parser]
+permissions:
+  contents: read
+jobs:
+  syntax-only:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+      - name: Parse new wrapper without executing it
+        shell: powershell
+        run: |
+          git config core.autocrlf false
+          git reset --hard HEAD
+          $path=Join-Path $pwd 'agents/compi/H43-PREPARAR-WINDOWS.ps1'
+          if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -cne '980362a18025cb2f97a38de6d21beedb958d805b9e9ebb582f4d5017576f68ee'){throw 'wrapper bytes'}
+          $tokens=$null; $errors=$null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+          if($errors.Count -ne 0){$errors | ForEach-Object {$_.Message};throw 'PS5.1 parser'}
+          Write-Output 'H43_WRAPPER_PS51_SYNTAX=PASS'
+          python -B -c "import ast,pathlib; s=pathlib.Path('agents/compi/H43-PREPARAR-WINDOWS.ps1').read_text(encoding='ascii'); a=s.split(chr(36)+'source=@'+chr(39)+chr(10),1)[1].split(chr(10)+chr(39)+'@',1)[0]; ast.parse(a); print('H43_EMBEDDED_PYTHON_SYNTAX=PASS')"
+          if($LASTEXITCODE -ne 0){throw 'Python parser'}
+          Write-Output 'STAGE=NOT_RUN BUILD=NOT_RUN NETWORK=0 AV=0 MIX=0'
