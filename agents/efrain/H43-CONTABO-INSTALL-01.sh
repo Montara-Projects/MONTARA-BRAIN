@@ -220,7 +220,7 @@ assert re.fullmatch(r"[A-Za-z0-9_+/\-=]{20,8192}",token)
 v=json.loads(base64.b64decode(token+"="*((-len(token))%4),altchars=b"-_",validate=True))
 assert set(v)=={"a","t","s"} and sha(v["a"])==cf["account_sha256"] and sha(v["t"])==cf["tunnel_sha256"] and v["s"]
 # Operator supplies ONLY the verified opaque sub via TTY. If unavailable, STOP before new roots.
-with open("/dev/tty","r+") as tty:
+with open("/dev/tty","w") as tty:
     assert tty.isatty()
     sub=getpass.getpass("Subject opaco FER previamente verificado por Alfred (oculto): ",stream=tty)
 assert sub in p["allowed_subjects"] and re.fullmatch(r"[\x21-\x7e]{1,255}",sub)
@@ -439,6 +439,10 @@ with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True) as src:
     assert all(v==0 for v in counts.values())
     h=hashlib.sha256()
     for line in src.iterdump():h.update(line.encode("utf-8")+b"\n")
+    with sqlite3.connect((initial/"core.sqlite").as_uri()+"?mode=ro",uri=True) as dst:
+        h2=hashlib.sha256()
+        for line in dst.iterdump():h2.update(line.encode("utf-8")+b"\n")
+        assert h2.digest()==h.digest()
     with (initial/"snapshot.json").open("x") as f:
         json.dump({"format":1,"schema":12,"source_identity":profile["db_identity"],"ca_sha256":profile["ca_sha256"],"logical_sha256":h.hexdigest(),"counts":counts},f,sort_keys=True)
         f.write("\n");f.flush();os.fsync(f.fileno())
@@ -604,6 +608,8 @@ stream {
 NGINX_H43
 install -o root -g "$RELAY" -m 0440 "$T/closed.conf" "$C/relay/closed.conf"
 logged systemd-analyze verify /etc/systemd/system/montara-h43-core.service /etc/systemd/system/montara-h43-ingress.service /etc/systemd/system/montara-h43-relay.service
+sha256sum /etc/systemd/system/montara-h43-{core,ingress,relay}.service "$C/relay/closed.conf" >"$C/pins/unit-files.sha256"
+chmod 0600 "$C/pins/unit-files.sha256"
 logged systemctl daemon-reload
 for u in montara-h43-core montara-h43-ingress montara-h43-relay montara-wan-core montara-wan-ingress montara-wan-relay; do
     test "$(systemctl show "$u.service" -p UnitFileState --value)" = static
@@ -627,6 +633,7 @@ for u in montara-pilot-acl montara-pilot-http montara-pilot-ingress; do systemct
 # Only public trust anchors are exported. No private identity, state or secrets.
 export_agent "$C/core/client-ca.pem" "$W/h43-client-ca-public-01.pem"
 export_agent "$C/core/server-ca.pem" "$W/h43-server-ca-public-01.pem"
+rm -- "$T/client-secret" "$T/private-input.json"
 mark H43_PRIVATE_INSTALL=PASS
 mark H43_SERVICES_CLOSED_SCHEMA12_INITIAL_BACKUP=PASS
 mark H2_H3_UNCHANGED_WAN=0
