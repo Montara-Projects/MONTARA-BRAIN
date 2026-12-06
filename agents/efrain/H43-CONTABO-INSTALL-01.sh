@@ -57,6 +57,10 @@ for u in montara-h43-core montara-h43-ingress montara-h43-relay; do
     for p in /etc/systemd/system /run/systemd/system; do test ! -e "$p/$u.service" && test ! -L "$p/$u.service"; done
 done
 for p in "$B" "$C" "$D" "$BK" /run/montara-wan-authorized /run/montara-wan-mtls-authorized /run/montara-h43-authorized /run/montara-h43-mtls-authorized "$W/h43-contabo-install-result-01.txt" "$W/h43-client-ca-public-01.pem" "$W/h43-server-ca-public-01.pem"; do test ! -e "$p" && test ! -L "$p"; done
+for u in montara-wan73-cutoff-01 montara-wan73-cutoff-02 montara-wan77-cutoff-01 montara-wan77-cutoff-02 montara-wan-web-cutoff-01; do
+    for suffix in timer service; do test "$(systemctl show "$u.$suffix" -p LoadState --value)" = not-found;done
+done
+for p in /etc/montara-wan/relay/wan73-window-01.conf /etc/montara-wan/relay/wan73-window-02.conf /etc/montara-wan/relay/wan77-window-01.conf /etc/montara-wan/relay/wan77-window-02.conf /run/systemd/system/montara-wan-relay.service.d; do test ! -e "$p" && test ! -L "$p";done
 test "$(timedatectl show -p NTPSynchronized --value)" = yes
 test "$(df -Pm /opt | awk 'NR==2{print $4}')" -ge 24576
 test "$(df -Pm /var/lib | awk 'NR==2{print $4}')" -ge 24576
@@ -69,6 +73,8 @@ for a in "$CORE" "$INGRESS" "$RELAY"; do test "$(id -Gn "$a")" = "$a"; done
 ufw status verbose >"$T/ufw.before"
 grep -qx 'Status: active' "$T/ufw.before"
 grep -q 'Default: deny (incoming), allow (outgoing)' "$T/ufw.before"
+ufw show added >"$T/ufw-added.before"
+! grep -Eq 'montara-wan73-(01|02)|montara-wan77-(01|02)|montara-h43-01' "$T/ufw-added.before"
 nft -s -j -n list ruleset >"$T/nft.before"
 nft -j -n list table inet montara_wan_h310b >"$T/guard.json"
 cat >"$T/base.py" <<'PYBASE'
@@ -251,6 +257,19 @@ as_core(){
       /usr/bin/env -i PATH="$PATH" HOME=/nonexistent LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PIP_CONFIG_FILE=/dev/null PIP_NO_INDEX=1 "$@"
 }
 test "$(as_core "$PYEXE" -I -B -c 'import sys;print(sys.version.split()[0])')" = 3.12.12
+# New boundary only: same UID H3/H43, setup namespace must hide the old state.
+as_core "$PYEXE" -I -B - >>"$LOG" 2>&1 <<'PY'
+import os,socket
+from pathlib import Path
+assert os.geteuid()!=0 and {name for _,name in socket.if_nameindex()}=={"lo"}
+status={x.split(":",1)[0]:x.split(":",1)[1].split() for x in Path("/proc/self/status").read_text().splitlines() if ":" in x}
+assert status["NoNewPrivs"]==["1"] and all(int(status[k][0],16)==0 for k in ("CapInh","CapPrm","CapEff","CapBnd","CapAmb"))
+for p in ("/etc/montara-wan/core/core.toml","/var/lib/montara-wan/db/core.sqlite","/etc/montara-pilot/core.toml"):
+    try:fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+    except (PermissionError,FileNotFoundError,NotADirectoryError):pass
+    else:os.close(fd);raise AssertionError("prior state accessible")
+PY
+mark H43_SETUP_NAMESPACE_OLD_STATE_DENIED=PASS
 logged as_core /bin/bash "$B/inputs/install.sh" "$B/inputs/bundle" "$MH" "$PIN" "$TREE" "$PYEXE" "$SLOT"
 python3 -I -B - "$H/python" "$SLOT" <<'PY'
 from pathlib import Path
@@ -627,6 +646,7 @@ ports={"28080","28443","28444","28445"}
 assert not any(x.split()[3].rsplit(":",1)[-1] in ports for x in subprocess.check_output(["ss","-H","-ltn"],text=True).splitlines() if len(x.split())>=5)
 PY
 ufw status verbose >"$T/ufw.after";cmp -s "$T/ufw.before" "$T/ufw.after"
+ufw show added >"$T/ufw-added.after";cmp -s "$T/ufw-added.before" "$T/ufw-added.after"
 nft -s -j -n list ruleset >"$T/nft.after";cmp -s "$T/nft.before" "$T/nft.after"
 test "$(realpath /opt/montara-pilot/current)" = /opt/montara-pilot/releases/66dd2e627d47
 for u in montara-pilot-acl montara-pilot-http montara-pilot-ingress; do systemctl is-active --quiet "$u.service";done

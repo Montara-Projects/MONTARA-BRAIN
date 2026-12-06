@@ -210,6 +210,8 @@ PY
 mark "CURRENT_NFT_9_RULES_EXACT=PASS"
 # Confirm actual unit commands, identities and known time bounds, not only file names.
 mark "GUARD_STEP=H43_EFFECTIVE_UNIT_PROPERTIES"
+test "$(stat -c '%u:%a' "$C/pins/unit-files.sha256")" = 0:600
+test ! -L "$C/pins/unit-files.sha256"
 sha256sum -c --status "$C/pins/unit-files.sha256"
 for u in "$CORE" "$ING" "$RELAY"; do
     mark "GUARD_UNIT=$u"
@@ -924,6 +926,8 @@ done
 if (( rc==0 )); then
     if test ! -e "$T/backup-after.ok"; then
         if /bin/bash "$T/snapshot.sh" after; then ( set -o noclobber; echo PASS >"$T/backup-after.ok" );else rc=1;fi
+    else
+        test "$(cat "$T/backup-after.ok")" = PASS && test -f /var/lib/montara-h43-backups/after-01/snapshot.json || rc=1
     fi
 fi
 if [[ "$mode" = auto ]]; then
@@ -1021,7 +1025,7 @@ from uuid import UUID
 t=Path(sys.argv[1]);deadline=int(sys.argv[2])
 p=json.loads((t/"profile.closed").read_text());db=Path("/var/lib/montara-h43/db/core.sqlite")
 def uuid4(v):return str(UUID(v))==v and UUID(v).version==4
-while time.time()<deadline-1200:
+while time.time()<deadline-1500:
     assert not (t/"closing").exists()
     s=db.lstat();assert db.resolve()==db and stat.S_ISREG(s.st_mode) and [s.st_dev,s.st_ino]==p["db_identity"]
     with sqlite3.connect(db.as_uri()+"?mode=ro",uri=True,timeout=2) as c:
