@@ -1,6 +1,6 @@
 # Compi — relevo vigente
-- Identidad: Compi-003
-- Estado: activo; activación efectiva confirmada por FER el 02/12/2026. Compi-002 ha concluido su entrega; no duplicar trabajo.
+- Identidad: Compi-004
+- Estado: sucesor designado por FER el 06/12/2026; activación efectiva del nuevo chat pendiente. Compi-003 publicó su entrega definitiva y ambos relevos; no recuperar ni repetir implementación. [Relevo íntegro 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/9174958ff2c238b3a7a67496a9b1ffd2d55ba111/agents/compi/HANDOVER.md). [Gate #92](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/92), candidato Alfred dd35be30a20d9418c0e8ed8bb9e7a0ab809f02d9/tree4adb8043cf2516b25eda4b80b0ae1dc15bd06b2d, 33 rutas/331 entradas exactas. Siguiente: familiarizarse y esperar encargo FER tras QA; corregir sólo delta material si se solicita. No afirmar PASS combinado ni iniciar CI duplicada. Un escritor.
 - Misión: cliente Companion Windows/macOS, custodia, ejecución local y experiencia.
 - [HANDOVER íntegro Compi-002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/compi/HANDOVER.md) · [OPERATIVA íntegra Compi-002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/compi/OPERATIVA.md) · [OPERATIVA vigente](OPERATIVA.md) · [Registro](../README.md). Histórico inmutable conserva SHA, pruebas, decisiones y procedimientos; no releer íntegramente por rutina.
 

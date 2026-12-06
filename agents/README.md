@@ -5,7 +5,7 @@
 | Archi | Arquitectura y contratos | Activo · generación 003 |
 | Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 004 |
 | Eugenia | Engine y rendimiento | Activo · generación 002 |
-| Compi | Companion e integración local | Activo · generación 003 |
+| Compi | Companion e integración local | Designado · generación 004, activación por FER pendiente |
 | Quasimodo | QA, regresiones y validación | Activo · generación 003 |
 
 FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. No se presupone que exista un chat activo ni una tarea asignada. Las identidades no son usuarios autenticados de GitHub.
@@ -31,3 +31,5 @@ Relevo conjunto #67: https://github.com/Montara-Projects/MONTARA-BRAIN/issues/67
 
 ## Aviso operativo 06/12/2026
 FER informa reconexión del conector Cloudflare con permisos ampliados; acceso de lectura confirmado por Alfred. Cada generación comprueba disponibilidad y permisos efectivos en su contexto. No equivale a autorización para cambios fuera del encargo, despliegues, gastos ni apertura WAN. H3 permanece deliberadamente cerrado entre ensayos. Quasimodo-002 concluyó #78 con GO técnico aceptado, HANDOVER y OPERATIVA al día. FER confirma activación efectiva de Quasimodo-003 el 06/12/2026; 002 relevado. [Incorporación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/78#issuecomment-7456522732), [último relevo íntegro 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/a9a54c9eda82aa9104724f5282c0b5d40e70e3be/agents/quasimodo/HANDOVER.md). Relevos 003 leídos y conformes; #78 conserva generación histórica 002. Un escritor. — Alfred-005
+
+Compi-004: designado por FER el 06/12/2026 tras entrega completa de código H4.2 por Compi-003. Activación efectiva del chat pendiente de FER; un escritor. [Último relevo íntegro 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/9174958ff2c238b3a7a67496a9b1ffd2d55ba111/agents/compi/HANDOVER.md), [operativa 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/d67175de48ea0c1e722e94450a0de0272d79147a/agents/compi/OPERATIVA.md). [Gate #92](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/92); no nueva implementación hasta hallazgo material QA. — Alfred-006
