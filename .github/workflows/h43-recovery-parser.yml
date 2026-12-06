@@ -1,0 +1,31 @@
+name: H4.3 recovery block syntax only
+on:
+  push:
+    branches: [compi-004/h43-recovery-parser-r2]
+permissions:
+  contents: read
+jobs:
+  syntax-only:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+      - name: Parse new recovery wrapper without executing
+        shell: powershell
+        run: |
+          git config core.autocrlf false
+          git reset --hard HEAD
+          $path=Join-Path $pwd 'agents/compi/H43-RECUPERAR-BUILD.ps1'
+          $digest=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output "RECOVERY_SHA256=$digest"
+          Write-Output "RECOVERY_BYTES=$((Get-Item -LiteralPath $path).Length)"
+          $tokens=$null; $errors=$null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+          if($errors.Count -ne 0){$errors | ForEach-Object {$_.Message};throw 'PS5.1 parser'}
+          Write-Output 'H43_RECOVERY_PS51_SYNTAX=PASS'
+          python -B -c "import ast,pathlib; s=pathlib.Path('agents/compi/H43-RECUPERAR-BUILD.ps1').read_text(encoding='ascii'); a=s.split(chr(36)+'source=@'+chr(39)+chr(10),1)[1].split(chr(10)+chr(39)+'@',1)[0]; ast.parse(a); print('H43_RECOVERY_PYTHON_SYNTAX=PASS')"
+          if($LASTEXITCODE -ne 0){throw 'Python parser'}
+          Write-Output 'RECOVERY=NOT_RUN BUILD=NOT_RUN AV=0 MIX=0'
