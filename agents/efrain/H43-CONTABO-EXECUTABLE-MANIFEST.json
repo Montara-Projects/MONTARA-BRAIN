@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "status": "SCRIPTS_MATERIALIZED_STATIC_PASS_NOT_STAGED_NOT_EXECUTED",
+  "source_commit": "3070cf08636491be06a9694cedb021919cfc89ab",
+  "static_ci": {
+    "run": 47686337109,
+    "job": 146198577800,
+    "shell": 5,
+    "python": 31,
+    "base_exact": true,
+    "net_delta": 2,
+    "operator_execution": 0
+  },
+  "server_pin": "5895e883e21d3cb3e59f154c832cb8e6016428a1",
+  "server_tree": "94c8678e72a21401975fdcf080f8e67a0df61945",
+  "client_recipe": "f066c446a188e3542d598084db088ac7797d9ece",
+  "client_tree": "edc73bb3e993bc2265db522ca45e7c824a3df7d4",
+  "scripts": [
+    {
+      "bytes": 2418,
+      "git_blob": "93f74e0c4f4e3c9b4fc113075fbb1a58c696bfdf",
+      "name": "H43-CONTABO-BUILD-01.sh",
+      "sha256": "4221e668657ecee613e327fdccfa06e24b05369521d79df35cfda795642ae5a6"
+    },
+    {
+      "bytes": 39049,
+      "git_blob": "f0b4b5d95cef0cc920675ce3279ed059dd865cb1",
+      "name": "H43-CONTABO-INSTALL-01.sh",
+      "sha256": "f5d7e10e4291b8e6d8ccf47f818809b360871eb9ac1de69e7875a7c6fdb423fd"
+    },
+    {
+      "bytes": 66337,
+      "git_blob": "1946fe122bf42d68f0bd77a4ce06b98ca41ce434",
+      "name": "H43-CONTABO-WINDOW-01.sh",
+      "sha256": "a3a7fe9c27c6ac2ecf188b9925d204a14ccb1658e1f6f7a46d8433bf1f86eb0a"
+    }
+  ],
+  "window_staging": {
+    "split_after_lines": 550,
+    "part1_bytes": 34859,
+    "part2_bytes": 31478,
+    "part1": "h43-contabo-window-01.part1",
+    "part2": "h43-contabo-window-01.part2"
+  },
+  "future_staging": {
+    "build_script": "h43-contabo-build-01.sh",
+    "install_script": "h43-contabo-install-01.sh",
+    "bundle": "h43-protected-input-01.tar",
+    "public_anchors": [
+      "h43-client-ca-public-01.pem",
+      "h43-server-ca-public-01.pem"
+    ],
+    "host_checked": false
+  },
+  "gates": {
+    "qa96": "GO_7462411833",
+    "release_private_rights_authorization": false,
+    "private_fer_subject_verified": false,
+    "private_build_run": false,
+    "install_authorized": false,
+    "wan_authorized": false,
+    "physical_profile_ready": false
+  }
+}

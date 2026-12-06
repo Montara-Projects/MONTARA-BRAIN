@@ -1,7 +1,7 @@
 {
   "format": 1,
   "scope": "H4.3a physical synthetic preparation only",
-  "status": "CONTABO_SELECTED_DEPLOYMENT_DELTA_PREPARED_QA96_STOP",
+  "status": "CONTABO_EXECUTABLE_DELTA_STATIC_PASS_AWAITING_AUTHORIZATION",
   "base": {
     "commit": "25c3a0457dee9c0132a019fb272e8953cca53fcd",
     "tree": "02adf074fa7926b54aa8c7400f81a3efa679615f",
@@ -67,7 +67,7 @@
       "enable_frame_recipes": true,
       "enable_mix": true
     },
-    "guard_status": "PROTECTED_CORE_PASS_CLIENT_QA96_NO_GO",
+    "guard_status": "QA96_GO_AND_PROTECTED_CORE_PASS_EXECUTABLE_STATIC_PASS_PHYSICAL_PENDING",
     "separate_from": [
       "H2",
       "H3 schema10",
@@ -148,7 +148,7 @@
     "no_cloud_media": true,
     "no_global_trust_changes": true,
     "requirements_before_activation": [
-      "Alfred accepted protected Core; #96 client pin/explicit public endpoint corrections accepted by independent QA",
+      "QA96 GO exact f066c446; Alfred PR67 ordinary CI acceptance, runtime pin 5895e883 preserved",
       "Contabo private isolated slot and exact H3 dedicated transport verified in one future preflight; separate WAN authorization",
       "OIDC/HTTPS and mTLS with fresh independent trust, exact owner/profile, browser private admission and certificate trust",
       "Compi corrected slot and Alfred assets/edge exact final pins",
@@ -162,7 +162,7 @@
       "status": "SOURCE_DONOR_ACCEPTED_NOT_PHYSICAL"
     },
     "transport_decision": {
-      "status": "CONTABO_CHOSEN_BY_FER_WSL_DISCARDED",
+      "status": "CONTABO_CHOSEN_EXECUTABLE_PREPARED_NOT_STAGED",
       "authorization_ref": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/93#issuecomment-7462054570",
       "route_verified": false,
       "no_new_vm_or_system_install": true,
@@ -182,7 +182,8 @@
       "status": "SYNTHETIC_HTTPS_IDP_REAL_CORE_API_PASS; REAL_OWNER_AND_EDGE_NOT_RUN"
     },
     "deployment_delta": "H43-CONTABO-DEPLOYMENT-DELTA.json",
-    "no_public_listeners_scope": "closed preparation; future restricted WAN relay only under separate authorization"
+    "no_public_listeners_scope": "closed preparation; future restricted WAN relay only under separate authorization",
+    "deployment_executable": "H43-CONTABO-EXECUTABLE-MANIFEST.json"
   },
   "licensing": {
     "status": "SOURCE_AND_DEPENDENCY_INVENTORY_ONLY_NO_DISTRIBUTION_CLEARANCE",
