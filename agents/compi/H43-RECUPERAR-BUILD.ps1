@@ -4,33 +4,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Approval,
     [Parameter(Mandatory=$true)][string]$Closure,
-    [Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}
-$ErrorActionPreference='Stop'
-Set-StrictMode -Version Latest
-function Need($ok,[string]$message){if(!$ok){throw $message}}
-function Hash([string]$p){(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()}
-function Plain([string]$p){
-    Need ([IO.Path]::IsPathRooted($p) -and [IO.Path]::GetFullPath($p) -eq $p) 'canonical path'
-    $item=Get-Item -LiteralPath $p -Force
-    while($null -ne $item){
-        Need (([int]$item.Attributes -band 1024) -eq 0) 'reparse path'
-        if($item -is [IO.FileInfo]){$item=$item.Directory}else{$item=$item.Parent}
-    }
-}
-try{
-    Need ($PSVersionTable.PSVersion.Major -eq 5 -and [Environment]::Is64BitProcess) 'ordinary PS5.1 x64'
-    $principal=New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-    Need (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) 'no elevation'
-    $root=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'MontaraV2Lab'
-    $old=Join-Path $root 'slots/a4051f60143619869fd80499deddeefcf407825362ab5940f2206068c8a29dc8'
-    $seal=Join-Path $old 'installed.json'
-    Plain $seal
-    Need ((Hash $seal) -ceq 'eca3ea4548573a315d67a77836e718e74f7f42e45578c85bd4b9e254427e2595') 'historical seal'
-    $record=Get-Content -LiteralPath $seal -Raw | ConvertFrom-Json
-    $py=Join-Path $old 'venv/Scripts/python.exe'
-    Plain $py
-    Need ((Hash $py) -ceq $record.files.'venv/Scripts/python.exe'.sha256) 'historical interpreter'
-)][string]$ClosureSha256
+    [Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$ClosureSha256
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
