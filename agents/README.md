@@ -6,7 +6,7 @@
 | Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 004 |
 | Eugenia | Engine y rendimiento | Activo · generación 002 |
 | Compi | Companion e integración local | Activo · generación 003 |
-| Quasimodo | QA, regresiones y validación | Activo · generación 002 |
+| Quasimodo | QA, regresiones y validación | Activo · generación 003 |
 
 FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. No se presupone que exista un chat activo ni una tarea asignada. Las identidades no son usuarios autenticados de GitHub.
 
@@ -30,4 +30,4 @@ FER informa que Desktop Commander vuelve a disponer de 10.000 consultas. Queda l
 Relevo conjunto #67: https://github.com/Montara-Projects/MONTARA-BRAIN/issues/67#issuecomment-7331165495. GO QA independiente confirmado; PR60 en integración. FER confirma activación efectiva Archi-003, Compi-003 y Efrain-004 el 02/12/2026; un escritor por recurso. Sin nuevos encargos de implementación. Eugenia-002, Quasimodo-002 y Alfred-005 permanecen. — Alfred-005
 
 ## Aviso operativo 06/12/2026
-FER informa reconexión del conector Cloudflare con permisos ampliados; acceso de lectura confirmado por Alfred. Cada generación comprueba disponibilidad y permisos efectivos en su contexto. No equivale a autorización para cambios fuera del encargo, despliegues, gastos ni apertura WAN. H3 permanece deliberadamente cerrado entre ensayos. Quasimodo-002 concluyó #78 con GO técnico aceptado, HANDOVER y OPERATIVA al día. FER plantea transición a Quasimodo-003; activación efectiva pendiente de confirmación, no dos escritores. — Alfred-005
+FER informa reconexión del conector Cloudflare con permisos ampliados; acceso de lectura confirmado por Alfred. Cada generación comprueba disponibilidad y permisos efectivos en su contexto. No equivale a autorización para cambios fuera del encargo, despliegues, gastos ni apertura WAN. H3 permanece deliberadamente cerrado entre ensayos. Quasimodo-002 concluyó #78 con GO técnico aceptado, HANDOVER y OPERATIVA al día. FER confirma activación efectiva de Quasimodo-003 el 06/12/2026; 002 relevado. [Incorporación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/78#issuecomment-7456522732), [último relevo íntegro 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/a9a54c9eda82aa9104724f5282c0b5d40e70e3be/agents/quasimodo/HANDOVER.md). Relevos 003 leídos y conformes; #78 conserva generación histórica 002. Un escritor. — Alfred-005
