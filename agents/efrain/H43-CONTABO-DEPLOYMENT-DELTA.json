@@ -1,0 +1,132 @@
+{
+  "format": 1,
+  "status": "DRAFT_CONTABO_DEPLOYMENT_DELTA_NOT_EXECUTABLE_NOT_AUTHORIZED",
+  "decision": "FER chose existing Contabo, WSL discarded",
+  "protected_release": {
+    "commit": "5895e883e21d3cb3e59f154c832cb8e6016428a1",
+    "tree": "94c8678e72a21401975fdcf080f8e67a0df61945",
+    "manifest_sha256": "25ce2b486a9632622324ff0bf1e69c51d9d3b191bd972546bbe922aa46691a0f",
+    "wheel_sha256": "4bf80e34cb3a97283dd86ddd121e3ad6189a6e779f3de5f8c12f3834c15ee79b",
+    "wheel_size": 130142,
+    "source_date_epoch": 1796579379,
+    "build_status": "previous CI PASS; no rebuild this round; private binary not retained"
+  },
+  "blockers": {
+    "qa96": "NO_GO_7462122042",
+    "client_source_pin": "Compi must use coherent explicit protected runtime pin and wheel hash, no circular HEAD or guard removal",
+    "public_endpoint": "Compi must opt in exact numeric public IPv4 dial, SAN/CA/SNI and cutoff, prior H3 validation, no generic public fallback",
+    "private_parameters": null,
+    "physical_authorization": null
+  },
+  "historical_donors": [
+    {
+      "ref": "01554782b501f80a86f2b8a13591c7036df49fce",
+      "path": "agents/efrain/H312-WAN-AV-WINDOW-02.sh",
+      "blob": "1ffa66285951b4a2e7ccb86ca59ef3df42521607"
+    },
+    {
+      "ref": "6ad708a0ef78f5758a8819470fa79065d40cb9a2",
+      "path": "agents/efrain/H310B-INSTALL-PRIVATE.sh",
+      "blob": "3ed460059e32815afe8a490c28bcbf23977afabb"
+    },
+    {
+      "ref": "370bc0d7c9221de1376cf8a8fd0c91ea3b793ba7",
+      "path": "agents/efrain/H310B-CONFIG-PRIVATE.sh",
+      "blob": "6e7d8d78cfbeaa02d02a923bf7d9c49eaa113a56"
+    },
+    {
+      "ref": "5895e883e21d3cb3e59f154c832cb8e6016428a1",
+      "path": "release/wan-h3.10a/frontier/relay.service.in",
+      "blob": "d9ecc9e2f87770416fb4e127e3f7e1723f62d5c2"
+    },
+    {
+      "ref": "5895e883e21d3cb3e59f154c832cb8e6016428a1",
+      "path": "release/wan-h3.10a/frontier/nginx.conf.in",
+      "blob": "462b56d4af14c00e276ebe4722b16535b67d0e91"
+    }
+  ],
+  "new_namespace": {
+    "binary_root": "/opt/montara-h43",
+    "config_root": "/etc/montara-h43",
+    "state_root": "/var/lib/montara-h43",
+    "backup_root": "/var/lib/montara-h43-backups",
+    "slot": "/opt/montara-h43/releases/5895e883e21d3cb3e59f154c832cb8e6016428a1",
+    "environment": "h43-physical",
+    "db_schema": 12,
+    "marker": "/run/montara-h43-authorized",
+    "mtls_marker": "/run/montara-h43-mtls-authorized",
+    "cutoff": "montara-h43-cutoff-01",
+    "result_prefix": "h43-contabo-01",
+    "old_h3_lock": "/run/lock/montara-wan-web.lock",
+    "service_uids": "existing H3 Core/relay/ingress UID; same UID not standalone isolation; sandbox both setup and runtime; never simultaneous H3/H43",
+    "ports": {
+      "browser": 28080,
+      "remote": 28443,
+      "relay": 28444,
+      "metrics": 28445
+    },
+    "service_name_proposed": "montara-wan-pilot.invalid",
+    "private_profile": null
+  },
+  "retained": {
+    "python_root": "/opt/montara-wan/python",
+    "nginx": "/opt/montara-wan/nginx/bin/nginx",
+    "stream": "/opt/montara-wan/nginx/modules/ngx_stream_module.so",
+    "cloudflared": "/opt/montara-wan/ingress/cloudflared",
+    "dedicated_token_path": "/etc/montara-wan/ingress/token",
+    "oauth": "existing H3 client secret locally copied only with explicit reuse authority and exact origin/client pin, no H2",
+    "firewall_base": "inet montara_wan_h310b exactly 9 rules",
+    "old_units_unchanged": true
+  },
+  "unit_templates_review_only": {
+    "montara-h43-core.service": "[Unit]\nDescription=Montara H4.3 private Core (attended, no automatic initialization)\nAfter=network.target\nConditionPathExists=/run/montara-h43-authorized\nConditionPathExists=/etc/montara-h43/core/core.toml\nConditionPathExists=/etc/montara-h43/core/pilot.json\n[Service]\nType=simple\nUser=montara-wan-core\nGroup=montara-wan-core\nWorkingDirectory=/var/lib/montara-h43\nExecStart=/opt/montara-h43/releases/5895e883e21d3cb3e59f154c832cb8e6016428a1/venv/bin/python -I -B /opt/montara-h43/releases/5895e883e21d3cb3e59f154c832cb8e6016428a1/experiments/remote_h39_pilot/core_start_h43.py --config /etc/montara-h43/core/core.toml --profile /etc/montara-h43/core/pilot.json serve\nRuntimeMaxSec=90min\nRestart=no\nKillMode=control-group\nTimeoutStopSec=10s\nUMask=0077\nNoNewPrivileges=yes\nCapabilityBoundingSet=\nAmbientCapabilities=\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nPrivateDevices=yes\nProtectKernelTunables=yes\nProtectKernelModules=yes\nProtectControlGroups=yes\nRestrictSUIDSGID=yes\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX\nInaccessiblePaths=/opt/montara-pilot /etc/montara-pilot /var/lib/montara-pilot /var/lib/montara-v2-backups /etc/montara-wan /var/lib/montara-wan /var/lib/montara-wan-backups /opt/montara-wan/releases /opt/montara-wan/inputs /opt/montara-wan/stage /var/lib/montara-h43-backups /etc/montara-h43/pins /etc/montara-h43/relay /opt/montara-h43/stage /opt/montara-h43/inputs\nReadWritePaths=/var/lib/montara-h43\nTasksMax=64\nMemoryMax=768M\nCPUQuota=100%\n",
+    "montara-h43-ingress.service": "[Unit]\nDescription=Montara H4.3 independent private HTTPS outbound connector (attended)\nAfter=network-online.target montara-h43-core.service\nRequisite=montara-h43-core.service\nStopPropagatedFrom=montara-h43-core.service\nConditionPathExists=/run/montara-h43-authorized\nConditionPathExists=/etc/montara-wan/ingress/token\n[Service]\nType=exec\nUser=montara-wan-ingress\nGroup=montara-wan-ingress\nEnvironment=HOME=/nonexistent\nExecStart=/opt/montara-wan/ingress/cloudflared tunnel --no-autoupdate --protocol quic --metrics 127.0.0.1:28445 --loglevel error run --token-file /etc/montara-wan/ingress/token\nRuntimeMaxSec=90min\nRestart=no\nKillMode=control-group\nSendSIGKILL=yes\nTimeoutStopSec=10s\nUMask=0077\nNoNewPrivileges=yes\nCapabilityBoundingSet=\nAmbientCapabilities=\nPrivateTmp=yes\nPrivateDevices=yes\nProtectSystem=strict\nProtectHome=yes\nProtectKernelTunables=yes\nProtectKernelModules=yes\nProtectControlGroups=yes\nRestrictSUIDSGID=yes\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX\nInaccessiblePaths=/opt/montara-pilot /etc/montara-pilot /var/lib/montara-pilot /var/lib/montara-v2-backups /etc/montara-pilot-ingress /var/lib/montara-wan /var/lib/montara-wan-backups /etc/montara-wan/core /etc/montara-wan/pins /etc/montara-wan/relay /opt/montara-wan/python /opt/montara-wan/releases /opt/montara-wan/inputs /opt/montara-wan/stage\nInaccessiblePaths=/var/lib/montara-h43 /var/lib/montara-h43-backups /etc/montara-h43 /opt/montara-h43\nMemoryMax=512M\nCPUQuota=50%\nTasksMax=128\nStandardOutput=null\nStandardError=null\n",
+    "montara-h43-relay.service": "# Plantilla de unidad: no instalar/activar sin ventana aprobada y QA.\n[Unit]\nConditionPathExists=/run/montara-h43-authorized\nConditionPathExists=/run/montara-h43-mtls-authorized\nDescription=Montara H4.3 WAN pilot TCP opaque relay (attended)\nAfter=network.target montara-h43-core.service\nRequisite=montara-h43-core.service\nStopPropagatedFrom=montara-h43-core.service\n\n[Service]\nType=simple\nUser=montara-wan-relay\nGroup=montara-wan-relay\nExecStart=/opt/montara-wan/nginx/bin/nginx -e stderr -p /run/montara-h43-relay -c /etc/montara-h43/relay/closed.conf\nRuntimeDirectory=montara-h43-relay\nRuntimeDirectoryMode=0700\nRuntimeMaxSec=90min\nRestart=no\nKillMode=control-group\nTimeoutStopSec=5s\nUMask=0077\nNoNewPrivileges=yes\nCapabilityBoundingSet=\nAmbientCapabilities=\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nPrivateDevices=yes\nProtectKernelTunables=yes\nProtectKernelModules=yes\nProtectControlGroups=yes\nRestrictSUIDSGID=yes\nRestrictAddressFamilies=AF_INET AF_UNIX\nInaccessiblePaths=/opt/montara-pilot /etc/montara-pilot /var/lib/montara-pilot /var/lib/montara-v2-backups /etc/montara-wan /var/lib/montara-wan /var/lib/montara-wan-backups /opt/montara-wan/python /opt/montara-wan/releases /opt/montara-wan/inputs /opt/montara-wan/stage /var/lib/montara-h43 /var/lib/montara-h43-backups /etc/montara-h43/core /etc/montara-h43/pins /opt/montara-h43\nReadWritePaths=/run/montara-h43-relay\nTasksMax=8\nMemoryMax=64M\nCPUQuota=25%\n"
+  },
+  "relay_closed_template_review_only": "# Plantilla de revisión: no contiene destino real ni inicia servicios.\nload_module /opt/montara-wan/nginx/modules/ngx_stream_module.so;\ndaemon off;\nmaster_process off;\nworker_processes 1;\npid /run/montara-h43-relay/relay.pid;\nerror_log stderr crit;\nevents { worker_connections 64; }\nstream {\n    log_format unused '$status';\n    access_log off;\n    limit_conn_zone $server_port zone=pilot_global:64k;\n    server {\n        listen 127.0.0.1:28444 backlog=16;\n        limit_conn pilot_global 8;\n        proxy_pass 127.0.0.1:28443;\n        proxy_connect_timeout 1s;\n        proxy_timeout 12s;\n        proxy_next_upstream off;\n        proxy_half_close off;\n        proxy_buffer_size 16k;\n    }\n}\n",
+  "network": {
+    "source_block": "PYNET in exact WAN77/02 donor",
+    "base_verifier": "PYBASE exact byte-for-byte, unchanged",
+    "base_characters": 5256,
+    "network_original_characters": 21742,
+    "network_proposed_characters": 21757,
+    "exact_replacements": [
+      {
+        "from": "SET=\"wan77_src_02\"; TAG=\"montara-wan77-02\"",
+        "to": "SET=\"h43_src_01\"; TAG=\"montara-h43-01\""
+      },
+      {
+        "from": "(TAG,\"montara-wan73-01\",\"montara-wan73-02\",\"montara-wan77-01\")",
+        "to": "(TAG,\"montara-wan73-01\",\"montara-wan73-02\",\"montara-wan77-01\",\"montara-wan77-02\")"
+      }
+    ],
+    "retained_markers": 14,
+    "window": "target 45m attended, actual historical maximum admission50m, independent cutoff55m, Core60m; no deadline expansion; do not make rules permanent",
+    "note": "source transformation only; surrounding wrapper/guards and close helper need separate H43 exact materialization before execution; no global string replace"
+  },
+  "backup_delta": {
+    "source": "PYBACKUP and snapshot() exact WAN77/02 donors",
+    "schema": 12,
+    "remove_only": "H3-specific prior digest and invitation continuation checks; replace with fresh H43 independent pin and initial logical digest",
+    "before": "0 projects/accounts/jobs/devices/credentials/grants/invitations/issued/deliveries/receipts/mix_revisions/mix_tasks and roots empty if before first browser provisioning; no H3 ledger copied",
+    "after": "counts/digest schema12 including mix_revisions/mix_tasks; no queued/running jobs, running attempts, active credentials/devices/unrevoked grants; receipts reconciled against actual authorised work; REVIEW if uncertain",
+    "limit": "64MiB each metadata DB/sidecar, bounded SQLite backup API RO and copy_authority, root-only new destination; 20GiB reserve H2; no restore or delete"
+  },
+  "validation": {
+    "scope": "source review only, no execution of Bash/Python/systemd/nft, no build, no host/CF commands",
+    "network_replacements_checked": 2,
+    "network_guard_markers_preserved": 14,
+    "unit_static_contracts_checked": 3,
+    "legacy_templates_verified": 5
+  },
+  "stable_dev": {
+    "status": "NEXT_HITO_PROPOSAL_NOT_AUTHORIZED",
+    "reuse": "one dedicated closed development environment on Contabo, two admitted owners, stable sessions/device identity; no per-montage privileged action",
+    "blockers": [
+      "current launcher one subject/60min close_at, static units/cutoff and physical client one-shot folder",
+      "client issuer CA 7d and leaf 24h, server CA 7d and leaf 6d; existing owner-authorized recovery/rotate only; renewal/CA rotation not unattended proven",
+      "persistent admission lifecycle and dynamic IP policy, boot guard fail-closed, operational backups/monitoring, Mac physical pending"
+    ],
+    "preserve": "mTLS end-to-end, owner+consent per job, 30/60/120, exact DB identity, revocation ledger, independent release slots, local media default; no universal WAN rule or perpetual credential"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "scope": "H4.3a physical synthetic preparation only",
-  "status": "PROTECTED_CORE_BUILD_AND_STARTUP_PASS_ACTIVATION_PENDING",
+  "status": "CONTABO_SELECTED_DEPLOYMENT_DELTA_PREPARED_QA96_STOP",
   "base": {
     "commit": "25c3a0457dee9c0132a019fb272e8953cca53fcd",
     "tree": "02adf074fa7926b54aa8c7400f81a3efa679615f",
@@ -46,13 +46,13 @@
   "env": {
     "proposed_environment": "h43-physical",
     "confirmed_environment": "h43-physical",
-    "physical_host": null,
-    "transport": null,
+    "physical_host": "existing Contabo V2",
+    "transport": "existing H3 dedicated HTTPS/OIDC/Cloudflare + direct IPv4 mTLS with exact per-window source restriction, NOT ACTIVE",
     "origin": null,
-    "service_name": null,
-    "service_port": null,
+    "service_name": "montara-wan-pilot.invalid",
+    "service_port": 28444,
     "dial_host": null,
-    "dial_port": null,
+    "dial_port": 28444,
     "approved_owner": null,
     "project_id": null,
     "ca_pins": null,
@@ -67,7 +67,7 @@
       "enable_frame_recipes": true,
       "enable_mix": true
     },
-    "guard_status": "PROTECTED_LAUNCHER_AND_SCHEMA12_FOCAL_PASS_AWAITING_ASSEMBLED_QA_AND_PHYSICAL_AUTHORIZATION",
+    "guard_status": "PROTECTED_CORE_PASS_CLIENT_QA96_NO_GO",
     "separate_from": [
       "H2",
       "H3 schema10",
@@ -129,7 +129,7 @@
       }
     },
     "nominal_limits_proposed": {
-      "attended_seconds": 2700,
+      "attended_seconds": 3000,
       "hard_cutoff_seconds": 3300,
       "one_owner": true,
       "one_device": true,
@@ -148,10 +148,10 @@
     "no_cloud_media": true,
     "no_global_trust_changes": true,
     "requirements_before_activation": [
-      "protected candidate startup focal PASS; Alfred acceptance of donor and independent differential QA for client/owner/entry",
-      "existing local/private Linux x64 and effective private route/trust verified, or explicitly authorized isolated Contabo slot with bounded WAN window",
+      "Alfred accepted protected Core; #96 client pin/explicit public endpoint corrections accepted by independent QA",
+      "Contabo private isolated slot and exact H3 dedicated transport verified in one future preflight; separate WAN authorization",
       "OIDC/HTTPS and mTLS with fresh independent trust, exact owner/profile, browser private admission and certificate trust",
-      "Compi slot and Alfred assets exact final pins",
+      "Compi corrected slot and Alfred assets/edge exact final pins",
       "private custody and component rights/notice obligations reviewed for actual internal use or transfer, no public binary upload",
       "specific human authorization"
     ],
@@ -162,12 +162,12 @@
       "status": "SOURCE_DONOR_ACCEPTED_NOT_PHYSICAL"
     },
     "transport_decision": {
-      "status": "NO_LOCAL_PC_CONNECTOR_OR_REACHABILITY_EVIDENCE",
-      "preferred": "already_available_private_linux_x64_only_if_existing_and_effectively_verified",
-      "fallback": "existing_Contabo_isolated_slot_and_previously_accredited_transport_only_after_separate_authorization",
+      "status": "CONTABO_CHOSEN_BY_FER_WSL_DISCARDED",
+      "authorization_ref": "https://github.com/Montara-Projects/MONTARA-BRAIN/issues/93#issuecomment-7462054570",
+      "route_verified": false,
       "no_new_vm_or_system_install": true,
-      "pc_preflight": "grouped RO future; no commands on any host now",
-      "route_verified": false
+      "delta_path": "H43-CONTABO-DEPLOYMENT-DELTA.json",
+      "private_endpoint": null
     },
     "protected_storage_donor": {
       "commit": "dd340ebb8c966ce8c13e998288b2e430b7903c37",
@@ -180,7 +180,9 @@
       "method": "admitted owner OIDC and session_context POST /api/projects once; read back exact sole project UUID then pin privately to Companion profile; no adoption or DB insertion",
       "name": "H4.3 Stage ensayo físico",
       "status": "SYNTHETIC_HTTPS_IDP_REAL_CORE_API_PASS; REAL_OWNER_AND_EDGE_NOT_RUN"
-    }
+    },
+    "deployment_delta": "H43-CONTABO-DEPLOYMENT-DELTA.json",
+    "no_public_listeners_scope": "closed preparation; future restricted WAN relay only under separate authorization"
   },
   "licensing": {
     "status": "SOURCE_AND_DEPENDENCY_INVENTORY_ONLY_NO_DISTRIBUTION_CLEARANCE",
