@@ -42,7 +42,8 @@ assert len(scopes)==3 and len(set(ast.dump(n,include_attributes=False) for n in 
 close=block(s,"CLOSE")
 oldclose=block(old,"CLOSE")
 assert close==oldclose.replace("h43-window-02","h43-window-03").replace("90-h43-02.conf","90-h43-03.conf").replace("/var/lib/montara-h43-backups/after-02","/var/lib/montara-h43-backups/after-03").replace("h43-contabo-cutoff-02.txt","h43-contabo-cutoff-03.txt")
-assert s.index('systemd-run --unit="$CUT" --on-active=55min')<s.index('"$T/net.py" arm')<s.index('systemctl start "$CORE"')<s.index('H43_WEB_READY_COMPANION_DENIED=PASS')<s.index('read -r -t "$remaining" approval')<s.index('H43_INIT_READY_NO_EFFECTS_OPERATOR_CONFIRMED=PASS')<s.index('"$T/net.py" allow')<s.index('systemctl start "$RELAY"')<s.index('"$T/net.py" open "$deadline"')
+opening=s[s.index('phase=ARM_WAN\n'):]
+assert opening.index('systemd-run --unit="$CUT" --on-active=55min')<opening.index('"$T/net.py" arm')<opening.index('systemctl start "$CORE"')<opening.index('H43_WEB_READY_COMPANION_DENIED=PASS')<opening.index('read -r -t "$remaining" approval')<opening.index('H43_INIT_READY_NO_EFFECTS_OPERATOR_CONFIRMED=PASS')<opening.index('"$T/net.py" allow')<opening.index('systemctl start "$RELAY"')<opening.index('"$T/net.py" open "$deadline"')
 assert s.count('mark "WAN_CONTROL_CLOSE_AT_EPOCH=')==1 and s.count('mark "CORE_CLOSE_AT_EPOCH=')==1
 assert '"$BK" "$pin" "$dev" "$ino" "$T"' in s
 assert 'd=b/"after-02"' in s and 'print(v["logical_sha256"])' in s and 'state differs from sealed H43 after-02' in s
