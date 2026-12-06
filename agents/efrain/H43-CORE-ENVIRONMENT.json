@@ -1,0 +1,180 @@
+{
+  "format": 1,
+  "scope": "H4.3a physical synthetic preparation only",
+  "status": "CORE_BUILD_PASS_ACTIVATION_STOP",
+  "base": {
+    "commit": "25c3a0457dee9c0132a019fb272e8953cca53fcd",
+    "tree": "02adf074fa7926b54aa8c7400f81a3efa679615f",
+    "main_ci": 47675868599,
+    "integrated_qa": 47674361355
+  },
+  "core_candidate": {
+    "probe_commit": "6dbb7da5d8931cf89e178d1985eb23dcf2a23740",
+    "probe_tree": "dbbd9ea7e79669a6f1d2a127c43b2f7110980924",
+    "run": 47676461253,
+    "job": 146167313534,
+    "source_date_epoch": 1796576066,
+    "manifest_sha256": "9ca77fd2fee511c2bfaf8c55ced0268cc54323a70ddd1840bb29d6baaa5a2f4e",
+    "manifest_path": "H43-CORE-BUNDLE-MANIFEST.json",
+    "wheel": {
+      "sha256": "371ffdbc2a86046ecdddb15c26df937e1fef8eafe779ca276381069aeb6c026b",
+      "size": 129924
+    },
+    "sizes": [
+      {
+        "kind": "bundle",
+        "logical_bytes": 5224287,
+        "regular_files": 11
+      },
+      {
+        "kind": "slot",
+        "logical_bytes": 29661622,
+        "regular_files": 1310
+      },
+      {
+        "kind": "wheelhouse",
+        "logical_bytes": 6372737,
+        "regular_files": 6
+      }
+    ],
+    "recipe": "release/wan-h3.10a/core-package",
+    "scope_note": "legacy package label; legacy core_start must not be used for MIX",
+    "bundle_persisted": false,
+    "upload": false,
+    "activation": false
+  },
+  "env": {
+    "proposed_environment": "h43-physical",
+    "confirmed_environment": null,
+    "physical_host": null,
+    "transport": null,
+    "origin": null,
+    "service_name": null,
+    "service_port": null,
+    "dial_host": null,
+    "dial_port": null,
+    "approved_owner": null,
+    "project_id": null,
+    "ca_pins": null,
+    "owner_asset_manifest": null,
+    "client_slot_manifest": null,
+    "db_schema": 12,
+    "issuer": true,
+    "flags": {
+      "enable_companion": true,
+      "enable_channel": true,
+      "enable_lifecycle": true,
+      "enable_frame_recipes": true,
+      "enable_mix": true
+    },
+    "guard_status": "STOP_CURRENT_CORE_REJECTS_REOPEN_IDENTITY_FOR_MIX_AND_UNGUARDED_CONNECTION_CAN_CREATE_DB",
+    "separate_from": [
+      "H2",
+      "H3 schema10",
+      "H42 lab",
+      "V1"
+    ],
+    "candidate_refs": {
+      "experiments/owner_h4_2/index.html": {
+        "blob": "3bb54947d4daf1ab5fb2f0c497528ad5b489f305",
+        "bytes": 4540
+      },
+      "experiments/owner_h4_2/montara.css": {
+        "blob": "4d55e6937b43c030d7e5b4ccb3db8155379cd1ef",
+        "bytes": 78677
+      },
+      "experiments/owner_h4_2/mix-levels.js": {
+        "blob": "b524381e98700eba1532131e5314fbdcb6220103",
+        "bytes": 570
+      },
+      "experiments/owner_h4_2/frame-editor.js": {
+        "blob": "e0f0d43d6b1a5cedc5d4e82560dd63e8af416e85",
+        "bytes": 9725
+      },
+      "experiments/owner_h4_2/owner.js": {
+        "blob": "49e660a5416754c498bac1832957786f2bb50bfa",
+        "bytes": 39511
+      },
+      "src/montara_core/adapters/sqlite_core.py": {
+        "blob": "af9c22679c25767557364e0b04c6cbd70b2bd744",
+        "bytes": 2658
+      },
+      "src/montara_core/adapters/sqlite_db.py": {
+        "blob": "8687581304a5d4f62ed0b2f563fc4eecb9189f90",
+        "bytes": 25955
+      },
+      "src/montara_core/adapters/zucker_engine.py": {
+        "blob": "69a9763191bea81f29de35e50384e59d053e5b97",
+        "bytes": 36387
+      },
+      "src/montara_core/adapters/frame_export.py": {
+        "blob": "83816757b2b1cec93414ad9ad6ffc8df323206a1",
+        "bytes": 10688
+      },
+      "src/montara_core/adapters/pcm_wav.py": {
+        "blob": "ce12e039bc7a984b15017df8bd5af13665202058",
+        "bytes": 3263
+      },
+      "experiments/av_h4_2/mix_pcm.py": {
+        "blob": "99d32413c947f904584183a5c9bd4d554e2a110d",
+        "bytes": 17925
+      },
+      "experiments/companion_h4_2/composition.py": {
+        "blob": "a211b698daf2beeba9021c623fa4603df7e41320",
+        "bytes": 16979
+      },
+      "experiments/remote_h39_pilot/core_start.py": {
+        "blob": "9d89cf6404d56829a57a4f629bd54369ac9048a0",
+        "bytes": 8771
+      }
+    },
+    "nominal_limits_proposed": {
+      "attended_seconds": 2700,
+      "hard_cutoff_seconds": 3300,
+      "one_owner": true,
+      "one_device": true,
+      "one_project": true,
+      "max_mix_jobs": 2,
+      "max_export_jobs": 1,
+      "max_active_attempts": 1,
+      "synthetic_only": true,
+      "frames": 180,
+      "frame_rate": 30,
+      "stems": 2,
+      "cameras": 2,
+      "sample_rate": 48000
+    },
+    "no_public_listeners": true,
+    "no_cloud_media": true,
+    "no_global_trust_changes": true,
+    "requirements_before_activation": [
+      "protected schema12 fresh initialize and exact reopen or explicitly approved confined alternative by FER/JM/Alfred/Archi",
+      "existing Linux local/private topology and loopback-only browser/Companion reachability with effective listener/egress verification",
+      "OIDC/HTTPS and mTLS with fresh independent trust, exact owner/profile, browser private admission and certificate trust",
+      "Compi slot and Alfred assets exact final pins",
+      "private custody and component license/notice obligations reviewed",
+      "specific human authorization"
+    ]
+  },
+  "licensing": {
+    "status": "SOURCE_AND_DEPENDENCY_INVENTORY_ONLY_NO_DISTRIBUTION_CLEARANCE",
+    "mixer": {
+      "commit": "f15ff91c1b80fc5f157099dcd9451d958d553ae6",
+      "license_blob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "notices_blob": "aa6c300a96ba8193ce1c043c50803f0b95dfe241"
+    },
+    "wheel_closure_ref": "359613d0f9888753be09bf9e00c58800999e2bba",
+    "ffmpeg_win": {
+      "version": "9.1-essentials_build-www.gyan.dev",
+      "ffmpeg_sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+      "ffprobe_sha256": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08",
+      "license_sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "config": "--enable-gpl --enable-version3 --enable-static --enable-libx264"
+    },
+    "core_repo_public": true,
+    "core_repo_license": null,
+    "renderer_root_license_observed": false,
+    "engine_root_license_observed": false,
+    "v1_root_license_observed": false
+  }
+}
