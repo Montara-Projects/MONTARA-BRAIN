@@ -1,0 +1,26 @@
+name: H4.3 physical handoff isolated browser focal
+on:
+  push:
+    branches: [compi-004/h43-handoff-focal]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: e3dfcfdfff5c9a53509ba33601a915efbd667da0
+          path: core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install playwright==1.51.0
+      - name: Local browser only
+        run: |
+          export CHROME="$(command -v google-chrome)"
+          test -x "$CHROME"
+          python -B agents/compi/qa_h43_handoff.py
