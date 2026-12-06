@@ -6,7 +6,7 @@
   "base_blob": "9d89cf6404d56829a57a4f629bd54369ac9048a0",
   "base_characters": 8771,
   "intended_sibling": "experiments/remote_h39_pilot/core_start_h43.py",
-  "derived_characters": 8891,
+  "derived_characters": 9218,
   "replacements": [
     {
       "from": "\"\"\"Private, attended H3.10a composition; no public bind or automatic initialization.\"\"\"",
@@ -39,19 +39,31 @@
     {
       "from": "print(\"PILOT_CORE_STOP\", file=sys.stderr, flush=True)",
       "to": "print(\"H43_CORE_STOP\", file=sys.stderr, flush=True)"
+    },
+    {
+      "from": "        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)\n        os.close(fd)\n        build_core(config, **options)\n        info = path.stat()\n        return [info.st_dev, info.st_ino]",
+      "to": "        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)\n        try:\n            created = os.fstat(fd)\n            identity = [created.st_dev, created.st_ino]\n            before = private_file(path).lstat()\n            require([before.st_dev, before.st_ino] == identity)\n            build_core(config, **options)\n            info = private_file(path).lstat()\n            require([info.st_dev, info.st_ino] == identity and info.st_size > 0)\n            return identity\n        finally:\n            os.close(fd)"
     }
   ],
   "static_check": {
-    "exact_unique_replacements": 8,
+    "exact_unique_replacements": 9,
     "unchanged_guard_markers": 16,
     "source_executed": false,
     "package_built": false,
-    "syntax_runtime_gate_pending": true
+    "syntax_runtime_gate_pending": true,
+    "initial_fd_identity_retained_pre_post_text_checked": true
   },
   "requires": [
     "Archi #95 final donor accepted and exact protected schema12 CI verified",
     "Alfred assembled candidate with client and owner asset pins",
     "independently reviewed exact new file hash and external manifest; no apply to legacy core_start.py",
     "separate human authorization before physical install or activation"
-  ]
+  ],
+  "archi_donor": {
+    "commit": "dd340ebb8c966ce8c13e998288b2e430b7903c37",
+    "tree": "aff13f833cc990bf9feaf053c6fe0f2ca9095e4a",
+    "run": 47679804212,
+    "job": 146177961388,
+    "status": "AUTHOR_GO_CI_SUCCESS_AWAITING_ALFRED_ASSEMBLY_QA"
+  }
 }

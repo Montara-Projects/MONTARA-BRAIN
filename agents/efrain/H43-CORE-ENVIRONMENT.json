@@ -67,7 +67,7 @@
       "enable_frame_recipes": true,
       "enable_mix": true
     },
-    "guard_status": "ARCHI_95_INTERFACE_AGREED_DONOR_AND_QA_PENDING_NO_EXCEPTION",
+    "guard_status": "ARCHI_95_DONOR_FOCAL_PASS_AWAITING_ALFRED_ASSEMBLY_AND_QA_NO_EXCEPTION",
     "separate_from": [
       "H2",
       "H3 schema10",
@@ -148,7 +148,7 @@
     "no_cloud_media": true,
     "no_global_trust_changes": true,
     "requirements_before_activation": [
-      "Archi #95 accepted protected schema12 init and exact reopen, no exception; compatible final startup/QA",
+      "Archi #95 focal CI passed; Alfred acceptance of assembled protected schema12 candidate and exact startup/QA mandatory; no exception",
       "existing local/private Linux x64 and effective private route/trust verified, or explicitly authorized isolated Contabo slot with bounded WAN window",
       "OIDC/HTTPS and mTLS with fresh independent trust, exact owner/profile, browser private admission and certificate trust",
       "Compi slot and Alfred assets exact final pins",
@@ -168,6 +168,13 @@
       "no_new_vm_or_system_install": true,
       "pc_preflight": "grouped RO future; no commands on any host now",
       "route_verified": false
+    },
+    "protected_storage_donor": {
+      "commit": "dd340ebb8c966ce8c13e998288b2e430b7903c37",
+      "tree": "aff13f833cc990bf9feaf053c6fe0f2ca9095e4a",
+      "run": 47679804212,
+      "job": 146177961388,
+      "status": "AUTHOR_GO_CI_SUCCESS_AWAITING_ALFRED_ASSEMBLY_QA"
     }
   },
   "licensing": {
