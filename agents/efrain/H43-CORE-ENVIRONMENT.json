@@ -1,7 +1,7 @@
 {
   "format": 1,
   "scope": "H4.3a physical synthetic preparation only",
-  "status": "CORE_BUILD_ACCEPTED_TRANSPORT_DECISION_PREPARED_ACTIVATION_STOP",
+  "status": "PROTECTED_CORE_BUILD_AND_STARTUP_PASS_ACTIVATION_PENDING",
   "base": {
     "commit": "25c3a0457dee9c0132a019fb272e8953cca53fcd",
     "tree": "02adf074fa7926b54aa8c7400f81a3efa679615f",
@@ -67,7 +67,7 @@
       "enable_frame_recipes": true,
       "enable_mix": true
     },
-    "guard_status": "ARCHI_95_DONOR_FOCAL_PASS_AWAITING_ALFRED_ASSEMBLY_AND_QA_NO_EXCEPTION",
+    "guard_status": "PROTECTED_LAUNCHER_AND_SCHEMA12_FOCAL_PASS_AWAITING_ASSEMBLED_QA_AND_PHYSICAL_AUTHORIZATION",
     "separate_from": [
       "H2",
       "H3 schema10",
@@ -148,14 +148,14 @@
     "no_cloud_media": true,
     "no_global_trust_changes": true,
     "requirements_before_activation": [
-      "Archi #95 focal CI passed; Alfred acceptance of assembled protected schema12 candidate and exact startup/QA mandatory; no exception",
+      "protected candidate startup focal PASS; Alfred acceptance of donor and independent differential QA for client/owner/entry",
       "existing local/private Linux x64 and effective private route/trust verified, or explicitly authorized isolated Contabo slot with bounded WAN window",
       "OIDC/HTTPS and mTLS with fresh independent trust, exact owner/profile, browser private admission and certificate trust",
       "Compi slot and Alfred assets exact final pins",
       "private custody and component rights/notice obligations reviewed for actual internal use or transfer, no public binary upload",
       "specific human authorization"
     ],
-    "startup_source_delta": "H43-CORE-START-DELTA.json",
+    "startup_source_delta": "H43-CORE-START-DELTA.json (historical specification; exact materialized launcher in protected_candidate)",
     "assembled_client_source": {
       "commit": "a4d6f740d755fe4818885e5a03e099db7c75b5db",
       "tree": "79206ab740891b46150de27a0721b9a6ef4f7648",
@@ -175,6 +175,11 @@
       "run": 47679804212,
       "job": 146177961388,
       "status": "AUTHOR_GO_CI_SUCCESS_AWAITING_ALFRED_ASSEMBLY_QA"
+    },
+    "project_provisioning": {
+      "method": "admitted owner OIDC and session_context POST /api/projects once; read back exact sole project UUID then pin privately to Companion profile; no adoption or DB insertion",
+      "name": "H4.3 Stage ensayo físico",
+      "status": "SYNTHETIC_HTTPS_IDP_REAL_CORE_API_PASS; REAL_OWNER_AND_EDGE_NOT_RUN"
     }
   },
   "licensing": {
@@ -197,5 +202,74 @@
     "renderer_root_license_observed": false,
     "engine_root_license_observed": false,
     "v1_root_license_observed": false
+  },
+  "protected_candidate": {
+    "base": "5e32a233262846af08380f012c4e2d435c4734ff",
+    "commit": "5895e883e21d3cb3e59f154c832cb8e6016428a1",
+    "tree": "94c8678e72a21401975fdcf080f8e67a0df61945",
+    "qa_commit": "f6a1554961b4e6088c69ef2be8a44505a22b539c",
+    "qa_tree": "3f60222bda17a7b10cdadb5b745e9b4f9adb8004",
+    "run": 47681677076,
+    "job": 146183930498,
+    "source_date_epoch": 1796579379,
+    "manifest_sha256": "25ce2b486a9632622324ff0bf1e69c51d9d3b191bd972546bbe922aa46691a0f",
+    "manifest_path": "H43-PROTECTED-BUNDLE-MANIFEST.json",
+    "wheel": {
+      "sha256": "4bf80e34cb3a97283dd86ddd121e3ad6189a6e779f3de5f8c12f3834c15ee79b",
+      "size": 130142
+    },
+    "launcher": {
+      "sha256": "73439a8b0e730cda69cee88898e79dc47a5dcdd285c8c16c5af7cb9735667836",
+      "size": 9218
+    },
+    "donor_paths": [
+      {
+        "path": "experiments/remote_h39_pilot/core_start_h43.py",
+        "blob": "202f0747fdcebc6edfeeccdfb5f9d5e9beb9f6cf",
+        "status": "added"
+      },
+      {
+        "path": "release/wan-h4.3/core-package/install.sh",
+        "blob": "bf5584cfb23ca243e58c1733f7238c5757190fec",
+        "status": "added"
+      },
+      {
+        "path": "release/wan-h4.3/core-package/prepare.sh",
+        "blob": "3b9131fec778ce8c5bf7b922bc4c082de1cdd9a8",
+        "status": "added"
+      }
+    ],
+    "sizes": [
+      {
+        "kind": "bundle",
+        "logical_bytes": 5358262,
+        "regular_files": 16
+      },
+      {
+        "kind": "slot",
+        "logical_bytes": 29799590,
+        "regular_files": 1315
+      },
+      {
+        "kind": "wheelhouse",
+        "logical_bytes": 6372737,
+        "regular_files": 6
+      }
+    ],
+    "recipe": "release/wan-h4.3/core-package",
+    "bundle_persisted": false,
+    "upload": false,
+    "activation": false,
+    "marks": [
+      "H43_EXPLICIT_INIT_SCHEMA12_EXTERNAL_PIN_NO_LISTENERS=PASS",
+      "H43_INSTALLED_START_LOOPBACK_AND_AUTHENTICATED_PROJECT_PROVISION=PASS",
+      "H43_SIGTERM_TEARDOWN_AND_STATE=PASS",
+      "H43_PROTECTED_REOPEN_OWNER_PROJECT=PASS",
+      "H43_DEADLINE_TEARDOWN=PASS",
+      "H43_MISSING_PINNED_DB_START_STOP_NO_LISTENERS_NO_RECREATE=PASS",
+      "H43_STARTUP_FOCAL_PASS AV=0 MIX=0 DEVICE_ENROLLMENTS=0 BROWSER_EDGE_NOT_RUN",
+      "H43_PROTECTED_NAMESPACE_TEARDOWN=PASS",
+      "H43_PROTECTED_SCRATCH_RETIRED=PASS BINARY_UPLOAD=0"
+    ]
   }
 }
