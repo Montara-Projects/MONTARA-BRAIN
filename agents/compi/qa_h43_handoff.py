@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 
 BRAIN=Path(__file__).resolve().parents[2]
 CORE=BRAIN/"core"
@@ -72,8 +72,8 @@ def case(browser,tmp,mode):
         stage=pop.value
         stage.wait_for_load_state("load",timeout=20000)
         if mode=="exact":
-            page.wait_for_function("document.getElementById('status').textContent.includes('Autoriza el vínculo')",timeout=15000)
-            stage.wait_for_function("document.getElementById('status').textContent.includes('Todavía no se ha creado ninguna invitación')",timeout=15000)
+            expect(page.locator("#status")).to_contain_text("Autoriza el vínculo",timeout=15000)
+            expect(stage.locator("#status")).to_contain_text("Todavía no se ha creado ninguna invitación",timeout=15000)
             check(stage.evaluate("window.opener!==null && typeof localOrigin==='function' && phase==='linked'"),"owner loaded/opener")
             check(ceremony.phase=="ready" and rpc.seq==2,"no effect beyond local ready")
             check(all(x in requests for x in ("/h42/","/h42/owner.js","/h42/mix-levels.js","/h42/frame-editor.js","/h42/montara.css","/api/me")),"assets")
@@ -84,7 +84,7 @@ def case(browser,tmp,mode):
             else:
                 check(stage.evaluate("window.opener!==null && typeof localOrigin==='undefined'"),"missing script not isolated")
             # Browser handshake is bounded to 30 attempts. Wait only for this.
-            page.wait_for_function("document.getElementById('status').textContent.includes('HANDOFF_TIMEOUT')",timeout=40000)
+            expect(page.locator("#status")).to_contain_text("HANDOFF_TIMEOUT",timeout=40000)
             check(stage.locator("#status").inner_text()=="Esperando Companion.","same Stage symptom")
             check("/api/me" not in requests,"preflight started")
             print("H43_"+mode.upper()+"_REPRO=PASS HANDOFF_TIMEOUT=PASS PREFLIGHT=0",flush=True)
