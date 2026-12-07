@@ -1,0 +1,16 @@
+name: H43 #93 terminal proof04
+on:
+  push:
+    branches: ['efrain-005/h43-terminal-proof04']
+    paths: ['agents/efrain/H43-TERMINAL-PROOF04-RO.py','agents/efrain/h43-terminal-proof04-*.py','.github/workflows/h43-terminal-proof04.yml']
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -I -B agents/efrain/h43-terminal-proof04-test.py
