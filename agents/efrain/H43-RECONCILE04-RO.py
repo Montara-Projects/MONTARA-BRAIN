@@ -144,7 +144,44 @@ def preserved_history(old,new):
                   "channel_credentials","remote_invitations","remote_issued_keys","pairing_nonce_history",
                   "assets","representations","media_locations","lifecycle_originals","mix_revisions"):
         need(set(old.execute("SELECT * FROM "+table))<=set(new.execute("SELECT * FROM "+table)))
-def correlate04(old,db,now):
+def proof_input():
+    # Optional one-line operator transfer; no raw identity or proof in stdout/log/argv.
+    import termios,select
+    fd=os.open("/dev/tty",os.O_RDWR|os.O_NOCTTY)
+    old=termios.tcgetattr(fd)
+    new=list(old);new[3]&=~(termios.ECHO|termios.ECHONL)
+    try:
+        need(os.isatty(fd) and old[3]&termios.ICANON)
+        termios.tcsetattr(fd,termios.TCSAFLUSH,new)
+        os.write(fd,b"Token privado de correlacion local (no chat); Enter si no disponible: ")
+        need(bool(select.select([fd],[],[],120)[0]))
+        raw=os.read(fd,2048)
+        need(raw.endswith(b"\n") and len(raw)<2048)
+    finally:
+        termios.tcsetattr(fd,termios.TCSADRAIN,old);os.write(fd,b"\n");os.close(fd)
+    if not raw.strip():return None
+    return parse_proof(raw)
+def parse_proof(raw):
+    value=json.loads(raw)
+    need(type(value) is dict and set(value)=={"key","ref","full","envelope"})
+    def valid(v):
+        return type(v) is str and len(v)==64 and all(x in "0123456789abcdef" for x in v)
+    need(valid(value["key"]) and all(value[k] is None or valid(value[k]) for k in ("ref","full","envelope")))
+    return value
+def compare_proof(proof,values):
+    import hmac
+    result={}
+    for name in ("ref","full","envelope"):
+        given=None if proof is None else proof[name]
+        obj=values[name]
+        if given is None:result[name]="NOT_AVAILABLE"
+        elif obj is None:result[name]="MISMATCH"
+        else:
+            raw=json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+            tag=hmac.new(bytes.fromhex(proof["key"]),raw,hashlib.sha256).hexdigest()
+            result[name]="MATCH" if hmac.compare_digest(given,tag) else "MISMATCH"
+    return result
+def correlate04(old,db,now,proof=None):
     need(scope(old)==scope(db))
     project,owner,sub=scope(db)
     baseline=summarize(old)
@@ -234,7 +271,12 @@ def correlate04(old,db,now):
         need((jstate,tstate,astate) in (("running","running","running"),("cancelled","cancelled","cancelled"),("failed","failed","failed"),("queued","queued","interrupted")))
         classification=("RUNNING_DELIVERY_SEALED_NO_RECEIPT" if rows else "RUNNING_ASSIGNED_NO_DELIVERY") if jstate=="running" else "NONRUNNING_NO_RECEIPT_REVIEW"
     # No raw IDs, hashes, timestamps, plans, receipt or grant tokens in output.
+    private_ref={"job_id":job,"attempt_id":attempt,"generation":1}
+    full={**private_ref,"owner":owner,"project":project,"device":device,"task_id":task,
+          "request_id":key,"mix_revision_id":r2[0],"mix_plan_sha256":r2[6]}
+    cross=compare_proof(proof,{"ref":private_ref,"full":full,"envelope":{"envelope_sha256":digest(envelope)} if rows else None})
     out.update(classification=classification,historical_preserved=True,exact_chain_match=True,
+               private_crosscheck=cross,cross_identity_mismatch="MISMATCH" in cross.values(),
                generation=1,job_state=jstate,task_state=tstate,attempt_state=astate,
                delivery_sealed=bool(rows),receipt_present=receipt_present,master_registered=master is not None,
                credential_revoked=bool(revoked),device_revoked=bool(newdev[4]),credential_expired=expiry<=now,
@@ -258,7 +300,10 @@ def closed():
 def main():
     phase="CLOSED"
     try:
-        need(os.geteuid()==0 and len(sys.argv)==2 and sys.argv[1]=="FER_JM_H43_RECONCILE04_RO_APPROVED" and sys.flags.optimize==0)
+        need(os.geteuid()==0 and len(sys.argv)==2 and sys.argv[1] in ("FER_JM_H43_RECONCILE04_RO_APPROVED","FER_JM_H43_RECONCILE04_RO_COMPARE_APPROVED") and sys.flags.optimize==0)
+        phase="PROOF_INPUT"
+        proof=proof_input() if sys.argv[1].endswith("_COMPARE_APPROVED") else None
+        phase="CLOSED"
         # Existing lock only; no file creation, no service changes. Excludes authorized operator windows.
         lock=Path("/run/lock/montara-wan-web.lock")
         need(lock.resolve()==lock)
@@ -311,7 +356,7 @@ def main():
                 for c in (old,before,after,current):
                     need(c.execute("PRAGMA quick_check").fetchall()==[("ok",)] and c.execute("PRAGMA foreign_key_check").fetchall()==[])
                 phase="CORRELATE04"
-                result=correlate04(old,after,int(__import__("time").time()))
+                result=correlate04(old,after,int(__import__("time").time()),proof)
                 checks=((prior/"core.sqlite",0,o_st),(before04/"core.sqlite",0,b_st),(latest/"core.sqlite",0,a_st),(live,uid,l_st))
                 for path,owner,before_stat in checks:check_ro(path,owner,before_stat)
             phase="FINAL"
