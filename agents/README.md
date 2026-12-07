@@ -11,7 +11,7 @@
 FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. No se presupone que exista un chat activo ni una tarea asignada. Las identidades no son usuarios autenticados de GitHub.
 
 ## Coordinación y auditoría
-- Alfred-006: asistente de coordinación e integración de FER; [HANDOVER](alfred/HANDOVER.md), [OPERATIVA](alfred/OPERATIVA.md). Activo · generación 006, activada expresamente por FER el 06/12/2026; sucede a Alfred-005, relevado, y conserva sus responsabilidades. [Último relevo íntegro Alfred-005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/ed999d293043cf5a53806878b069c7d735d7d0e7/agents/alfred/HANDOVER.md).
+- Alfred-007: asistente de coordinación e integración de FER; [HANDOVER](alfred/HANDOVER.md), [OPERATIVA](alfred/OPERATIVA.md). Activo · generación 007, activada expresamente por FER el 07/12/2026; sucede a Alfred-006, relevado, y conserva sus responsabilidades. [Último relevo íntegro Alfred-006](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/f700aefa06ee5b0be0051c8977af21395f764767/agents/alfred/HANDOVER.md) y [operativa histórica](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/f700aefa06ee5b0be0051c8977af21395f764767/agents/alfred/OPERATIVA.md). Un escritor.
 - Work-001: auditor independiente; dictámenes en ../audits/. Codex, auditor alternativo. FER conserva autoridad y decisiones compartidas con JM.
 
 Archi-003: sucesor designado por FER el 02/12/2026 tras entrega H3.9c de Archi-002. Activación efectiva confirmada por FER el 02/12/2026; anterior relevado. [HANDOVER](archi/HANDOVER.md), [OPERATIVA](archi/OPERATIVA.md), [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/archi/HANDOVER.md).
