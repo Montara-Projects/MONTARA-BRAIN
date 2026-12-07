@@ -1,0 +1,16 @@
+name: H43 #93 continuation04 focal
+on:
+  push:
+    branches: ['efrain-005/h43-continuacion04']
+    paths: ['agents/efrain/H43-CONTABO-WINDOW-04.sh','agents/efrain/h43-continuacion04-*.py','.github/workflows/h43-continuacion04.yml']
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -I -B agents/efrain/h43-continuacion04-test.py
