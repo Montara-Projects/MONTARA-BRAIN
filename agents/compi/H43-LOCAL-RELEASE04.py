@@ -431,6 +431,19 @@ def private_input(prompt):
         warnings.simplefilter("error",getpass.GetPassWarning)
         return getpass.getpass(prompt)
 
+def verify_inventory(slot,record,native=None):
+    rows=record["files"];seen=set()
+    for parent,dirs,files in os.walk(slot,followlinks=False):
+        for name in dirs+files:
+            path=plain(Path(parent)/name);rel=path.relative_to(slot).as_posix()
+            if rel=="installed.json":continue
+            need(rel in rows and rel not in seen,"SEALED_INVENTORY")
+            seen.add(rel);row=rows[rel]
+            if native:native.verify_private(path)
+            if path.is_dir():need(row=={"directory":True},"SEALED_DIRECTORY")
+            else:need(path.is_file() and row=={"bytes":path.stat().st_size,"sha256":sha(path)},"SEALED_BYTES")
+    need(seen==set(rows),"SEALED_INVENTORY")
+
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--approval",required=True)
@@ -449,12 +462,11 @@ def main():
     # Verify executable and entire sealed code inventory before importing any
     # lifecycle dependency. No invocation of slot_runtime/AV preflight.
     need(record["format"]==5 and record["manifest_sha256"]==SLOT,"SEAL_FORMAT")
-    for rel,row in record["files"].items():
-        p=plain(slot/rel)
-        need(p.is_file() and p.stat().st_size==row["bytes"] and sha(p)==row["sha256"],"SEALED_BYTES")
+    verify_inventory(slot,record)
     sys.path[:0]=[str(slot/"app/companion_h3_2"),str(slot/"app/companion_h3_3")]
     import native_fs
     need(Path(native_fs.__file__).resolve()==slot/"app/companion_h3_2/native_fs.py","MODULE_ORIGIN")
+    verify_inventory(slot,record,native_fs)
     import lifecycle
     need(Path(lifecycle.__file__).resolve()==slot/"app/companion_h3_3/lifecycle.py","MODULE_ORIGIN")
     ro=ReadOnly(native_fs)

@@ -62,6 +62,12 @@ def locked(root):
 def main():
     with tempfile.TemporaryDirectory() as d:
         root=mkdir(Path(d).resolve()/"fixture")
+        slot=mkdir(root/"slot");mkdir(slot/"dir");put(slot/"dir/file",b"x")
+        inventory={"files":{"dir":{"directory":True},"dir/file":{"bytes":1,"sha256":hashlib.sha256(b"x").hexdigest()}}}
+        reader.verify_inventory(slot,inventory,native)
+        put(slot/"extra",b"x")
+        denied(lambda:reader.verify_inventory(slot,inventory,native),"SEALED_INVENTORY")
+        (slot/"extra").unlink()
         state,scope,assoc,ref,rec,inputs=fixture(root)
         reservation=assoc/"reservations"/(ref["id"]+".json")
         put(reservation,{"ref":ref,"bytes":1073741824})
