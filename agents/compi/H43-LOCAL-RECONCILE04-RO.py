@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import secrets
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -21,6 +22,7 @@ MAX_JSON=1024**2
 MAX_BYTES=32*1024**2
 MAX_LOG=256*1024
 NATIVE_BLOB="15ffb37c5ece9b886a6d933379ca2170961cd3bf"
+BASE_PY="4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a"
 class Stop(Exception):pass
 def need(ok,code):
     if not ok:raise Stop(code)
@@ -252,7 +254,9 @@ def inspect(root,job,attempt,ro,evidence=None):
     record=ro.record(run/"attempt.json") if "attempt.json" in names else None
     report["attempt_journal"]=record is not None
     report["phase"]="ATTEMPT_DIR_NO_JOURNAL"
-    if record is None:return report
+    if record is None:
+        need(released is None and not derived_names,"ORPHAN_PUBLICATION")
+        return report
     need(fields(record,("ref","request_id","envelope","envelope_sha256")) and record["ref"]==reservation["ref"] and valid_ref(record["ref"],job,attempt),"ATTEMPT_REF")
     ref=record["ref"];env=record["envelope"];plan=env["snapshot"]
     need(type(record["request_id"]) is str and record["request_id"].startswith("h42-") and uuid4(record["request_id"][4:]),"REQUEST_ID")
@@ -302,9 +306,21 @@ def inspect(root,job,attempt,ro,evidence=None):
     manifest=ro.record(worker/"master-manifest.json") if "master-manifest.json" in worker_names else None
     report["manifest"]=manifest is not None
     report["master_bytes_match"]=None
+    report["master_manifest_structural_match"]=None
     if manifest:
-        need(manifest["mix_revision_id"]==plan["mix_revision_id"] and manifest["mix_plan_sha256"]==env["snapshot_sha256"],"MANIFEST_SCOPE")
-        if report["master"]:report["master_bytes_match"]=ro.hash(worker/"master.wav")== (manifest["master"]["sha256"],manifest["master"]["size_bytes"])
+        need(fields(manifest,("schema","profile","mix_revision_id","mix_plan_sha256","mixer_revision","wrapper_revision","master","meter","applied_controls_sha256")) and
+             manifest["schema"]==1 and manifest["profile"]==plan["profile"] and manifest["mix_revision_id"]==plan["mix_revision_id"] and
+             manifest["mix_plan_sha256"]==env["snapshot_sha256"] and manifest["mixer_revision"]==plan["mixer_revision"] and manifest["wrapper_revision"]==plan["wrapper_revision"] and
+             hex64(manifest["applied_controls_sha256"]),"MANIFEST_SCOPE")
+        master=manifest["master"];meter=manifest["meter"]
+        report["master_manifest_structural_match"]=(fields(master,("sha256","size_bytes","sample_rate","channels","frames","sample_width","codec")) and
+             hex64(master["sha256"]) and type(master["size_bytes"]) is int and 0<master["size_bytes"]<=MAX_BYTES and
+             master["sample_rate"]==48000 and master["channels"]==2 and master["frames"]==plan["sample_count"] and
+             (master["codec"],master["sample_width"]) in (("pcm_s24le",3),("pcm_f32le",4)) and
+             fields(meter,("integrated_lufs","true_peak_dbfs","target_lufs","ceiling_dbfs")) and
+             all(type(x) in (float,int) and math.isfinite(x) for x in meter.values()) and
+             meter["target_lufs"]==-15.0 and meter["ceiling_dbfs"]==-1.0 and meter["true_peak_dbfs"]<=-1.0)
+        if report["master"]:report["master_bytes_match"]=ro.hash(worker/"master.wav")== (master["sha256"],master["size_bytes"])
         report["phase"]="WORKER_MANIFEST_PRESENT"
     stopped=ro.record(run/"stopped.json") if "stopped.json" in names else None
     report["supervisor_drained_marker"]=stopped=={"reason":"supervisor-drained"}
@@ -317,15 +333,28 @@ def inspect(root,job,attempt,ro,evidence=None):
         report["phase"]="VERIFIED_BEFORE_RECEIPT"
     receipt=ro.record(run/"receipt.json") if "receipt.json" in names else None
     report["receipt"]=receipt is not None
+    def receipt_matches(row):
+        if verified is None or not isinstance(row,dict):return False
+        binding=row.get("binding")
+        if not fields(binding,("representation_id","mix_revision_id","mix_plan_sha256","sha256","size_bytes")) or not uuid4(binding["representation_id"]):return False
+        expected={"schema":1,"receipt_id":attempt,"job_id":job,"task_id":ref["task_id"],"attempt_id":attempt,"generation":1,
+                  "request_id":record["request_id"],"mix_revision_id":plan["mix_revision_id"],"mix_plan_sha256":env["snapshot_sha256"],
+                  "envelope_sha256":record["envelope_sha256"],"binding":binding,
+                  "location":{"kind":"local","id":verified["location_id"],"device":scope["device"]},"availability":"unverified_local"}
+        return row==expected and (binding["mix_revision_id"],binding["mix_plan_sha256"],binding["sha256"],binding["size_bytes"])==(
+            plan["mix_revision_id"],env["snapshot_sha256"],manifest["master"]["sha256"],manifest["master"]["size_bytes"])
     if receipt:
-        need(verified is not None and receipt["attempt_id"]==attempt and receipt["job_id"]==job and receipt["task_id"]==ref["task_id"] and receipt["generation"]==1 and receipt["request_id"]==record["request_id"] and receipt["envelope_sha256"]==record["envelope_sha256"] and receipt["mix_revision_id"]==plan["mix_revision_id"] and receipt["mix_plan_sha256"]==env["snapshot_sha256"],"RECEIPT_IDENTITY")
+        need(receipt_matches(receipt),"RECEIPT_IDENTITY")
         report["phase"]="RECEIPT_LOCAL_PRESENT"
     if derived_names:
         need(len(derived_names)==1,"DERIVED_COUNT")
         row=ro.record(derived/next(iter(derived_names)))
-        need(verified is not None and row["scope"]==scope and row["ref"]==ref and row["plan"]==plan and row["manifest"]==manifest and row["worker_identity"]==started["worker_identity"] and row["receipt"]["envelope_sha256"]==record["envelope_sha256"] and uuid4(row["binding"]["representation_id"]) and derived_names=={row["binding"]["representation_id"]+".json"} and (receipt is None or row["receipt"]==receipt),"DERIVED_IDENTITY")
+        need(verified is not None and row["scope"]==scope and row["ref"]==ref and row["plan"]==plan and row["manifest"]==manifest and row["worker_identity"]==started["worker_identity"] and receipt_matches(row["receipt"]) and row["binding"]==row["receipt"]["binding"] and uuid4(row["binding"]["representation_id"]) and derived_names=={row["binding"]["representation_id"]+".json"} and (receipt is None or row["receipt"]==receipt),"DERIVED_IDENTITY")
         report["phase"]="DERIVED_LOCAL_PRESENT"
     if released:report["phase"]="RELEASE_MARKER_PRESENT"
+    # Structural and byte comparisons are not domain/PCM playback validation.
+    # A recorded drained marker is evidence for the exact attempt, not a
+    # process inventory or authority to release/cancel.
     return report
 
 @contextmanager
@@ -354,7 +383,7 @@ def main():
     need(not ctypes.windll.shell32.IsUserAnAdmin(),"ORDINARY_USER")
     exe=plain(Path(sys.executable).resolve());slot=exe.parents[2]
     need(slot.name==SLOT and exe==slot/"venv/Scripts/python.exe" and slot.parent.name=="slots","SLOT")
-    root=slot.parent.parent;need(root.name=="MontaraV2Lab","INSTALLATION")
+    root=slot.parent.parent;need(root.name=="MontaraV2Lab" and Path(sys.prefix).resolve()==slot/"venv" and Path(sys._base_executable).resolve()==root/"runtime/python.exe" and sha(plain(root/"runtime/python.exe"))==BASE_PY,"INSTALLATION")
     seal=plain(slot/"installed.json");need(sha(seal)==SEAL,"SEAL")
     record=json.loads(seal.read_bytes(),object_pairs_hook=pairs)
     name="app/companion_h3_2/native_fs.py";source=plain(slot/name)
