@@ -66,6 +66,25 @@ c.execute("INSERT INTO companion_grants VALUES(?,?, 'execute',70,0)",("1"*64,att
 c.execute("INSERT INTO companion_grants VALUES(?,?, 'receipt',90,0)",("2"*64,attempt))
 a=check("RUNNING_DELIVERY_SEALED_NO_RECEIPT")
 assert a["grants_by_operation"]["execute"]["expired_unrevoked"]==1 and a["grants_by_operation"]["receipt"]["unrevoked"]==1
+# Same private transfer as local reader; synthetic key, no token output.
+import hmac
+def tag(obj):
+    return hmac.new(bytes.fromhex("7"*64),canon(obj).encode("utf-8"),hashlib.sha256).hexdigest()
+ref={"job_id":job,"attempt_id":attempt,"generation":1}
+full={**ref,"owner":owner,"project":project,"device":d2,"task_id":task,"request_id":key,"mix_revision_id":r2,"mix_plan_sha256":dg}
+proof=ns["parse_proof"](canon({"key":"7"*64,"ref":tag(ref),"full":tag(full),"envelope":tag({"envelope_sha256":ns["digest"](envelope)})}))
+x=ns["correlate04"](old,c,80,proof)
+assert x["private_crosscheck"]=={"ref":"MATCH","full":"MATCH","envelope":"MATCH"} and not x["cross_identity_mismatch"]
+assert all(v not in json.dumps(x) for v in proof.values())
+proof["full"]="0"*64;proof["envelope"]=None
+x=ns["correlate04"](old,c,80,proof)
+assert x["private_crosscheck"]=={"ref":"MATCH","full":"MISMATCH","envelope":"NOT_AVAILABLE"} and x["cross_identity_mismatch"]
+assert ns["correlate04"](old,c,80)["private_crosscheck"]==dict.fromkeys(("ref","full","envelope"),"NOT_AVAILABLE")
+try:ns["parse_proof"](canon({"key":"bad","ref":None,"full":None,"envelope":None}))
+except ValueError:pass
+else:raise AssertionError("invalid proof accepted")
+print("H43_RECONCILE04_PRIVATE_CROSSCHECK=PASS MATCH_MISMATCH_ABSENT_INVALID=1 NO_PROOF_OUTPUT=1")
+
 c.commit()
 def negative(sql,args=()):
     c.execute(sql,args)
