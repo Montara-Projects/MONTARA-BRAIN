@@ -374,7 +374,7 @@ def verify_phase(db,baseline,ref,phase):
     return logical(db)
 def get_live(owner,identity,expected_digest=None):
     # No creation, no sidecars on read. Caller owns closed-state lock.
-    st=regular(LIVE,owner,MAX_DB)
+    st=regular(LIVE,owner,MAX_DB);sidecars_absent(LIVE)
     need([st.st_dev,st.st_ino]==identity)
     db=sqlite3.connect(LIVE.as_uri()+"?mode=ro",uri=True,timeout=2)
     try:
@@ -499,7 +499,7 @@ def main_recovery():
             closed();uid=pwd.getpwnam(CORE_USER).pw_uid
             roots_empty(uid);check_slot()
             need(not os.path.lexists(PRE) and not os.path.lexists(POST))
-            need(not any(D.glob(".h43-recovery04-*.????????")))
+            need(not any(D.glob(".h43-recovery04-*")))
             phase="PINS"
             directory(C/"pins",0);directory(C/"core",uid);directory(D/"db",uid);directory(BK,0)
             a=json.loads(read_private(C/"pins/authority-ca.json",0));b=json.loads(read_private(C/"pins/authority-db.json",0))
