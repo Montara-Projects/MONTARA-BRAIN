@@ -1,0 +1,28 @@
+name: H4.3 Session04 differential composition and namespace
+on:
+  push:
+    branches: [compi-004/h43-session04-delta]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: afe2718147b74a3a357df1e4f9a004693232b985
+          path: core
+      - uses: actions/checkout@v4
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: fe17728152cbf5a6803b709464317abdea6f0767
+          path: consent
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: |
+          sha256sum agents/compi/H43-SESSION04-CONTINUACION.py
+          python -B agents/compi/qa_h43_session04_delta.py
