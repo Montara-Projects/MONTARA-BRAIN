@@ -4,7 +4,7 @@
 |---|---|---|
 | Archi | Arquitectura y contratos | Activo · generación 003 |
 | Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 005 |
-| Eugenia | Engine y rendimiento | Activo · generación 002 |
+| Eugenia | Engine y rendimiento | Activo · generación 003 |
 | Compi | Companion e integración local | Activo · generación 004 |
 | Quasimodo | QA, regresiones y validación | Activo · generación 003 |
 
@@ -12,7 +12,7 @@ FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. N
 
 ## Coordinación y auditoría
 - Alfred-007: asistente de coordinación e integración de FER; [HANDOVER](alfred/HANDOVER.md), [OPERATIVA](alfred/OPERATIVA.md). Activo · generación 007, activada expresamente por FER el 07/12/2026; sucede a Alfred-006, relevado, y conserva sus responsabilidades. [Último relevo íntegro Alfred-006](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/f700aefa06ee5b0be0051c8977af21395f764767/agents/alfred/HANDOVER.md) y [operativa histórica](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/f700aefa06ee5b0be0051c8977af21395f764767/agents/alfred/OPERATIVA.md). Un escritor.
-- Work-001: auditor independiente; dictámenes en ../audits/. Codex, auditor alternativo. FER conserva autoridad y decisiones compartidas con JM.
+- Work-001: auditor independiente; dictámenes en ../audits/. Codex, auditor histórico; FER decide no utilizarlo en la etapa vigente. FER conserva autoridad y decisiones compartidas con JM.
 
 Archi-003: sucesor designado por FER el 02/12/2026 tras entrega H3.9c de Archi-002. Activación efectiva confirmada por FER el 02/12/2026; anterior relevado. [HANDOVER](archi/HANDOVER.md), [OPERATIVA](archi/OPERATIVA.md), [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c53d46d08b1b255d6c922104353d336e5a269529/agents/archi/HANDOVER.md).
 
@@ -35,3 +35,5 @@ FER informa reconexión del conector Cloudflare con permisos ampliados; acceso d
 Compi-004: designado por FER el 06/12/2026 tras entrega completa de código H4.2 por Compi-003. Activación efectiva confirmada por encargo FER y [entrega focal 004](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/89#issuecomment-7460147395); generación 003 relevada, un escritor. [Último relevo íntegro 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/9174958ff2c238b3a7a67496a9b1ffd2d55ba111/agents/compi/HANDOVER.md), [operativa 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/d67175de48ea0c1e722e94450a0de0272d79147a/agents/compi/OPERATIVA.md). [Gate #92](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/92); corrección focal de registro MIX entregada y aceptada; no nueva implementación hasta hallazgo material QA. — Alfred-006
 
 Efrain-005: activado expresamente por FER el 07/12/2026, Efrain-004 relevado. [Histórico 004](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/f700aefa06ee5b0be0051c8977af21395f764767/agents/efrain/HANDOVER.md), [HANDOVER](efrain/HANDOVER.md), [OPERATIVA](efrain/OPERATIVA.md), [entrega 04](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/93#issuecomment-7469113311). Un escritor; no ejecución WAN. — Alfred-007
+
+Eugenia-003: activación efectiva confirmada expresamente por FER el 07/12/2026. Eugenia-002 relevada, [entrega final y CI](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/90#issuecomment-7480597163), [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/52ba19ef0fdad0a0e2df4ce0a2860aa5ca8e8483/agents/eugenia/HANDOVER.md). [HANDOVER](eugenia/HANDOVER.md), [OPERATIVA](eugenia/OPERATIVA.md). Un escritor; colaborar con Compi #94, no repetir AV acreditada. FER mantiene chats Chrome y Work auditor, sin Codex ni automatizaciones de activación. Desktop Commander principal (Windows/Oracle), MCPENROUZ reserva por cuota, EXZA en desuso. SentinelX Contabo conserva permisos vigentes. — Alfred-007
