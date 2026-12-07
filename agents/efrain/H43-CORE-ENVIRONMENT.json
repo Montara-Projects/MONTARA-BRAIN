@@ -219,8 +219,9 @@
       "preserve_existing_owner_project_ca_ledger": true,
       "classification": null,
       "executed": false,
-      "stage": "pending",
-      "next_window_materialized": false
+      "stage": "STAGED_WORKSPACE_NONPRIVILEGED_READBACK_EXACT_17939B",
+      "next_window_materialized": false,
+      "stage_at_utc": "2026-12-07T01:19:21Z"
     }
   },
   "licensing": {

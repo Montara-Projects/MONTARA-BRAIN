@@ -13,7 +13,7 @@ Readback directo SentinelX autorizado de h43-contabo-result-03.txt: 1810B/46 lí
 - Salida única saneada H43_RECONCILE03_RO JSON con conteos de tablas, estados jobs/attempts, tipos task, 2 clases de original, mix saved/task/derived, receipt/delivery/grants, credenciales/invitaciones/issued keys/nonce histories, representaciones/recetas, flags de revocación/scope y join estructural de máster. No IDs, hashes privados, rutas, cookies, tokens, plan de mezcla ni recibo bruto. PASS_READ_ONLY significa consulta reconciliada, **no GO operativo**. REVIEW puede aparecer aun con PASS_READ_ONLY (por ejemplo trabajo terminal). Si STOP phase/kind, preservar y consultar responsable, no reintentar. No inferir que grants/nonce rows cero nunca existieron: _retire elimina los asociados y conserva registry revocado. El join de derivado es sólo evidencia estructural, no sustituye validación de dominio ni recibo/local físico.
 
 ## 3. Una intervención RO agrupada, NO ejecutar todavía
-Si Alfred autoriza la consulta, usar script exacto en workspace Efrain `h43-reconcile03-ro.py` (preparación de staging sólo, no ejecutar hasta aceptación; verificar existencia y readback antes). No cargar ruta mutable como root. El único resultado a compartir es JSON saneado y marcador; no terminal con secretos ni UUID.
+Si Alfred autoriza la consulta, usar script exacto en workspace Efrain `h43-reconcile03-ro.py` (staging SentinelX no privilegiado completado 07/12 01:19:21 UTC, archivo antes ausente, validator python y readback exacto 17939B; no ejecutar hasta aceptación). No cargar ruta mutable como root. El único resultado a compartir es JSON saneado y marcador; no terminal con secretos ni UUID.
 ```bash
 sudo bash <<'MONTARA_H43_RECONCILE03'
 set -Eeuo pipefail
