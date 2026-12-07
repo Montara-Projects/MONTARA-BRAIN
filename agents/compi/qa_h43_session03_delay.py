@@ -85,7 +85,8 @@ def case(browser,tmp,mode):
             while len(context.pages)<2 and time.monotonic()<until:
                 page.wait_for_timeout(100)
             stage=context.pages[-1]
-            stage.wait_for_load_state("domcontentloaded",timeout=20000)
+            stage.wait_for_url(origin+"/h42/",wait_until="domcontentloaded",timeout=20000)
+            expect(stage.locator("#status")).to_have_text("Esperando Companion.",timeout=10000)
             check(stage.evaluate("window.opener!==null && typeof localOrigin==='function' && phase==='waiting'"),"late page waiting")
             check("/api/me" not in requests,"late page preflight")
             expect(page.locator("#status")).to_contain_text("HANDOFF_TIMEOUT")
@@ -99,7 +100,8 @@ def case(browser,tmp,mode):
             while len(context.pages)<2 and time.monotonic()<until:
                 page.wait_for_timeout(100)
             stage=context.pages[-1]
-            stage.wait_for_load_state("domcontentloaded",timeout=20000)
+            stage.wait_for_url(origin+"/h42/",wait_until="domcontentloaded",timeout=20000)
+            expect(stage.locator("#status")).to_have_text("Esperando Companion.",timeout=10000)
             check(stage.evaluate("phase==='waiting' && window.opener!==null"),"owner available")
             # Deliberately inject the already-sent INIT after the fence in QA
             # to exercise the exact real owner ready and the sender receive fence.
