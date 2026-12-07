@@ -3,7 +3,7 @@
 | Identidad | Área | Estado inicial |
 |---|---|---|
 | Archi | Arquitectura y contratos | Activo · generación 003 |
-| Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 004 |
+| Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 005 |
 | Eugenia | Engine y rendimiento | Activo · generación 002 |
 | Compi | Companion e integración local | Activo · generación 004 |
 | Quasimodo | QA, regresiones y validación | Activo · generación 003 |
@@ -33,3 +33,5 @@ Relevo conjunto #67: https://github.com/Montara-Projects/MONTARA-BRAIN/issues/67
 FER informa reconexión del conector Cloudflare con permisos ampliados; acceso de lectura confirmado por Alfred. Cada generación comprueba disponibilidad y permisos efectivos en su contexto. No equivale a autorización para cambios fuera del encargo, despliegues, gastos ni apertura WAN. H3 permanece deliberadamente cerrado entre ensayos. Quasimodo-002 concluyó #78 con GO técnico aceptado, HANDOVER y OPERATIVA al día. FER confirma activación efectiva de Quasimodo-003 el 06/12/2026; 002 relevado. [Incorporación](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/78#issuecomment-7456522732), [último relevo íntegro 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/a9a54c9eda82aa9104724f5282c0b5d40e70e3be/agents/quasimodo/HANDOVER.md). Relevos 003 leídos y conformes; #78 conserva generación histórica 002. Un escritor. — Alfred-005
 
 Compi-004: designado por FER el 06/12/2026 tras entrega completa de código H4.2 por Compi-003. Activación efectiva confirmada por encargo FER y [entrega focal 004](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/89#issuecomment-7460147395); generación 003 relevada, un escritor. [Último relevo íntegro 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/9174958ff2c238b3a7a67496a9b1ffd2d55ba111/agents/compi/HANDOVER.md), [operativa 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/d67175de48ea0c1e722e94450a0de0272d79147a/agents/compi/OPERATIVA.md). [Gate #92](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/92); corrección focal de registro MIX entregada y aceptada; no nueva implementación hasta hallazgo material QA. — Alfred-006
+
+Efrain-005: activado expresamente por FER el 07/12/2026, Efrain-004 relevado. [Histórico 004](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/f700aefa06ee5b0be0051c8977af21395f764767/agents/efrain/HANDOVER.md), [HANDOVER](efrain/HANDOVER.md), [OPERATIVA](efrain/OPERATIVA.md), [entrega 04](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/93#issuecomment-7469113311). Un escritor; no ejecución WAN. — Alfred-007
