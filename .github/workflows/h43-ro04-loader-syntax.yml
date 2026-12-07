@@ -1,0 +1,24 @@
+name: H4.3 RO04 loader syntax only
+on:
+  push:
+    branches: [compi-004/h43-local-ro04-loader]
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $p=(Resolve-Path agents/compi/H43-LOCAL-RECONCILE04-RO.ps1).Path
+          $tokens=$null; $errors=$null
+          $ast=[System.Management.Automation.Language.Parser]::ParseFile($p,[ref]$tokens,[ref]$errors)
+          if($errors.Count -ne 0){throw 'loader syntax'}
+          $raw=Get-Content -LiteralPath $p -Raw
+          if(!$raw.Contains('8ce5db5f9974be8a42cb00611d1593c494a110722c3d8ee922a86a0c46bc7656') -or !$raw.Contains('1cdd982d341a8cf68fefd6bbc097eb323746c4ac') -or !$raw.Contains('FER_APPROVED_H43_LOCAL_RECONCILE04_RO --private-compare') -or !$raw.Contains('26615')){throw 'loader pin'}
+          $doc=Get-Content agents/compi/H43-LOCAL-RECONCILE04-RO.md -Raw
+          if(!$doc.Contains($raw.TrimEnd())){throw 'loader/doc differs'}
+          Write-Output 'H43_RO04_LOADER_SYNTAX=PASS PIN=PASS DOCUMENT_MATCH=PASS EXECUTION=NOT_RUN'
