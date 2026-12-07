@@ -57,7 +57,7 @@ class ReadOnly:
         self.directory(p)
         if self.native:
             d=self.native.Directory(p)
-            try:return list(d.identity)
+            try:return list(self.native.identity(d))
             finally:d.close()
         st=p.stat();return [st.st_dev,st.st_ino]
     def exists(self,p):
@@ -179,6 +179,8 @@ def inspect(root,job,attempt,ro):
     active=ro.record(profile/"g00000001"/"active.json")
     need(fields(active,("scope","certificate_sha256")) and hex64(active["certificate_sha256"]) and valid_scope(active["scope"]),"ACTIVE_SCOPE")
     scope=active["scope"]
+    old=ro.record(root/"wan-profiles"/"h43-physical"/"g00000001"/"active.json")
+    need(valid_scope(old["scope"]) and all(scope[k]==old["scope"][k] for k in ("owner","project","origin","environment")) and scope["device"]!=old["scope"]["device"],"OLD_NEW_SCOPE")
     prof=ro.record(profile/"profile.json")
     need(prof["owner_context"]=={k:scope[k] for k in ("owner","project","origin","environment")} and prof["state_identity"]==ro.identity(state),"PROFILE_CONTEXT")
     assoc=ro.directory(state/digest(scope))
@@ -195,7 +197,7 @@ def inspect(root,job,attempt,ro):
         need(fields(reservation,("ref","bytes")) and valid_ref(reservation["ref"],job,attempt) and type(reservation["bytes"]) is int and reservation["bytes"]>0,"RESERVATION_REF")
     if released is not None:
         need(reservation is not None and released in ({"reason":"published"},{"reason":"stopped"},{"reason":"parked"}),"RELEASE_JOURNAL")
-    report={"scope04":True,"exact_recovery_ref_local":reservation is not None,
+    report={"scope04":True,"job_attempt_generation_match":reservation is not None,
       "reservation":reservation is not None,"released":released["reason"] if released else "NONE",
       "attempt_dir":attempt in mix_names,"derived_count":len(derived_names),
       "export_entries":len(ro.names(export)),"export_attempt_entries":len(ro.names(assoc/"attempts")),
@@ -217,7 +219,7 @@ def inspect(root,job,attempt,ro):
     need(record["envelope_sha256"]==digest(env) and env["snapshot_sha256"]==digest(plan) and
          env["scope"]=={**scope,"job":job,"task":ref["task_id"],"attempt":attempt,"generation":1,"operation":"mix"} and
          env["request_id"]==record["request_id"] and env["capability"]=="mix.pcm.v1" and env["profile"]=="mix-pcm-lab-v1" and uuid4(plan["mix_revision_id"]),"ENVELOPE_IDENTITY")
-    report["envelope_digest_match"]=True
+    report["envelope_digest_self_match"]=True
     sources=env["sources"]
     need(type(sources) is list and len(sources)==2 and all(uuid4(x["representation_id"]) and x["kind"]=="audio" and x["role"]=="original" and hex64(x["sha256"]) and type(x["size_bytes"]) is int and 0<x["size_bytes"]<=MAX_BYTES for x in sources) and len({x["representation_id"] for x in sources})==2,"SOURCE_METADATA")
     want={x["representation_id"]+".wav":(x["sha256"],x["size_bytes"]) for x in sources}
