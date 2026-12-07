@@ -94,15 +94,19 @@ def continuation_fresh(p):
     need(len(ids)==4 and all(uuid4_value(x) for x in ids) and
          entries=={x+ext for x in ids for ext in (".json",".registered")},
          "old selection evidence incomplete")
-    observed=[];representations=set()
+    observed=[];representations=set();locations=set()
     for sel in ids:
         row=read(selections,sel+".json");reg=read(selections,sel+".registered")
-        need(row["selection_id"]==sel and row["identity"]==list(private(Path(row["root"])).identity),
+        need(type(row) is dict and set(row)=={"selection_id","root","identity","filename","kind","sha256","size_bytes"} and
+             row["selection_id"]==sel and row["identity"]==list(private(Path(row["root"])).identity),
              "old selection identity changed")
-        need(reg["revision"]==1 and all(reg[k]==row[k] for k in ("kind","sha256","size_bytes")) and
-             uuid4_value(reg["representation_id"]) and reg["representation_id"] not in representations,
+        need(type(reg) is dict and set(reg)=={"representation_id","revision","sha256","size_bytes","kind","role","location_id"} and
+             type(reg["revision"]) is int and reg["revision"]==1 and reg["role"]=="original" and
+             all(reg[k]==row[k] for k in ("kind","sha256","size_bytes")) and
+             uuid4_value(reg["representation_id"]) and reg["representation_id"] not in representations and
+             uuid4_value(reg["location_id"]) and reg["location_id"] not in locations,
              "old registration evidence mismatch")
-        representations.add(reg["representation_id"])
+        representations.add(reg["representation_id"]);locations.add(reg["location_id"])
         observed.append((str(Path(row["root"])/row["filename"]),row["kind"],row["sha256"],row["size_bytes"]))
     need(sorted(observed)==sorted((str(path),kind,digest,size) for path,kind,digest,size in p.sources),
          "old selection differs from original approved bytes")
