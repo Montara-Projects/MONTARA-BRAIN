@@ -5,6 +5,8 @@ Output is fixed enums, booleans, counts and vetted source line numbers.
 import argparse
 from contextlib import contextmanager
 import hashlib
+import hmac
+import secrets
 import json
 import os
 from pathlib import Path
@@ -27,8 +29,15 @@ def uuid4(v):
     except (TypeError,ValueError,AttributeError):return False
 def hex64(v):return type(v) is str and re.fullmatch("[0-9a-f]{64}",v) is not None
 def fields(v,k):return type(v) is dict and set(v)==set(k)
+def canonical(v):
+    return json.dumps(v,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
 def digest(v):
-    return hashlib.sha256(json.dumps(v,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")).hexdigest()
+    return hashlib.sha256(canonical(v)).hexdigest()
+def compare_token(evidence,key=None):
+    key=secrets.token_bytes(32) if key is None else key
+    need(type(key) is bytes and len(key)==32,"COMPARE_KEY")
+    return {"key":key.hex(),**{k:hmac.new(key,canonical(evidence[k]),hashlib.sha256).hexdigest() if k in evidence else None
+                              for k in ("ref","full","envelope")}}
 def pairs(values):
     out={}
     for k,v in values:
@@ -145,13 +154,28 @@ FILES={"mix_pcm.py":"WORKER","single_song.py":"WRAPPER","extract.py":"EXTRACT","
 def classify_log(text,complete,size):
     # Extract only fixed codes and numeric source lines; never exception args.
     lines=text.splitlines()
-    markers=sum(1 for line in lines if line.startswith("EXTRACTED_PCM="))
+    # Only complete parseable extractor lines; no raw metadata returned.
+    markers=0
+    for line in lines:
+        if line.startswith("EXTRACTED_PCM="):
+            try:
+                x=json.loads(line[len("EXTRACTED_PCM="):])
+                if fields(x,("format","subtype","sample_rate","frames","channels")):markers+=1
+            except (ValueError,TypeError):pass
+    render_prefixes={"frozen_analysis":"RENDER ANALYSIS CACHE: using frozen per-song snapshot; no source analysis",
+        "song_analysis":"SONG_CONTENT_ANALYSIS ","effective_mix":"PYTHON_EFFECTIVE_MIX_JSON ",
+        "mastering":"  stage mastering","metrics":"STAGE METRICS ","encoding":"  stage encoding",
+        "noise_watchdog":"NOISE WATCHDOG ","hierarchy_ceiling":"HIERARCHY CEILING song="}
+    render_marks={k:any(line.startswith(v) for line in lines) for k,v in render_prefixes.items()}
     frames=[]
     for line in lines:
         m=re.match(r'^\s*File "([^"]+)", line ([0-9]{1,6})(?:, in .*)?$',line)
         if m:
             basename=re.split(r"[/\\]",m[1])[-1]
-            if basename in FILES:frames.append({"file":FILES[basename],"line":int(m[2])})
+            if basename in FILES:
+                fn=line.rsplit(", in ",1)[-1]
+                known=("execute","prepare_wrapper","identity","validate_plan","window_command","__init__","render","render_segment","seal_master","verify_checkout","verify_master","pcm_master_info","git")
+                frames.append({"file":FILES[basename],"line":int(m[2]),"function":fn if fn in known else "OTHER"})
     typ="NONE_OBSERVED";reason="NONE_OBSERVED";win=0
     for line in lines:
         m=re.match(r"^(?:[A-Za-z0-9_.]+\.)?("+"|".join(EXCEPTIONS)+r"):\s*(.*)$",line)
@@ -164,15 +188,16 @@ def classify_log(text,complete,size):
             w=re.search(r"\[WinError ([0-9]{1,5})\]",detail)
             win=int(w[1]) if w else 0
     return {"size_bytes":size,"complete":complete,"extracted_pcm_markers_observed":min(markers,1000),
-            "exception_type":typ,"reason":reason,"winerror":win,"known_trace_frames":frames[-12:]}
+            "exception_type":typ,"reason":reason,"winerror":win,"known_trace_frames":frames[-12:],"render_markers":render_marks}
 
 def valid_scope(s):
     return fields(s,("owner","project","device","origin","environment")) and all(uuid4(s[k]) for k in ("owner","project","device")) and s["environment"]=="h43-physical" and type(s["origin"]) is str and s["origin"].startswith("https://")
 def valid_ref(ref,job,attempt):
     return fields(ref,("job_id","task_id","id","generation")) and all(uuid4(ref[k]) for k in ("job_id","task_id","id")) and ref["job_id"]==job and ref["id"]==attempt and type(ref["generation"]) is int and ref["generation"]==1
 
-def inspect(root,job,attempt,ro):
-    need(uuid4(job) and uuid4(attempt),"RECOVERY_REF")
+def inspect(root,job,attempt,ro,evidence=None):
+    if evidence is None:evidence={}
+    need((job is None and attempt is None) or (uuid4(job) and uuid4(attempt)),"RECOVERY_REF")
     root=ro.directory(root);state=ro.directory(root/"state")
     profile=ro.directory(root/"wan-profiles"/"h43-physical-04")
     need(ro.names(profile)=={"profile.json","g00000001"},"PROFILE_HISTORY")
@@ -190,18 +215,33 @@ def inspect(root,job,attempt,ro):
     reservations=ro.directory(assoc/"reservations");mixes=ro.directory(assoc/"mix-attempts")
     derived=ro.directory(assoc/"derived-masters")
     reserve_names=ro.names(reservations);mix_names=ro.names(mixes);derived_names=ro.names(derived)
+    if job is None:
+        # Only a single valid, persisted reservation can supply the ref.
+        # Never choose latest or infer the missing ref from a directory name.
+        candidates=[n for n in reserve_names if n.endswith(".json") and uuid4(n[:-5])]
+        if not candidates and not reserve_names and not mix_names and not derived_names:
+            return {"scope04":True,"job_attempt_generation_match":False,"phase":"NO_LOCAL_RESERVATION_OR_ATTEMPT",
+                    "reservation":False,"attempt_dir":False,"derived_count":0,"released":"NONE",
+                    "export_entries":len(ro.names(export)),"export_attempt_entries":len(ro.names(assoc/"attempts")),
+                    "work_entries":len(ro.names(assoc/"work")),"cese":"NOT_ESTABLISHED_BY_READER"}
+        need(len(candidates)==1,"RECOVERY_REF_UNAVAILABLE")
+        candidate=ro.record(reservations/candidates[0])
+        job=candidate["ref"]["job_id"];attempt=candidate["ref"]["id"]
+        need(candidates[0]==attempt+".json" and valid_ref(candidate["ref"],job,attempt),"RESERVATION_REF")
     need(mix_names<= {attempt} and reserve_names<= {attempt+".json",attempt+".released"},"OTHER_OR_PARTIAL_ATTEMPT")
     reservation=ro.record(reservations/(attempt+".json")) if attempt+".json" in reserve_names else None
     released=ro.record(reservations/(attempt+".released")) if attempt+".released" in reserve_names else None
     if reservation is not None:
         need(fields(reservation,("ref","bytes")) and valid_ref(reservation["ref"],job,attempt) and type(reservation["bytes"]) is int and reservation["bytes"]>0,"RESERVATION_REF")
+    if reservation is not None:
+        evidence["ref"]={"job_id":job,"attempt_id":attempt,"generation":1}
     if released is not None:
         need(reservation is not None and released in ({"reason":"published"},{"reason":"stopped"},{"reason":"parked"}),"RELEASE_JOURNAL")
     report={"scope04":True,"job_attempt_generation_match":reservation is not None,
       "reservation":reservation is not None,"released":released["reason"] if released else "NONE",
       "attempt_dir":attempt in mix_names,"derived_count":len(derived_names),
       "export_entries":len(ro.names(export)),"export_attempt_entries":len(ro.names(assoc/"attempts")),
-      "work_entries":len(ro.names(assoc/"work"))}
+      "work_entries":len(ro.names(assoc/"work")),"cese":"NOT_ESTABLISHED_BY_READER"}
     if attempt not in mix_names:
         need(released is None and not derived_names,"ORPHAN_PUBLICATION")
         report["phase"]="RESERVED_NO_ATTEMPT_DIR" if reservation else "NO_LOCAL_RESERVATION_OR_ATTEMPT"
@@ -220,6 +260,10 @@ def inspect(root,job,attempt,ro):
          env["scope"]=={**scope,"job":job,"task":ref["task_id"],"attempt":attempt,"generation":1,"operation":"mix"} and
          env["request_id"]==record["request_id"] and env["capability"]=="mix.pcm.v1" and env["profile"]=="mix-pcm-lab-v1" and uuid4(plan["mix_revision_id"]),"ENVELOPE_IDENTITY")
     report["envelope_digest_self_match"]=True
+    evidence["full"]={**{k:scope[k] for k in ("owner","project","device")},"job_id":job,"task_id":ref["task_id"],
+                      "attempt_id":attempt,"generation":1,"request_id":record["request_id"],
+                      "mix_revision_id":plan["mix_revision_id"],"mix_plan_sha256":env["snapshot_sha256"]}
+    evidence["envelope"]={"envelope_sha256":record["envelope_sha256"]}
     sources=env["sources"]
     need(type(sources) is list and len(sources)==2 and all(uuid4(x["representation_id"]) and x["kind"]=="audio" and x["role"]=="original" and hex64(x["sha256"]) and type(x["size_bytes"]) is int and 0<x["size_bytes"]<=MAX_BYTES for x in sources) and len({x["representation_id"] for x in sources})==2,"SOURCE_METADATA")
     want={x["representation_id"]+".wav":(x["sha256"],x["size_bytes"]) for x in sources}
@@ -264,6 +308,7 @@ def inspect(root,job,attempt,ro):
         report["phase"]="WORKER_MANIFEST_PRESENT"
     stopped=ro.record(run/"stopped.json") if "stopped.json" in names else None
     report["supervisor_drained_marker"]=stopped=={"reason":"supervisor-drained"}
+    if report["supervisor_drained_marker"]:report["cese"]="DRAINED_JOURNAL_PRESENT"
     need(stopped is None or report["supervisor_drained_marker"],"STOPPED_JOURNAL")
     verified=ro.record(run/"verified.json") if "verified.json" in names else None
     report["verified"]=verified is not None
@@ -299,7 +344,8 @@ def lock_existing(state,native):
 
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False)
-    parser.add_argument("--job",required=True);parser.add_argument("--attempt",required=True)
+    parser.add_argument("--job");parser.add_argument("--attempt")
+    parser.add_argument("--private-compare",action="store_true")
     parser.add_argument("--approval",required=True)
     a=parser.parse_args()
     need(a.approval=="FER_APPROVED_H43_LOCAL_RECONCILE04_RO","RO_APPROVAL")
@@ -318,11 +364,17 @@ def main():
     need(Path(native_fs.__file__).resolve()==source,"MODULE_ORIGIN")
     ro=ReadOnly(native_fs)
     ro.directory(root);ro.directory(root/"state");ro.directory(slot)
+    evidence={}
     with lock_existing(root/"state",native_fs):
-        result=inspect(root,a.job,a.attempt,ro)
+        result=inspect(root,a.job,a.attempt,ro,evidence)
+    result["comparison_fields_present"]={k:k in evidence for k in ("ref","full","envelope")}
     print("H43_LOCAL_RECONCILE04=PASS_READ_ONLY NO_REPLAY NO_MUTATION")
     print(json.dumps(result,sort_keys=True,separators=(",",":")))
     print("H43_LOCAL_RECONCILE04_REVIEW_REQUIRED=1 NO_AUTHORITY_TO_RELEASE_CANCEL_OR_REPLAY")
+    if a.private_compare and evidence:
+        print("PRIVATE_TOKEN_ONLY_TO_CONTABO_NOT_CHAT")
+        print(json.dumps(compare_token(evidence),sort_keys=True,separators=(",",":")))
+        print("END_PRIVATE_TOKEN_DO_NOT_SHARE")
 
 if __name__=="__main__":
     try:main()
