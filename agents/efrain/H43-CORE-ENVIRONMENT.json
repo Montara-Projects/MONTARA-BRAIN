@@ -1,7 +1,7 @@
 {
   "format": 1,
   "scope": "H4.3a physical synthetic preparation only",
-  "status": "H43_WINDOW03_PREPARED_STATIC_PASS_NO_ACTIVATION",
+  "status": "H43_WINDOW03_CLOSED_RECONCILIATION_RO_PREPARED_NO_ACTIVATION",
   "base": {
     "commit": "25c3a0457dee9c0132a019fb272e8953cca53fcd",
     "tree": "02adf074fa7926b54aa8c7400f81a3efa679615f",
@@ -67,7 +67,7 @@
       "enable_frame_recipes": true,
       "enable_mix": true
     },
-    "guard_status": "AFTER02_CLOSED_REPORT_PASS_ACTUAL_DB_CA_AND_LOCAL_PROFILE_RECONCILIATION_REQUIRED_AT_NEXT_AUTHORIZED_WINDOW",
+    "guard_status": "AFTER03_CLOSED_REPORT_PASS_REAL_PRIVATE_RECONCILIATION_AND_PHYSICAL_CESE_PENDING",
     "separate_from": [
       "H2",
       "H3 schema10",
@@ -204,6 +204,23 @@
       "staged": false,
       "executed": false,
       "gate": "INIT_READY_NO_EFFECTS before mTLS; edge readonly by Alfred; no POST projects"
+    },
+    "reconciliation03": {
+      "script": "agents/efrain/H43-RECONCILE03-RO.py",
+      "source": "d762c53fb2da474c793ae415313bf85d0de861de",
+      "ci": 47727844353,
+      "job": 146330113802,
+      "bytes": 17939,
+      "sha256": "51f81e6721ee762b82adce5e5dd353aaae43e612c5ce686c85931ce1443140ad",
+      "blob": "54af5d5cec6a3233a640b6f90d25cbfd9fe276f5",
+      "prior_report_sha256": "049c9a30b5b2e774f3e960a841f9792d5e7a0311ca7ab73f22d16c17d9be4773",
+      "prior_report_bytes": 1810,
+      "backup": "after-03",
+      "preserve_existing_owner_project_ca_ledger": true,
+      "classification": null,
+      "executed": false,
+      "stage": "pending",
+      "next_window_materialized": false
     }
   },
   "licensing": {
