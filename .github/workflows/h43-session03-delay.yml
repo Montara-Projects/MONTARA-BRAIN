@@ -1,0 +1,30 @@
+name: H4.3 Session03 delayed final navigation only
+on:
+  push:
+    branches: [compi-004/h43-session03-delay]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: e3dfcfdfff5c9a53509ba33601a915efbd667da0
+          path: core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install playwright==1.51.0
+      - name: Pin session sidecar digest and syntax
+        run: |
+          sha256sum agents/compi/H43-SESSION03-HANDOFF.py
+          python -B -c "import ast,pathlib; ast.parse(pathlib.Path('agents/compi/H43-SESSION03-HANDOFF.py').read_text(encoding='ascii'))"
+      - name: Local browser only
+        run: |
+          export CHROME="$(command -v google-chrome)"
+          test -x "$CHROME"
+          python -B agents/compi/qa_h43_session03_delay.py
