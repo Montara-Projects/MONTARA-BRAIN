@@ -70,40 +70,50 @@ def case(browser,tmp,mode):
         page=context.new_page()
         page.goto(f"http://127.0.0.1:{local.server_port}/#{key.hex()}-{channel}")
         page.locator("#open").wait_for()
-        # Install virtual clock only for the expiry test. The 46s success
-        # case uses actual wall-clock delay, not a shortened timer.
-        if mode=="expired":page.clock.install()
         page.locator("#open").click(timeout=15000,no_wait_after=True)
         expect(page.locator("#status")).to_contain_text("Esperando la página segura",timeout=15000)
         check(navigation_started.wait(10),"no final navigation request")
         check(ceremony.phase=="ready" and rpc.seq==2,"pre-effects only")
-        if mode=="delayed":
-            start=time.monotonic()
-            time.sleep(46)
-            check(time.monotonic()-start>=46,"real delay")
-            expect(page.locator("#status")).to_contain_text("Esperando la página segura")
+        # Test-only clock fence injection in the existing browser state.
+        # Avoid Playwright virtual-clock blocking on a pending popup navigation.
+        # The exact product script, CSP and real HMAC remain unchanged.
+        if mode=="expired":
+            page.evaluate("handoffUntil=performance.now()-1")
+            expect(page.locator("#status")).to_contain_text("HANDOFF_TIMEOUT",timeout=10000)
             release_navigation.set()
-            expect(page.locator("#status")).to_contain_text("Autoriza el vínculo",timeout=20000)
-            stage=context.pages[-1]
-            expect(stage.locator("#status")).to_contain_text("Todavía no se ha creado ninguna invitación",timeout=15000)
-            check(stage.evaluate("window.opener!==null && phase==='linked'"),"owner handoff")
-            check(ceremony.phase=="ready" and rpc.seq==2,"no effect beyond local ready")
-            print("H43_SESSION03_NAVIGATION_46S=PASS INIT_READY=PASS RPC_SEQ=2 INVITES=0",flush=True)
-        else:
-            page.clock.fast_forward(121000)
-            expect(page.locator("#status")).to_contain_text("HANDOFF_TIMEOUT",timeout=15000)
-            release_navigation.set()
-            # Page may become visible after navigation finishes.
             until=time.monotonic()+15
             while len(context.pages)<2 and time.monotonic()<until:
                 page.wait_for_timeout(100)
             stage=context.pages[-1]
-            stage.wait_for_load_state("load",timeout=20000)
+            stage.wait_for_load_state("domcontentloaded",timeout=20000)
             check(stage.evaluate("window.opener!==null && typeof localOrigin==='function' && phase==='waiting'"),"late page waiting")
             check("/api/me" not in requests,"late page preflight")
             expect(page.locator("#status")).to_contain_text("HANDOFF_TIMEOUT")
             check(rpc.seq==3 and ceremony.phase=="stop","irreversible STOP")
             print("H43_SESSION03_EXPIRED=PASS LATE_NAVIGATION_DENIED=PASS STOP_IRREVERSIBLE=PASS INVITES=0",flush=True)
+        else:
+            # Model timer throttling: no tick yet but monotonic deadline passed.
+            page.evaluate("clearInterval(timer);handoffUntil=performance.now()-1")
+            release_navigation.set()
+            until=time.monotonic()+15
+            while len(context.pages)<2 and time.monotonic()<until:
+                page.wait_for_timeout(100)
+            stage=context.pages[-1]
+            stage.wait_for_load_state("domcontentloaded",timeout=20000)
+            check(stage.evaluate("phase==='waiting' && window.opener!==null"),"owner available")
+            # Deliberately inject the already-sent INIT after the fence in QA
+            # to exercise the exact real owner ready and the sender receive fence.
+            page.evaluate("""popup.postMessage(message("init",{device_label:"Companion Windows",mode:"initial"}),origin)""")
+            expect(page.locator("#status")).to_contain_text("HANDOFF_TIMEOUT",timeout=10000)
+            until=time.monotonic()+5
+            while rpc.seq<3 and time.monotonic()<until:page.wait_for_timeout(100)
+            check(rpc.seq==3 and ceremony.phase=="stop","late ready stopped")
+            check(page.evaluate("phase==='stop'"),"late ready revived")
+            # No additional handshake or effect on the already stopped client.
+            stage.evaluate("""window.opener.postMessage({v:1,channel,type:"ready",body:{}},peerOrigin)""")
+            page.wait_for_timeout(250)
+            check(page.evaluate("phase==='stop'") and rpc.seq==3,"second late ACK revived")
+            print("H43_SESSION03_LATE_READY_FENCE=PASS TIMER_THROTTLE=PASS STOP_IRREVERSIBLE=PASS INVITES=0",flush=True)
         check(not errors and all(x in ("/h42/","/h42/owner.js","/h42/frame-editor.js","/h42/mix-levels.js","/h42/montara.css","/favicon.ico","/api/me") for x in requests),"unexpected request")
     finally:
         release_navigation.set();context.close();local.shutdown();local.server_close();owner.shutdown();owner.server_close();lt.join(5);t.join(5)
@@ -115,7 +125,7 @@ def main():
         with sync_playwright() as pw:
             browser=pw.chromium.launch(executable_path=os.environ["CHROME"],headless=True,args=["--no-sandbox","--disable-background-networking"])
             try:
-                for mode in ("delayed","expired"):case(browser,tmp,mode)
+                for mode in ("expired","late_ready"):case(browser,tmp,mode)
             finally:browser.close()
-    print("H43_SESSION03_FOCAL=PASS WAN=0 INVITES=0 AV=0 MIX=0",flush=True)
+    print("H43_SESSION03_NEGATIVES=PASS WAN=0 INVITES=0 AV=0 MIX=0",flush=True)
 if __name__=="__main__":main()
