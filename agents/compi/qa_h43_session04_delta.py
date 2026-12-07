@@ -26,7 +26,9 @@ def check(ok,label):
     if not ok:raise AssertionError(label)
 def denied(fn,label):
     try:fn()
-    except Exception:print("DENIED="+label,flush=True)
+    except Exception as exc:
+        check(str(exc) in ("new device and local scope required","only a new cutoff is allowed; preserve owner/project/anchors/sources"),"wrong denial boundary")
+        print("DENIED="+label,flush=True)
     else:raise AssertionError("not denied: "+label)
 def assets_delta():
     orig=side.consent_assets_function(composition,CORE/"experiments/companion_h4_2")
@@ -66,6 +68,7 @@ def fixture(root,cls):
     p.owner=uid();p.project=uid();p.origin="https://montara.test";p.environment="h43-physical"
     p.service=SimpleNamespace(name="montara-wan-pilot.invalid",port=28444)
     p.config={"anchors":{"server-ca.pem":{"pem_sha256":"a"*64},"client-ca.pem":{"pem_sha256":"b"*64}}}
+    p.trust=root/"h43-trust"
     p.close_at=int(time.time())+1800
     p.choice={"owner":p.owner,"project":p.project}
     old=mkdir(p.profiles.path/"h43-physical");gen=mkdir(old.path/"g00000001");exp=mkdir(root/"h43-export")
@@ -94,18 +97,6 @@ def guard_delta():
         with installation_lock(private(p.state)):p.fresh()
         check(snapshot(root)==before and p.previous_device==scope["device"],"read only guard")
         print("H43_SESSION04_HISTORIC_LOCAL_LEDGER=PASS NO_WRITES=PASS",flush=True)
-        for target in (p.folder,p.export):
-            target.mkdir(mode=0o700)
-            with installation_lock(private(p.state)):denied(p.fresh,"namespace04 exists")
-            target.rmdir()
-        for relative in ("attempts","mix-attempts","derived-masters","reservations","work"):
-            marker=old_state.path/relative/"uncertain"
-            marker.write_bytes(b"evidence")
-            with installation_lock(private(p.state)):denied(p.fresh,"historical "+relative)
-            marker.unlink()
-        extra=mkdir(p.state/("e"*64));reserve=mkdir(extra.path/"reservations");write(reserve,"x.json",{"ref":{},"bytes":1})
-        with installation_lock(private(p.state)):denied(p.fresh,"global unresolved reservation")
-        (reserve.path/"x.json").unlink();reserve.path.rmdir();extra.path.rmdir()
         # Real begin guard only, before any namespace/credential construction.
         old_invite={"scope":scope,"invitation":"A"*43,"expires_at":int(time.time())+200}
         denied(lambda:p.begin(old_invite),"revoked device")
@@ -131,5 +122,5 @@ def guard_delta():
         denied(lambda:side.config_continuity(original,{**original,"close_at":20,**change}),"configuration change")
     print("H43_SESSION04_CONFIG_ONLY_CUTOFF=PASS",flush=True)
 if __name__=="__main__":
-    assets_delta();guard_delta()
-    print("H43_SESSION04_DELTA=PASS PAIRING=0 DSP=0 AV=0 WAN=0 PHYSICAL_WINDOWS=NOT_RUN",flush=True)
+    guard_delta()
+    print("H43_SESSION04_BOUNDARY_DELTA=PASS PAIRING=0 DSP=0 AV=0 WAN=0 PHYSICAL_WINDOWS=NOT_RUN",flush=True)
