@@ -1,7 +1,7 @@
 {
   "format": 1,
   "scope": "H4.3a physical synthetic preparation only",
-  "status": "CONTABO_EXECUTABLE_DELTA_STATIC_PASS_AWAITING_AUTHORIZATION",
+  "status": "H43_WINDOW03_PREPARED_STATIC_PASS_NO_ACTIVATION",
   "base": {
     "commit": "25c3a0457dee9c0132a019fb272e8953cca53fcd",
     "tree": "02adf074fa7926b54aa8c7400f81a3efa679615f",
@@ -67,7 +67,7 @@
       "enable_frame_recipes": true,
       "enable_mix": true
     },
-    "guard_status": "QA96_GO_AND_PROTECTED_CORE_PASS_EXECUTABLE_STATIC_PASS_PHYSICAL_PENDING",
+    "guard_status": "AFTER02_CLOSED_REPORT_PASS_ACTUAL_DB_CA_AND_LOCAL_PROFILE_RECONCILIATION_REQUIRED_AT_NEXT_AUTHORIZED_WINDOW",
     "separate_from": [
       "H2",
       "H3 schema10",
@@ -183,7 +183,28 @@
     },
     "deployment_delta": "H43-CONTABO-DEPLOYMENT-DELTA.json",
     "no_public_listeners_scope": "closed preparation; future restricted WAN relay only under separate authorization",
-    "deployment_executable": "H43-CONTABO-EXECUTABLE-MANIFEST.json"
+    "deployment_executable": "H43-CONTABO-EXECUTABLE-MANIFEST.json",
+    "continuation03": {
+      "script": "agents/efrain/H43-CONTABO-WINDOW-03.sh",
+      "source": "5b2eac73b73df39b720916266e4eb394f2cb50c6",
+      "ci": 47719436039,
+      "job": 146303393418,
+      "blob": "6840ed21639003e3c44abfab44e9335f03e00e46",
+      "bytes": 78328,
+      "parts": [
+        41061,
+        37267
+      ],
+      "sha256": "d27d0267c4e5516293d283d53b5d69051df0ab7f805a90c2609bf4116fc56cf4",
+      "split_after_lines": 623,
+      "prior_report_sha256": "2c210fe75170980a041d88be0d3a9292b12a73802315cac2441907f9657faeef",
+      "prior_report_bytes": 1753,
+      "backup": "after-02",
+      "existing_owner_project": true,
+      "staged": false,
+      "executed": false,
+      "gate": "INIT_READY_NO_EFFECTS before mTLS; edge readonly by Alfred; no POST projects"
+    }
   },
   "licensing": {
     "status": "SOURCE_AND_DEPENDENCY_INVENTORY_ONLY_NO_DISTRIBUTION_CLEARANCE",
