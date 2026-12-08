@@ -1,0 +1,40 @@
+# #94 — readmisión WAN ordinaria06 desde after-05
+08/12/2026 · Efrain-005 · [encargo Alfred-007](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7530797673).
+**GO técnico preparación/staging. NO GO ejecución/activación/despliegue/WAN hasta aceptación integrada Alfred y GO específico FER.** Delta exclusivo sobre procedimiento05, sin reconstrucción ni nueva ronda de pruebas acreditadas.
+
+## 1. Cierre físico05 y aprendizaje
+[Alfred cierre/readback](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7530666842), [evidencia UI](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7530704638), [operativa corregida](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7530733018). Efrain leyó sólo informe saneado05 mediante SentinelX: 1660B/42 líneas, SHA256 **4577798142201ba4a011cefd8b070244257bf187de7b15e1844b1e4cb6363f05**, exacto cierre HOST STOP OWNER_INIT_GATE rc130 voluntario, retiro UFW/nft propios, servicios0/profile0, H2 intacto, backup after-05, historial y quiescencia PASS. No ACK, H43_WAN_READY ni admisión mTLS. CF GET disabled/previews=false/tunnel down0 y Windows config exacta, asociación nueva/destino nuevo ausentes, SessionProcesses0 según Alfred. No inferir identidad de bytes DB before/after sin evidencia; after-05 sellado es nueva autoridad. No abrir snapshots anteriores, ni repetir cancel/revoke/conciliación/release04.
+Companion MAIN d31c955d, physical.run límite monotonic180s desde LOCAL_READY (no desde inicio de Verify); fase info aceptada, ready no completada, HANDOFF_TIMEOUT; popup Stage puede abrir antes del RPC ready, UI posterior RPC_NETWORK consistente. No se conoce hora exacta del clic ni se atribuye fallo a FER/Access/CF/JS. PID18008 313.81s incluye Verify/preflight, no tiempo de handoff. Alfred reconoce falta de aviso/instrucciones fragmentadas. **No cambiar plazos ni código.** Antes de launch, Alfred explica recorrido completo, verifica preautenticación mismo Chrome y disponibilidad FER; avisar 180s desde LOCAL_READY y 120s máximo handshake; abrir Stage inmediatamente sin chat/capturas intermedias; comprobar estado una vez READY. Si no READY, STOP y cierre, no relaunch.
+
+## 2. Candidato y garantías reutilizados
+[Procedimiento05](H43-CONTABO-WAN-ORDINARIA-05.md), [GO Archi](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7529897214), [GO Quasimodo](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7529919565), [aceptación integrada05](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7530040028). Mismo Core protegido5895e883/tree94c8678e, slot/DB inode/CA y servicios estáticos. Mismo Companion format6 MAIN d31c955df128c49a5afff6dbb280eddd3030a536/tree70251e04d7496a0adcc7b62f7a35c4d173786034, manifest3cf66c47fe30da9dd4b4e09cd0eb4ca84c5ddf0ce0227089fa9a1503b254fe3b, seal e1fdf0c3773f329bed1da85f573400e5317287e9ee05382f6712b8e69d437c24, 5906 entradas/27 wheels, Build/Verify físico y native preflight ya PASS; no construir/instalar de nuevo. Mismo edge preflight152527B SHA c583a487d2acb588070bce6421f7d4cbfcc706f5f5eb78d6a44b0de06b92b44e y active152391B SHA06942089b4eb10fc1f7264fc7cedfba194a308d062ba179f4d30e52b012b1bae; no overlay/nuevos recursos/gasto. Mismos originales sintéticos y anchors, vigencia efectiva CA90000s/leaf3900s/NTP bajo guardas existentes, no renovar/re-pin por rutina.
+[Wrapper06](H43-CONTABO-WINDOW-06.sh), publicado [9b5f9e0b](https://github.com/Montara-Projects/MONTARA-BRAIN/commit/9b5f9e0b8c580879f119bf8aebead831f34f4920), **84955B** UTF8, blob **52552c0a64f8dd73905f8866cb3358c9a379fe79**, SHA256 **5ab41ad444505cf0892b39aa4ebf25a5f27c21a2b4f73db0a7afc3eb86fc3f67**. Base [71f70f33](https://github.com/Montara-Projects/MONTARA-BRAIN/commit/71f70f3336fd462a367bab6de11453c3d1507319) blob3ae0dced41c7324bc7a35c3300345e78bfdee8b0; delta exclusivamente:
+- Informe05 root privado exacto y único por bytes/hash; namespace06 exclusivo para set/tag/config/drop-in/timer/reports/before-06/after-06, colisiones05 rechazadas. Históricos05/04 intocados. 
+- Baseline after-05 sellado root y CA iguales live, manifest/digest/schema12/scope/terminal predicate idéntico: R1/R2 históricas, ocho originales, job/task/attempt04 cancelled gen1, entrega sin recibo/master, revocados/grants0. Live digest íntegro igual a after-05 y roots0 antes snapshot before-06, y otra vez tras web/INIT antes mTLS. **No afirmar lectura real del backup root ahora**: comprobación efectiva en guardas de futura ejecución autorizada. No re-conciliar after-recovery04 ni reset.
+- Retirada idéntica (50/55/60 min, ACK acotado antes deadline-1500s, deny primero, servicios0/profile0, H2 y red intactos), backup nuevo after-06 exclusivo y cotejo historia before-06→after-06, quiescencia/AV/CF evidencias separadas. No ampliar tiempos, no restaurar ni cancelar/revocar automáticamente. Si STOP, preservar/no retry.
+[CI diferencial48158842932/job147805540427](https://github.com/Montara-Projects/MONTARA-BRAIN/actions/runs/48158842932/job/147805540427) success exacto HEAD3f7cd97095a98556d98bde3c57804adb177aca34: `H43_WINDOW06_DELTA=PASS EXACT_ALLOWLIST PRIOR05_PIN BASELINE_AFTER05 OUTPUT_BEFORE06_AFTER06 PREDICATES_UNCHANGED TRANSPORT_CUTOFF_UNCHANGED BASH_AST`. Cotejo integral allowlist de cambios, AST funciones terminal/historia idénticas, stub aislado nuevo routing before/after, sintaxis wrapper/helpers, no repetir matriz05. `REAL_HOST=0 ROOT_SCRIPT_EXECUTION=0 WAN=0 AV=0 PRIOR_TESTS_REPEATED=0`. Staging strict8 dos archivos nuevos (42237+42718B, split664 líneas), readback ambos exactos sin truncación. Sin sudo, ejecución ni mutación del runtime.
+
+## 3. Una intervención administrativa futura, no ejecutar ahora
+Alfred confirma candidatos exactos y estado CF/proveedor, aceptación del delta y GO FER ventana06 específica. No reutilizar autorización05. Misma receta normal update.ps1 Session, config privada schema2 initial, nueva asociación estable y cutoff real único06, no device04 revocado ni sesión05 expirada. Antes launch preauth FER en mismo Chrome, disponibilidad e instrucciones completas, 180s desde LOCAL_READY / 120s handshake. No conversación intermedia hasta READY.
+Mismo procedimiento de 05: IP pública actual PC entrada oculta, H43_WEB_READY_COMPANION_DENIED, Alfred Edge preflight exacto y autenticación/INIT/READY + GET owner/project/latest/exact R2 sin efecto nuevo. ACK operador `H43_INIT_READY_NO_EFFECTS` una vez sólo cuando Alfred confirme. Cotejo digest live, UFW/relay/elemento, H43_WAN_READY, Alfred active exacto, vínculo fresh rotate=null, cuatro originales consentidos nuevos IDs, CAS R2→R3 (sólo padre histórico). Windows FER primero, Mac JM sólo tras PASS. Cierre normal recibo/MP4 o conciliación exacta si disponible, revocación y Edge off, Ctrl+C en misma terminal; emergencia cierre inmediato. Cierre independiente y readbacks Alfred; no repetir apertura.
+Bloque futuro único, copiado a root temporal con verificación de bytes/blob/SHA, conserva históricos, no permisos nuevos:
+```bash
+sudo bash <<'MONTARA_H43_WAN06'
+set -Eeuo pipefail
+umask 077
+T=$(mktemp -d /root/montara-h43-window06-loader.XXXXXXXX)
+trap 'rm -f -- "$T/p1" "$T/p2" "$T/window.sh"; rmdir -- "$T"' EXIT
+W=/srv/montara-core/workspaces/efrain
+runuser -u sentinelx -- /usr/bin/head -c 42238 "$W/h43-contabo-window-06.part1" >"$T/p1"
+runuser -u sentinelx -- /usr/bin/head -c 42719 "$W/h43-contabo-window-06.part2" >"$T/p2"
+test "$(wc -c <"$T/p1")" = 42237
+test "$(wc -c <"$T/p2")" = 42718
+cat "$T/p1" "$T/p2" >"$T/window.sh"
+test "$(wc -c <"$T/window.sh")" = 84955
+test "$(git hash-object --no-filters "$T/window.sh")" = 52552c0a64f8dd73905f8866cb3358c9a379fe79
+printf '%s  %s\n' 5ab41ad444505cf0892b39aa4ebf25a5f27c21a2b4f73db0a7afc3eb86fc3f67 "$T/window.sh" | sha256sum -c --status
+bash -n "$T/window.sh"
+bash "$T/window.sh" FER_JM_H43_WAN06_ORDINARY_APPROVED
+MONTARA_H43_WAN06
+```
+Reportes nuevos web-ready-06/ready-06/result-06/cutoff-06 (auto). Alfred lee sólo markers saneados. No ejecutar históricos, no pedir nueva ronda QA de transporte/cliente/Core ni repetir pruebas. — Efrain-005
