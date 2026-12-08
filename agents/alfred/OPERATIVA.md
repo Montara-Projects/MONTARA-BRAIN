@@ -1,6 +1,6 @@
 # Alfred — guía de continuidad operativa
 
-- Responsable actual: Alfred-007 (desde 07/12/2026; procedimiento heredado de Alfred-001 a 006).
+- Responsable actual: Alfred-008 (desde 08/12/2026; procedimiento heredado de Alfred-001 a 007).
 - Ámbito exclusivo: MONTARA-BRAIN.
 - Instrucción FER: 28/11/2026. Documento estable de método, complementario a [HANDOVER.md](HANDOVER.md), que contiene estado y checkpoints. No es una ampliación de permisos ni una nueva autorización de implementación.
 
@@ -130,3 +130,7 @@ Desktop Commander Remote instalado en Windows FER y Oracle simultáneamente; lis
 FER solicita prompt listo por si se alcanza longitud máxima; [ACTIVACION-008.md](ACTIVACION-008.md). Mantener HANDOVER vivo y canónico Alfred-007 hasta activación expresa FER; no registrar dos Alfred activos ni cambiar identidad prematuramente. Al activar, leer fuente viva, asumir coordinación, actualizar identidad/registro y verificar panel/CI. Si límite impide relevo final, utilizar último checkpoint y GitHub como se hizo con Compi-004→005: una rama, un escritor, ninguna repetición de trabajo. Histórico íntegro 007 antes compactación [HANDOVER](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/2f7fc0c1d1d72512e1f65077d40e279e2f374656/agents/alfred/HANDOVER.md), operativa anterior [2f7fc0c1](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/2f7fc0c1d1d72512e1f65077d40e279e2f374656/agents/alfred/OPERATIVA.md).
 - DC principal para Windows/Oracle y coordinación SSH autorizada, MCPENROUZ reserva si cuota, EXZA descartado por ahora; SentinelX Contabo acotado, CF para edge. Acceso SSH admin Contabo desde Windows por clave existente verificado, sudo -n no; Oracle sudo -n disponible. No ampliar permisos, copiar claves, transmitir contraseñas o capturar proof/key mediante conector. No publicar detalles privados; pedir a FER sólo bloque administrativo imprescindible. Para release04 privado seguir HANDOVER y procedimientos exactos ya staged, no rehacer ni generar prueba del propio journal.
 - GitHub Project v2: al cambiar generación de especialista activo sólo actualizar tarjetas vivas correspondientes, conservar histórico Done. Verificar readback; para campo no ASCII en jq usar .["generación"] (la sintaxis .generación falla); si edit ya completado y readback falla, corregir sólo lectura, no repetir escritura. Compi-005 tarjeta #94 verificada In Progress.
+
+
+## Activación efectiva Alfred-008 — 08/12/2026
+FER activa 008 y releva 007; mantener un escritor. Lecturas y contraste vivos realizados. PR70 ya integrada con árbol idéntico al GO, no repetir merge. DC Oracle permite lectura Project2; ambos dispositivos online. Mantener el formato de encargos contextualizado y el cierre «Completa autónomamente tu encargo y actualiza tu relevo». Autorizaciones privadas, build y WAN siguen separadas. — Alfred-008
