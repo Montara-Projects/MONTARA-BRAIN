@@ -1,0 +1,16 @@
+name: H43 #94 reconcile06 focal
+on:
+  push:
+    branches: ['efrain-005/h43-reconcile06']
+    paths: ['agents/efrain/H43-RECONCILE06-RO.py','agents/efrain/h43-reconcile06-*.py','.github/workflows/h43-reconcile06.yml']
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -I -B agents/efrain/h43-reconcile06-test.py
