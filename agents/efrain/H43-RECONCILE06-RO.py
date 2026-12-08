@@ -235,7 +235,9 @@ def chain06(db,now):
         m=mix["validate_master"](manifest_doc,plan,r3[6])
         need((m["sha256"],m["size_bytes"])==(sha,size))
         result.update(mix_receipt_exact=True,master_registered=True,domain_validation="MIX_PURE_PASS")
-        private={"identity":{"owner":owner,"project":project,"device":device,"fingerprint":fp},"receipt":receipt,"manifest":manifest_doc}
+        original_docs=[dict(zip(("representation_id","location_id","revision","sha256","size_bytes","kind"),row)) for row in db.execute("SELECT r.id,l.location_id,r.revision,r.sha256,r.size_bytes,a.kind FROM lifecycle_originals l JOIN representations r ON r.id=l.representation_id JOIN assets a ON a.id=r.asset_id WHERE l.device_id=? ORDER BY r.id",(device,))]
+        need(len(original_docs)==4)
+        private={"identity":{"owner":owner,"project":project,"device":device,"fingerprint":fp,"expires_at":expiry},"receipt":receipt,"manifest":manifest_doc,"originals":original_docs}
         phase="FRAME"
         recipes=db.execute("SELECT id,project_id,revision,parent_id,master_id,shots_json,profile_json FROM recipe_revisions ORDER BY revision").fetchall()
         need(len(recipes)>=1)
@@ -288,7 +290,7 @@ def private_compare(private):
         raw=os.read(fd,2048);need(raw.endswith(b"\n") and len(raw)<2048)
     finally:
         termios.tcsetattr(fd,termios.TCSADRAIN,old);os.write(fd,b"\n");os.close(fd)
-    names=("identity","receipt","manifest","recipe")
+    names=("identity","receipt","manifest","originals","recipe")
     out={k:"NOT_AVAILABLE" for k in names}
     if not raw.strip():return out
     token=json.loads(raw)
@@ -350,7 +352,7 @@ def main():
                     need(c.execute("PRAGMA quick_check").fetchall()==[("ok",)] and c.execute("PRAGMA foreign_key_check").fetchall()==[])
                 phase="CORRELATE06"
                 result,private=chain06(end,int(time.time()))
-                result["private_crosscheck"]=private_compare(private) if sys.argv[1].endswith("_COMPARE_APPROVED") else {k:"NOT_AVAILABLE" for k in ("identity","receipt","manifest","recipe")}
+                result["private_crosscheck"]=private_compare(private) if sys.argv[1].endswith("_COMPARE_APPROVED") else {k:"NOT_AVAILABLE" for k in ("identity","receipt","manifest","originals","recipe")}
                 checks=((after/"core.sqlite",0,a_st),(live,uid,l_st))
                 for path,owner,st in checks:check_ro(path,owner,st)
             phase="FINAL"
