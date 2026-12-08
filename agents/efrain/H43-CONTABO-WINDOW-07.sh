@@ -879,10 +879,13 @@ def continuation_state(before,after,expected):
     if q["active_devices"]!=1 or q["active_credentials"]!=1 or any(q[k] for k in ("unsettled_jobs","running_attempts","unconfirmed_invitations")):
         return "REVIEW"
     need(only(after,"SELECT id FROM channel_devices WHERE revoked=0")==(expected["device"],))
+    old_attempts={row[0] for row in before.execute("SELECT a.id FROM attempts a JOIN mix_tasks m ON m.task_id=a.task_id WHERE a.state=\'succeeded\'")}
+    need(len(old_attempts)==1)
     extra_jobs=set(after.execute("SELECT id FROM jobs"))-set(before.execute("SELECT id FROM jobs"))
     if not extra_jobs:
         for table in sorted(DURABLE-UNCHANGED):
             need(set(before.execute("SELECT * FROM "+table))==set(after.execute("SELECT * FROM "+table)))
+        if not {r[0] for r in after.execute("SELECT DISTINCT attempt_id FROM companion_grants")}<=old_attempts:return "REVIEW"
         return "NO_NEW_EXPORT"
     if len(extra_jobs)!=1:return "REVIEW"
     job=next(iter(extra_jobs))[0]
@@ -894,6 +897,7 @@ def continuation_state(before,after,expected):
     if (project,state,generation,result,recipe,kind,tstate,agen,astate,device,req,dreq)!=(expected["project"],"succeeded",1,attempt,expected["recipe"],"export","succeeded",1,"succeeded",expected["device"],key,key) or receipt is None or loc is None:return "REVIEW"
     for table in ("jobs","tasks","attempts","companion_tasks","channel_assignments","companion_deliveries","export_snapshots"):
         if one(after,"SELECT count(*) FROM "+table)!=one(before,"SELECT count(*) FROM "+table)+1:return "REVIEW"
+    if not {r[0] for r in after.execute("SELECT DISTINCT attempt_id FROM companion_grants")}<=old_attempts|{attempt}:return "REVIEW"
     rec=json.loads(receipt);doc=json.loads(document)
     if (rec.get("job_id"),rec.get("task_id"),rec.get("attempt_id"),rec.get("generation"),rec.get("request_id"),rec.get("recipe_revision_id"),rec.get("location"))!=(job,task,attempt,1,key,recipe,{"kind":"local","id":loc,"device":device}) or doc.get("schema")!=2 or doc.get("recipe_revision_id")!=recipe:return "REVIEW"
     return "EXPORT_COMMITTED_STRUCTURAL"
@@ -965,7 +969,10 @@ def main():
             history_preserved(prior,current)
             # If preservation succeeded but export status is uncertain, still
             # preserve the sealed backup and report review rather than rollback.
-            try:status=continuation_state(prior,current,expected)
+            try:
+                status=continuation_state(prior,current,expected)
+                root=Path("/var/lib/montara-h43")
+                if any(any((root/n).iterdir()) for n in ("media","work","artifacts")):status="REVIEW"
             except (ValueError,TypeError,KeyError,IndexError,sqlite3.Error):status="REVIEW"
         need(private_read(b/"before-07/authority/authority.json",0,65536)==private_read(b/"after-07/authority/authority.json",0,65536))
         with (t/"continuity-after.status").open("x") as f:f.write(status+"\n")
