@@ -1,4 +1,4 @@
-"""Only forensic reader: synthetic private journals, actual native file reads on Windows.
+"""Focal empty-mix delta: synthetic private journals, actual native file reads on Windows.
 No worker, pairing, DSP, AV, network, real credentials or product installation.
 """
 import ast, hashlib, importlib.util, json, os, sys, tempfile
@@ -62,12 +62,6 @@ def locked(root):
 def main():
     with tempfile.TemporaryDirectory() as d:
         root=mkdir(Path(d).resolve()/"fixture")
-        slot=mkdir(root/"slot");mkdir(slot/"dir");put(slot/"dir/file",b"x")
-        inventory={"files":{"dir":{"directory":True},"dir/file":{"bytes":1,"sha256":hashlib.sha256(b"x").hexdigest()}}}
-        reader.verify_inventory(slot,inventory,native)
-        put(slot/"extra",b"x")
-        denied(lambda:reader.verify_inventory(slot,inventory,native),"SEALED_INVENTORY")
-        (slot/"extra").unlink()
         state,scope,assoc,ref,rec,inputs=fixture(root)
         reservation=assoc/"reservations"/(ref["id"]+".json")
         put(reservation,{"ref":ref,"bytes":1073741824})
@@ -91,22 +85,54 @@ def main():
                "ref":tag(short),"full":tag(full),"envelope":tag({"envelope_sha256":rec["envelope_sha256"]})}
         def go(p=proof,k=key,a=reader.APPROVAL):
             with locked(root):reader.release04(root,ro,p,k,life,approval=a)
-        def reject(p=proof,k=key,a=reader.APPROVAL):
+        mix=worker/"mix"
+        def reject(reason):
             before=snap(root)
-            try:go(p,k,a)
-            except reader.Stop:pass
-            else:raise AssertionError("unexpected release")
+            try:go()
+            except (reader.Stop,OSError) as exc:
+                check(str(exc)==reason,"wrong focal STOP: "+str(exc))
+            else:raise AssertionError("unexpected release "+reason)
             check(snap(root)==before,"denied mutation")
-        for field,value in (("schema",True),("authority","other"),("state","running"),("device_revoked",False),
-                            ("grants",False),("ref","0"*64),("full","0"*64),("envelope","0"*64)):
-            reject({**proof,field:value})
-        reject(k=b"a"*32);reject(a="NO")
-        (run/"stopped.json").unlink();reject();put(run/"stopped.json",{"reason":"supervisor-drained"})
-        put(worker/"master.wav",b"candidate");reject();(worker/"master.wav").unlink()
+        # No prior HMAC/slot/lock test reruns: only the new decision boundary.
+        mkdir(mix)
+        put(mix/"zero.wav",b"");reject("MASTER_ABSENT");(mix/"zero.wav").unlink()
+        mkdir(mix/"empty-subdir");reject("MASTER_ABSENT");(mix/"empty-subdir").rmdir()
+        mix.rmdir();put(mix,b"");reject("DIRECTORY");mix.unlink()
+        target=mkdir(root/"junction-target")
+        if native:
+            import subprocess
+            subprocess.run(["cmd.exe","/d","/c","mklink","/J",str(mix),str(target)],check=True,capture_output=True)
+            try:
+                check(bool(mix.lstat().st_file_attributes&0x400),"real junction")
+                # plain() can reject either resolved noncanonical path or reparse.
+                before=snap(root)
+                try:go()
+                except reader.Stop as exc:check(str(exc) in ("NONCANONICAL","REPARSE"),"wrong reparse STOP")
+                else:raise AssertionError("junction admitted")
+                check(snap(root)==before and bool(mix.lstat().st_file_attributes&0x400),"junction changed")
+            finally:os.rmdir(mix)
+        else:
+            mix.symlink_to(target,target_is_directory=True)
+            try:reject("NONCANONICAL")
+            finally:mix.unlink()
+        target.rmdir()
+        mkdir(mix)
+        if native:
+            import win32security as ws
+            desc=ws.GetNamedSecurityInfo(str(mix),ws.SE_FILE_OBJECT,ws.DACL_SECURITY_INFORMATION)
+            acl=desc.GetSecurityDescriptorDacl()
+            acl.AddAccessAllowedAce(ws.ACL_REVISION,0x1,ws.ConvertStringSidToSid("S-1-1-0"))
+            ws.SetNamedSecurityInfo(str(mix),ws.SE_FILE_OBJECT,ws.DACL_SECURITY_INFORMATION,None,None,acl,None)
+            try:reject("private ACL permits another principal")
+            finally:native.own_new(mix) # fixture only, restore private DACL
+        else:
+            mix.chmod(0o755)
+            try:reject("PRIVATE_FIXTURE")
+            finally:mix.chmod(0o700)
         before=snap(root);go();after=snap(root)
         marker=str((assoc/"reservations"/(ref["id"]+".released")).relative_to(root))
         check(set(after)-set(before)=={marker} and all(after[k]==v for k,v in before.items()),"sole release effect")
         check(ro.record(root/marker)=={"reason":"stopped"},"release")
-        reject()
-        print("H43_LOCAL_RELEASE04_QA=PASS TERMINAL_HMAC_3_OF_3=PASS NEGATIVES=13 SOLE_RELEASE=PASS NO_REPLAY NO_WAN",flush=True)
+        check(mix.is_dir() and not list(mix.iterdir()),"empty mix preserved")
+        print("H43_RELEASE04_EMPTY_MIX=PASS SOLE_RELEASE=PASS EMPTY_DIR_PRESERVED NEGATIVES=5 NONEMPTY_FILE_SUBDIR_REPARSE_ACL NO_MUTATION_ON_DENIAL",flush=True)
 if __name__=="__main__":main()

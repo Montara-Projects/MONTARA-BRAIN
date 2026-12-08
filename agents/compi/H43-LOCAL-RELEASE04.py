@@ -414,10 +414,24 @@ def release04(root,ro,proof,key,life,*,approval):
     res=ro.record(reservations/(attempt+".json"))
     need(res["ref"]==rec["ref"] and ro.names(reservations)=={attempt+".json"},"RESERVATION_EXACT")
     need(ro.record(run/"stopped.json")=={"reason":"supervisor-drained"},"DRAINED")
-    # Explicitly deny any retained PCM in intermediate or unexpected names.
-    # This profile stopped before creation of the mix tree; don't guess cleanup.
+    # The drained worker can have created an empty mix directory before DSP.
+    # Never clean it up or admit any child, even an empty subdirectory.
     worker=ro.directory(run/"worker")
-    need(not any(ro.exists(worker/name) for name in ("mix","delivery.mp3","master.wav","master-manifest.json")),"MASTER_ABSENT")
+    need(not any(ro.exists(worker/name) for name in ("delivery.mp3","master.wav","master-manifest.json")),"MASTER_ABSENT")
+    mix=worker/"mix"
+    if ro.exists(mix):
+        ro.directory(mix)
+        # Reuse the sealed native directory identity and ACL checks under the
+        # existing installation lock; no following links or creating entries.
+        if ro.native:
+            directory=ro.native.Directory(mix)
+            try:
+                directory.check()
+                need(not ro.names(mix),"MASTER_ABSENT")
+                directory.check()
+            finally:directory.close()
+        else:
+            need(not ro.names(mix),"MASTER_ABSENT")
     state=SimpleNamespace(reservations=life.private(reservations))
     life.release(state,rec,"stopped")
     need(ro.record(reservations/(attempt+".released"))=={"reason":"stopped"},"RELEASE_READBACK")
