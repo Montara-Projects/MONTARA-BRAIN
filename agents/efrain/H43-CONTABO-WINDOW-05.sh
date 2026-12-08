@@ -838,7 +838,7 @@ def summarize(db):
 # recovery snapshot is opened or re-evaluated. Digest equality is checked on live
 # again by backup.py before any services start and after browser read-only gate.
 ALL_TABLES=set(TABLES)|{"pairing_scope","lifecycle_clock"}
-DURABLE=set(TABLES)-{"pairing_requests","channel_nonces","lifecycle_nonces","companion_grants"}
+DURABLE=set(TABLES)-{"pairing_requests","pairing_nonce_history","channel_nonces","lifecycle_nonces","companion_grants"}
 def only(db,sql,args=()):
     rows=db.execute(sql,args).fetchall();need(len(rows)==1);return rows[0]
 def validate_terminal(c):
@@ -875,6 +875,10 @@ def history_preserved(before,after):
     need(image_schema(before)==image_schema(after) and scope(before)==scope(after))
     for table in sorted(DURABLE):
         need(set(before.execute("SELECT * FROM "+table))<=set(after.execute("SELECT * FROM "+table)))
+    # _collect_pairing may retire tombstones only once a fingerprint is
+    # permanently enrolled; unregistered historical tombstones stay intact.
+    enrolled={r[0] for r in after.execute("SELECT fingerprint FROM channel_credentials")}
+    need({r for r in before.execute("SELECT * FROM pairing_nonce_history") if r[0] not in enrolled}<=set(after.execute("SELECT * FROM pairing_nonce_history")))
     need(tuple(before.execute("SELECT * FROM pairing_scope"))==tuple(after.execute("SELECT * FROM pairing_scope")))
     need(one(after,"SELECT high_water FROM lifecycle_clock WHERE singleton=1")>=one(before,"SELECT high_water FROM lifecycle_clock WHERE singleton=1"))
 def private_read(p,owner,limit):
