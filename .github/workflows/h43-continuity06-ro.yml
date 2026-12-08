@@ -1,0 +1,19 @@
+name: H43 continuity06 reader syntax
+on:
+  push:
+    branches: [compi-005/h43-continuity06-ro]
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: |
+          python -B -c "import ast,pathlib; p=pathlib.Path('agents/compi/H43-LOCAL06-RO.py'); ast.parse(p.read_bytes()); print('H43_LOCAL06_RO_SYNTAX=PASS NO_MAIN NO_NETWORK NO_AV')"
+          wc -c agents/compi/H43-LOCAL06-RO.py
+          sha256sum agents/compi/H43-LOCAL06-RO.py
