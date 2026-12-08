@@ -1,12 +1,14 @@
 # Alfred — relevo vigente 008
 - Identidad: Alfred-008
-- Estado: 08/12/2026, Alfred-008 activado expresamente por FER, Alfred-007 relevado definitivamente. Un escritor. Ensayo06: R3/receta acreditados por UI y FER, cierre externo PASS, conciliación física06 cerrada PASS 4/4 MATCH; cese natural acreditado; readmisión07 existing GO técnico integrado, pendiente GO específico FER. Preparación RO autorizada, NO WAN ni mutación de conciliación. [Relevo definitivo 007](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/597040a881ae9115679032a1a63d3b698b35ee5f/agents/alfred/HANDOVER.md).
+- Estado: 08/12/2026, Alfred-008 activado expresamente por FER, Alfred-007 relevado definitivamente. Un escritor. Ensayo06: R3/receta acreditados por UI y FER, cierre externo PASS, conciliación física06 cerrada PASS 4/4 MATCH; cese natural acreditado; readmisión07 existing GO técnico integrado y GO específico FER concedido, pendiente ejecución atendida. Preparación RO autorizada, NO WAN ni mutación de conciliación. [Relevo definitivo 007](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/597040a881ae9115679032a1a63d3b698b35ee5f/agents/alfred/HANDOVER.md).
 - [Operativa](OPERATIVA.md) · [Registro](../README.md) · [Histórico completo hasta preparación06](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/a63a09baae005a93c8e4c6276fd2428ef61954f5/agents/alfred/HANDOVER.md). Consultar historia sólo por necesidad; no repetir trabajos.
 
 ## 1. Prioridad inmediata: continuidad exacta ensayo06
 **Estado cerrado externamente y conciliación física06 CERRADA PASS 4/4 MATCH.**
 
-### Candidato conjunto07 — GO técnico integrado, pendiente GO FER
+### Candidato conjunto07 — GO técnico integrado y GO FER
+[GO específico FER07](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7533129240) recibido: ventana existing y único export condicionado a previa satisfactoria/cierre exacto, preservar vínculo. No reautorizar. Siguiente loader07 sudo humano; IPv4 actual privada, WEB_READY/cutoff real, Alfred edge preflight/config07/Session, ACK sólo evidencia exacta, WAN_READY/active antes resume. No temporizadores iniciados aún.
+
 [QA definitivo](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7533054777), [aceptación Alfred y guardas RO](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7533104246). Cero bloqueantes materiales. Windows config06 exacta, leaf válida margen82250s >3900, config07 ausente, sello exacto y entrada ordinaria presente, procesos0; CF piloto disabled/previews=false/tunnel down0. No repetir QA. GO específico FER requerido antes ventana/launch y único export condicionado a previa válida/cerrada; guardas root/registry/CA/NTP/IPv4/cutoff real en ejecución. No mutación todavía.
 
 Antecedentes de preparación:
