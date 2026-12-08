@@ -164,6 +164,11 @@ def compare07(before,after,now,roots,closure_status):
     foreign_grants=sum(r[1]!=attempt for r in b)
     if foreign_grants or a!=b:issues.append("GRANT_DELTA_OR_FOREIGN")
     if sum(g["live"] for g in grants.values()):issues.append("LIVE_GRANT")
+    # Reconstruct only the no-new-export branch of the old closure predicate.
+    # Expiry/nonce checks below are new present-state guards, not retrospective cause.
+    if closure_status=="MISSING":old_review="STATUS_MISSING"
+    elif durable or new["active_devices"]!=1 or new["active_credentials"]!=1 or new["unsettled_jobs"] or new["running_attempts"] or new["unconfirmed_invitations"] or foreign_grants or any(roots.values()):old_review="COMPATIBLE_WITH_OBSERVED_DELTA"
+    else:old_review="NOT_EXPLAINED_BY_CURRENT_DELTA"
     margin=max(0,expiry-now)
     if not same_identity or margin<=3900:issues.append("CREDENTIAL_REVIEW")
     if new["active_devices"]!=1 or new["active_credentials"]!=1:issues.append("ACTIVE_IDENTITY_COUNT")
@@ -173,11 +178,11 @@ def compare07(before,after,now,roots,closure_status):
             "no_new_export":export_count==0,"export_tasks":export_count,"unsettled_jobs":new["unsettled_jobs"],
             "running_attempts":new["running_attempts"],"unconfirmed_invitations":new["unconfirmed_invitations"],
             "active_devices":new["active_devices"],"active_credentials":new["active_credentials"],
-            "credential_remaining_s":margin,"credential_margin_ok":same_identity and margin>3900,
+            "baseline_credential_remaining_s":margin,"credential_margin_ok":same_identity and margin>3900,
             "terminal_grants":grants,"foreign_grants":foreign_grants,"clock_advance_s":hi-lo,
             "nonce_delta_contract_compatible":clock_ok and lifecycle_ok and channel_ok and "NONCE_CROSS_COLLISION" not in issues,
             "server_root_direct_entries":roots,"recorded_continuity_status":closure_status,
-            "prior_review_reproduced":bool(issues),"cause_of_preview_stop":"NOT_ESTABLISHED",
+            "previous_review_relation":old_review,"current_delta_requires_review":bool(issues),"cause_of_preview_stop":"NOT_ESTABLISHED",
             "local_cese_and_preview_cleanup":"SEPARATE","continuation_authorized":False}
 
 def main():
@@ -223,7 +228,8 @@ def main():
             need(not mb["quiescent"])
             # The root scope.closed was written by admitted wrapper07 from
             # after06. It links before07 to the already reconciled baseline.
-            anchor=json.loads(read_private(root/"scope.closed",0,8192))
+            anchor_raw=read_private(root/"scope.closed",0,8192);anchor=json.loads(anchor_raw)
+            need(set(anchor)=={"project","owner","device","recipe","credential_expiry","logical_sha256"})
             need(anchor["logical_sha256"]==mb["logical_sha256"])
             with ExitStack() as stack:
                 start,bs=open_ro(stack,prior/"core.sqlite",0);end,as_=open_ro(stack,after/"core.sqlite",0);current,ls=open_ro(stack,live,uid)
@@ -232,6 +238,7 @@ def main():
                 need(logical(end)==logical(current)==ma["logical_sha256"] and counts(end)==counts(current)==ma["counts"])
                 need(scope(start)==scope(end)==scope(current) and scope(start)[:2]==(anchor["project"],anchor["owner"]) and p["allowed_subjects"]==[scope(end)[2]])
                 need(only(start,"SELECT device_id FROM mix_revisions WHERE revision=3")== (anchor["device"],) and only(start,"SELECT id FROM recipe_revisions WHERE revision=1")== (anchor["recipe"],))
+                need(only(start,"SELECT expires FROM channel_credentials WHERE device_id=? AND revoked=0",(anchor["device"],))==(anchor["credential_expiry"],))
                 for c in (end,current):need(c.execute("PRAGMA quick_check").fetchall()==[("ok",)] and c.execute("PRAGMA foreign_key_check").fetchall()==[])
                 roots={}
                 for name in ("media","work","artifacts"):
@@ -243,7 +250,8 @@ def main():
             phase="FINAL"
             closed()
             need(read_private(root/"report.txt",0,8192)==REPORT07 and read_private(root/"backup-after.ok",0,128)==b"PASS\n" and read_private(root/"history-after.status",0,128)==b"PASS\n")
-            need((read_private(status,0,128) if os.path.lexists(status) else b"MISSING\n")==raw)
+            need((read_private(status,0,128) if os.path.lexists(status) else b"MISSING\n")==raw and read_private(root/"scope.closed",0,8192)==anchor_raw)
+            need(all(sum(1 for _ in (D/name).iterdir())==n for name,n in roots.items()))
             need(all(read_private(d/"authority/authority.json",0)==authority for d in (prior,after)) and read_private(D/"authority/authority.json",uid)==authority and json.loads(read_private(C/"core/pilot.json",uid))==p)
             need(manifest(prior/"snapshot.json",0,identity,ca,"before")==mb and manifest(after/"snapshot.json",0,identity,ca,"after")==ma)
             for path,owner,st in checks:check_ro(path,owner,st)
