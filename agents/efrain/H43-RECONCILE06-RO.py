@@ -248,6 +248,7 @@ def chain06(db,now):
             shots=json.loads(shots_json);profile=json.loads(profile_json)
             need(set(shots)=={"schema","shots"} and shots["schema"]==2 and 1<=len(shots["shots"])<=1000)
             typed=tuple(common["FrameShot"](**shot) for shot in shots["shots"]);prof=common["OutputProfile"](**profile)
+            need(profile==common["asdict"](prof)) # persisted save_recipe emits full profile, not implicit defaults
             media["validate_frame_recipe"](master,typed,prof);pilot["validate_pilot_recipe"](typed)
             total=0;cameras=set()
             for shot in shots["shots"]:
@@ -277,19 +278,7 @@ def chain06(db,now):
         result["review_phase"]=phase
     return result,private
 
-def private_compare(private):
-    # Optional same-session compare from local evidence. No secret output.
-    import termios,select
-    fd=os.open("/dev/tty",os.O_RDWR|os.O_NOCTTY)
-    old=termios.tcgetattr(fd);new=list(old);new[3]&=~(termios.ECHO|termios.ECHONL)
-    try:
-        need(os.isatty(fd) and old[3]&termios.ICANON)
-        termios.tcsetattr(fd,termios.TCSAFLUSH,new)
-        os.write(fd,b"Token privado H43-06 de correlacion (Enter si no disponible): ")
-        need(bool(select.select([fd],[],[],120)[0]))
-        raw=os.read(fd,2048);need(raw.endswith(b"\n") and len(raw)<2048)
-    finally:
-        termios.tcsetattr(fd,termios.TCSADRAIN,old);os.write(fd,b"\n");os.close(fd)
+def compare_token(private,raw):
     names=("identity","receipt","manifest","originals","recipe")
     out={k:"NOT_AVAILABLE" for k in names}
     if not raw.strip():return out
@@ -304,6 +293,21 @@ def private_compare(private):
                 tag=hmac.new(bytes.fromhex(token["key"]),json.dumps(private[k],sort_keys=True,separators=(",",":"),allow_nan=False).encode(),hashlib.sha256).hexdigest()
                 out[k]="MATCH" if hmac.compare_digest(token[k],tag) else "MISMATCH"
     return out
+
+def private_compare(private):
+    # Optional same-session compare from local evidence. No secret output.
+    import termios,select
+    fd=os.open("/dev/tty",os.O_RDWR|os.O_NOCTTY)
+    old=termios.tcgetattr(fd);new=list(old);new[3]&=~(termios.ECHO|termios.ECHONL)
+    try:
+        need(os.isatty(fd) and old[3]&termios.ICANON)
+        termios.tcsetattr(fd,termios.TCSAFLUSH,new)
+        os.write(fd,b"Token privado H43-06 de correlacion (Enter si no disponible): ")
+        need(bool(select.select([fd],[],[],120)[0]))
+        raw=os.read(fd,2048);need(raw.endswith(b"\n") and len(raw)<2048)
+    finally:
+        termios.tcsetattr(fd,termios.TCSADRAIN,old);os.write(fd,b"\n");os.close(fd)
+    return compare_token(private,raw)
 
 def main():
     phase="CLOSED"
