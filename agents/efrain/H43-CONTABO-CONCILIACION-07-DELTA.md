@@ -1,0 +1,34 @@
+# #94 — conciliación diferencial07 cerrada (RO)
+08/12/2026 · Efrain-005 · [mandato Alfred-008](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7533560896).
+**GO preparación lector diferencial. NOT RUN físico root. NO GO readmisión/rotación/launch/export/WAN.** No repetir conciliación06 ni HMAC, no cancelar/revocar/restaurar.
+
+## Evidencia reutilizada y alcance
+[Conciliación06 física](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7532684135) CERRADA 4/4 MATCH; R3/recibo/master/manifest/4 originales y vinculación, frame R1/180f/2 shots autoridad Core, cero export/work pendiente, grants terminales expirados. [Ventana07 exacta](H43-CONTABO-WAN-ORDINARIA-07-EXISTING.md), QA GO [7533054777](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7533054777) y autorización FER [7533129240](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7533129240). Informe07 sano exacto 1929B leído SentinelX: AFTER06_STATE_EXACT y AFTER06_DIGEST_UNCHANGED_BEFORE_ADMISSION PASS, WAN_READY PASS; retirada/servicios0/profile0/H2/backup after07/historia PASS; DB_RECONCILIATION=REVIEW_PRESERVE_STATE, HOST STOP ATTENDED_WAN rc1. CF disabled/previews=false/tunnel down0 acreditado Alfred. Reapertura existing y reproducción/pausa local confirmadas FER, STOP al Detener previa; no export comunicado, no inferir ausencia DB sin delta. Cese launcher aún no acreditado al primer cotejo, Alfred/Compi a cargo, no kill/unlock/PC concurrente.
+[Compi diagnóstico](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7533604073): etiqueta residual SESSION_PRE_PROBE en owner.js existing, no prueba de probe ni timeout, causa concreta cierre previa desconocida. No repetir AV para averiguarla. Core protegido5895e883 `sqlite_lifecycle.consume_lifecycle_nonce` avanza high_water, borra nonce con issued_at<now−120 e inserta nonce aun para operaciones de lectura autenticadas; channel nonce puede añadir registro y avanzar reloj. `note_frame_hello` caché de capacidades volátil, no grant. Estas transiciones **no están en las tablas durables comparadas por continuidad07 y no explican solas REVIEW**. Grant explícito receipt de succeeded puede reemitirse por contrato, pero no es efecto normal de previa; si cambio, conservar e investigar focalmente. No atribuir causa a FER/red/lease sin prueba.
+
+## Discriminante mínimo, no nueva conciliación masiva
+[H43-RECONCILE07-DELTA-RO.py](H43-RECONCILE07-DELTA-RO.py) [91db7fa7](https://github.com/Montara-Projects/MONTARA-BRAIN/commit/91db7fa71bdafb458eada16ff0f58b26b32050a5), **21852B**, blob **dcb1064a4e4040e73ad19fb65bc3f3f694d6ed05**, SHA256 **bb4104e4ccd8d4dd0b86c231f33eb5d43eef9983261b294d94046b30a57d5a1f**. Staging SentinelX strict8 archivo nuevo h43-reconcile07-delta-ro.py con validator Python, readback exacto sin truncación, no sudo/ejecución.
+[CI48179807134/job147879411328](https://github.com/Montara-Projects/MONTARA-BRAIN/actions/runs/48179807134/job/147879411328) success HEAD7d33c8313d42b651f745c198fd56d5b945779b10, `H43_RECONCILE07_DELTA_QA=PASS DURABLE_EQUAL NONCE_ADD_AND_EXPIRE CLOCK_ADVANCE NEGATIVE7 QUEUED_EXPORT ROOTS EXPIRY STATUS_SEPARATE NO_ID_OUTPUT NO_MUTATION`. Fixture DDL12 sembrado, sólo nuevo comparador y negativos focales; REAL_HOST=0 ROOT_SCRIPT_EXECUTION=0 WAN=0 AV=0 PRIOR06_NOT_REPEATED=1. No repetir CI de 06/07.
+- Lock cerrado ya existente, seis unidades0/interlocks/cutoff07 ausentes, reporte root07 exacto y marcadores backup/history PASS; sólo estado enum privado continuity-after.status REVIEW o MISSING, no logs crudos.
+- Sólo before-07, after-07 y live: root anchor scope.closed de admisión07 prueba digest before07 igual after06 conciliado, no abrir after06 ni anteriores. Pines CA/DB/profile0/scope, manifest sellado, SQLite query_only/mode=ro/BEGIN sin sidecars, digest live=after07, integrity quick/FK del nuevo estado, metadatos/authority/anchor estables. No revalidar plan/master/receipt/frame ni HMAC, ni acceder a medios. 
+- Diferencias por tabla durable, added/removed y conteos (sin filas/IDs), igualdad vínculo/ledger y R3/frame/trabajo. Detectar export incluso queued, trabajo/invite pendiente, grants por ref exacto terminal/op/expiry/revoked (sin tokens), identidad vigente >3900s para futura ventana. Cualquier nuevo efecto durable, grant cambiado/ajeno/vivo, roots no vacías o pendiente => REVIEW preservar.
+- Ephemeral: nonces lifecycle nuevos sólo credencial vigente de baseline y timestamp compatible con intervalo de high_water; eliminados sólo si estrictamente expirados frente al reloj final. Channel nonce sólo aditivo misma credencial; no colisión cruzada; clock no regresivo ni futuro. Pairing scope/requests/tombstones exactos, no nueva vinculación. Diferencia normal de nonces no invalida 4/4. 
+- `EXISTING_DELTA_CLEAN_CANDIDATE` si sólo delta nonce/reloj permitido y durables/grants/roots intactos, no nuevo export y margen vigente. `REVIEW_PRESERVE_STATE` si discrepancia. `previous_review_relation` COMPATIBLE_WITH_OBSERVED_DELTA / NOT_EXPLAINED_BY_CURRENT_DELTA / STATUS_MISSING separa guardas actuales de explicación de REVIEW original; no deducir causa UI ni causalidad retrospectiva por expiry actual. Si actual limpio y REVIEW histórico no explicado, preservar y Alfred decide sobre evidencia, no inventar motivo ni reintentar. PASS_READ_ONLY sólo lectura estable; continuation_authorized=false, cese/cleanup previo local separado. No crear wrapper08 ni cambiar producto.
+ 
+## Única lectura administrativa, sin token ni nueva lectura local masiva
+Strict8 no acceso root DB/backup; **Alfred coordina una sola sesión sudo legítima FER**, puede leer servidor cerrado independientemente del cese PC; no requiere HMAC ni nueva captura local. Compartir únicamente los dos marcadores saneados. STOP preservar sin retry. No ejecutar WAN.
+```bash
+sudo bash <<'MONTARA_H43_DELTA07'
+set -Eeuo pipefail
+umask 077
+T=$(mktemp -d /root/montara-h43-delta07.XXXXXXXX)
+trap 'rm -f -- "$T/reader.py"; rmdir -- "$T"' EXIT
+W=/srv/montara-core/workspaces/efrain
+runuser -u sentinelx -- /usr/bin/head -c 21853 "$W/h43-reconcile07-delta-ro.py" >"$T/reader.py"
+test "$(wc -c <"$T/reader.py")" = 21852
+test "$(git hash-object --no-filters "$T/reader.py")" = dcb1064a4e4040e73ad19fb65bc3f3f694d6ed05
+printf '%s  %s\n' bb4104e4ccd8d4dd0b86c231f33eb5d43eef9983261b294d94046b30a57d5a1f "$T/reader.py" | sha256sum -c --status
+/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 HOME=/root PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -I -B "$T/reader.py" FER_JM_H43_RECONCILE07_DELTA_RO_APPROVED
+MONTARA_H43_DELTA07
+```
+Próximo paso: resultado real delta07 y cese/diagnóstico focal Compi coordinado Alfred; preservar vínculo, R3 y receta; sólo cambios estrictamente justificados y GO separado. No nueva ronda QA mismo delta ni nuevas pruebas acreditadas. — Efrain-005
