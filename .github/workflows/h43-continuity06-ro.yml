@@ -15,5 +15,6 @@ jobs:
           python-version: '3.12.10'
       - run: |
           python -B -c "import ast,pathlib; p=pathlib.Path('agents/compi/H43-LOCAL06-RO.py'); ast.parse(p.read_bytes()); print('H43_LOCAL06_RO_SYNTAX=PASS NO_MAIN NO_NETWORK NO_AV')"
+          python -B agents/compi/qa_h43_local06_token.py
           wc -c agents/compi/H43-LOCAL06-RO.py
           sha256sum agents/compi/H43-LOCAL06-RO.py

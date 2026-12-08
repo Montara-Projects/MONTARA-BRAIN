@@ -5,6 +5,9 @@ Uses accredited recovery04 reader for read-only identity/inventory/lock, NOT its
 import argparse
 import ctypes
 import hashlib
+import hmac
+import json
+import secrets
 import importlib.util
 import os
 from pathlib import Path
@@ -122,6 +125,16 @@ def local_evidence(root,cfg,ro):
     state=IntegratedState.open_existing(install,scope)
     rows=state.reopen_originals(checked_sources(cfg["sources"]),export)
     need(len(rows)==4,"ORIGINALS")
+    originals=[]
+    fields=("representation_id","location_id","revision","sha256","size_bytes","kind")
+    for name in sorted(ro.names(state.selections.path)):
+        if name.endswith(".registered"):
+            row=read(state.selections,name)
+            originals.append({k:row[k] for k in fields})
+    originals.sort(key=lambda row:row["representation_id"])
+    need(len(originals)==4 and
+         [{k:v for k,v in x.items() if k!="location_id"} for x in originals]==
+         sorted(rows,key=lambda x:x["representation_id"]),"ORIGINAL_REGISTRY")
     mixes=ro.names(state.mixes.path)
     need(len(mixes)==1 and all(uuid4_value(x) for x in mixes),"EXACT_MIX_COUNT")
     attempt=next(iter(mixes));run=state.mix_root(attempt);rec=state.mix_record(run)
@@ -169,22 +182,43 @@ def local_evidence(root,cfg,ro):
     # Only for a later explicitly agreed private comparison, never print IDs.
     return {"scope":scope,"ref":ref,"request_id":request,"plan":plan,
             "envelope_sha256":rec["envelope_sha256"],"binding":binding,"manifest":manifest,
-            "receipt":receipt,"originals":rows,"fingerprint":leaf,"expires_at":expires,
+            "receipt":receipt,"originals":originals,"fingerprint":leaf,"expires_at":expires,
             "leaf_validity":validity,"leaf_remaining_s":max(0,expires-now)}
+
+def private_token(evidence,key):
+    # Correlation only; no server authentication or authorization to mutate.
+    # The caller transfers this token only in a private, uncaptured TTY.
+    need(type(key) is bytes and len(key)==32,"COMPARE_KEY")
+    identity={**{k:evidence["scope"][k] for k in ("owner","project","device")},
+              "fingerprint":evidence["fingerprint"],"expires_at":evidence["expires_at"]}
+    values={"identity":identity,"receipt":evidence["receipt"],"manifest":evidence["manifest"],
+            "originals":sorted(evidence["originals"],key=lambda x:x["representation_id"])}
+    def tag(v):
+        raw=json.dumps(v,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+        return hmac.new(key,raw,hashlib.sha256).hexdigest()
+    return {"key":key.hex(),**{k:tag(v) for k,v in values.items()},"recipe":None}
 
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--config",required=True,type=Path)
     parser.add_argument("--reader",required=True,type=Path)
     parser.add_argument("--process-exit-observed",required=True,choices=["YES"])
+    parser.add_argument("--private-token",action="store_true")
     a=parser.parse_args()
+    if a.private_token:
+        need(all(x.isatty() for x in (sys.stdin,sys.stdout,sys.stderr)),"PRIVATE_TTY")
+        need(input("Consola privada SIN captura ni registro? Escribe PRIVADO: ")=="PRIVADO","PRIVATE_TTY_APPROVAL")
     old,ro,root,cfg=verify_slot(a)
     with old.lock_existing(root/"state",ro.native):
         evidence=local_evidence(root,cfg,ro)
     print("H43_LOCAL06_RO=PASS ORIGINALS=4 MIX_PUBLISHED=1 OWNER_DONE=1 MASTER_REHASH=1 "
           "LOCAL_EXPORT=0 GLOBAL_IDLE_RESERVATIONS=1 LEAF="+evidence["leaf_validity"]+
           " LEAF_REMAINING_S="+str(evidence["leaf_remaining_s"])+
-          " CORE_CORRELATION=NOT_AVAILABLE FRAME_RECIPE=SERVER_ONLY NO_NETWORK NO_MUTATION",flush=True)
+          " CORE_CORRELATION="+("PENDING_PRIVATE_COMPARISON" if a.private_token else "NOT_AVAILABLE")+
+          " FRAME_RECIPE=SERVER_ONLY NO_NETWORK NO_MUTATION",flush=True)
+    if a.private_token:
+        # Never pass this JSON through chat, connector, log, file or arguments.
+        print(json.dumps(private_token(evidence,secrets.token_bytes(32)),sort_keys=True,separators=(",",":")),flush=True)
 
 if __name__=="__main__":
     try:main()
