@@ -3,7 +3,7 @@ import hashlib,json,sqlite3
 from pathlib import Path
 from uuid import uuid4
 import ast,re,subprocess,tempfile
-p=Path("agents/efrain/H43-CONTABO-WINDOW-05.sh");raw=p.read_bytes();source=raw.decode("ascii")
+p=Path("agents/efrain/H43-CONTABO-WINDOW-05.sh");raw=p.read_bytes();source=raw.decode("utf-8")
 base=Path("agents/efrain/H43-CONTABO-WINDOW-04.sh").read_text()
 def heredoc(s,tag):
     start=s.index("\n",s.index("<<\'"+tag+"\'"))+1
@@ -152,7 +152,7 @@ assert "FER_JM_H43_WAN05_ORDINARY_APPROVED" in source and "FER_JM_H43_WAN04_APPR
 assert 'read -r prior_digest < <(python3 -I -B "$T/terminal.py" before' in source
 assert 'deadline=$(( $(date +%s) + 3600 ))' in source and '--on-active=55min' in source and 'deadline-600' in source
 # All staging is by exact bytes, split only at complete line, not arbitrary truncation.
-split=sum(len(l.encode("ascii")) for l in lines[:len(lines)//2])
+split=sum(len(l.encode("utf-8")) for l in lines[:len(lines)//2])
 print("H43_WINDOW05_FOCAL=PASS TERMINAL_BASELINE=1 DDL12=1 NEGATIVE_BASELINE=6 DIGEST_AND_ROOTS=2 ADDITIVE_R3=1 HISTORICAL_NEGATIVE=6 NO_MUTATION=1")
 print("H43_WINDOW05_TRANSPORT=PASS PYBASE_EXACT PYNET_NAMESPACE_ONLY BACKUP_GUARD_ONLY BASH_AST_ORDER CUTOFF_UNCHANGED")
 print("SCRIPT05="+json.dumps({"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),"split_lines":len(lines)//2,"part1":split,"part2":len(raw)-split}))
