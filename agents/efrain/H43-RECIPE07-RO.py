@@ -125,7 +125,7 @@ def compare_recipe(db,anchor):
             "parent_r1_exact":r2[3]==r1[0]==anchor["recipe"],
             "same_master":r2[4]==r1[4],
             "same_inputs":False,"same_shots":False,"same_profile":False,
-            "new_frame_domain_valid":False,"snapshot_identity_changed":True,
+            "new_frame_domain_valid":False,"snapshot_identity_changed":False,
             "continuation_authorized":False,"write_origin":"NOT_ESTABLISHED","cause_of_preview_stop":"NOT_ESTABLISHED"}
     phase="CHAIN"
     try:
@@ -150,6 +150,8 @@ def compare_recipe(db,anchor):
         result.update(same_shots=common["canonical_json"](shots1)==common["canonical_json"](shots2),
                       same_profile=common["canonical_json"](profiles[0])==common["canonical_json"](profiles[1]),
                       shot_counts=[len(shots1),len(shots2)],frame_counts=[sum(v["frame_count"] for v in shots) for shots in (shots1,shots2)])
+        result["shot_delta"]={"added":max(0,len(shots2)-len(shots1)),"removed":max(0,len(shots1)-len(shots2)),"changed_fields_by_position":{k:sum(a[k]!=b[k] for a,b in zip(shots1,shots2)) for k in ("representation_id","song_start_frame","source_start_frame","frame_count")}}
+        result["same_shots_bytes"]=r1[5]==r2[5];result["same_profile_bytes"]=r1[6]==r2[6]
         typed=tuple(common["FrameShot"](**shot) for shot in shots2);prof=common["OutputProfile"](**profiles[1])
         need(profiles[1]==common["asdict"](prof))
         media["validate_frame_recipe"](master,typed,prof);pilot["validate_pilot_recipe"](typed)
@@ -164,7 +166,7 @@ def compare_recipe(db,anchor):
         doc2=common["snapshot_document"](r2[0],master,typed,prof,snapshot_inputs)
         olddoc=common["snapshot_document"](r1[0],master,tuple(common["FrameShot"](**shot) for shot in shots1),common["OutputProfile"](**profiles[0]),snapshot_inputs)
         need(common["snapshot_digest"](doc2)!=common["snapshot_digest"](olddoc))
-        result["snapshot_reconstructed_r2"]=True
+        result["snapshot_reconstructed_r2"]=True;result["snapshot_identity_changed"]=True
         result["classification"]="R2_EQUIVALENT_LATEST_CANDIDATE" if result["same_shots"] and result["same_profile"] else "R2_VALID_CONTENT_CHANGED_REVIEW"
     except (ValueError,TypeError,KeyError,IndexError,sqlite3.Error):result["review_phase"]=phase
     return result
