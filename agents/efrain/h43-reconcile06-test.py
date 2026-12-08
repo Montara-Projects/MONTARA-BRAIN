@@ -106,7 +106,12 @@ out,private=classify(200)
 assert out["classification"]=="R3_COMMITTED_FRAME_SAVED_EXISTING_CANDIDATE",out
 assert out["domain_validation"]=="MIX_FRAME_PURE_PASS" and out["frame_snapshot_reconstructed"] and out["mix_receipt_exact"] and out["frame_recipe_exact"]
 assert out["export_jobs"]==0 and out["terminal_grants_expired_or_revoked"] and not out["continuation_authorized"]
-assert private["receipt"]==receipt and private["manifest"]==manifest and private["identity"]["device"]==d3 and private["recipe"]["id"]==recipe3
+assert private["receipt"]==receipt and private["manifest"]==manifest and private["identity"]=={"owner":owner,"project":project,"device":d3,"fingerprint":"4"*64,"expires_at":10000} and private["recipe"]["id"]==recipe3
+assert len(private["originals"])==4 and private["originals"]==sorted(private["originals"],key=lambda x:x["representation_id"])
+import hmac
+k=bytes.fromhex("5"*64);token={"key":k.hex(),**{name:hmac.new(k,canon(value).encode(),hashlib.sha256).hexdigest() for name,value in private.items()}}
+assert set(ns["compare_token"](private,canon(token).encode()).values())=={"MATCH"}
+token["recipe"]=None;token["identity"]="0"*64;cross=ns["compare_token"](private,canon(token).encode());assert cross["recipe"]=="NOT_AVAILABLE" and cross["identity"]=="MISMATCH" and cross["originals"]=="MATCH"
 assert classify(115)[0]["classification"]=="R3_COMMITTED_FRAME_SAVED_WAIT_GRANTS"
 assert classify(9000)[0]["classification"]=="R3_COMMITTED_FRAME_SAVED_CREDENTIAL_REVIEW"
 def negative(sql,args=()):
@@ -123,6 +128,6 @@ c.execute("INSERT INTO tasks VALUES(?,?, 'export',?,'queued')",(t,j,recipe3))
 o,_=classify(200);assert o["classification"]=="REVIEW_PRESERVE_STATE" and o["export_jobs"]==1 and o["ledger_counts"]["unsettled_jobs"]==1
 c.rollback();assert ns["logical"](c)==baseline
 raw=p.read_bytes()
-print("H43_RECONCILE06_FOCAL=PASS EXACT_DDL12=1 R3_RECEIPT_MASTER_FRAME=1 PURE_CORE_VALIDATORS=1 EXPIRED_GRANTS=1 LIVE_GRANTS_WAIT=1 CREDENTIAL_REVIEW=1 NEGATIVE=7 QUEUED_EXPORT_DETECTED=1 NO_MUTATION=1 NO_ID_OUTPUT=1")
+print("H43_RECONCILE06_FOCAL=PASS EXACT_DDL12=1 R3_RECEIPT_MASTER_FRAME=1 PURE_CORE_VALIDATORS=1 EXPIRED_GRANTS=1 LIVE_GRANTS_WAIT=1 CREDENTIAL_REVIEW=1 NEGATIVE=7 QUEUED_EXPORT_DETECTED=1 HMAC_PRIVATE=1 NO_MUTATION=1 NO_ID_OUTPUT=1")
 print("SCRIPT06_RO="+json.dumps({"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}))
 print("REAL_HOST=0 ROOT_SCRIPT_EXECUTION=0 WAN=0 AV=0")
