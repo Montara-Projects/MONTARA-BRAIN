@@ -891,15 +891,23 @@ def continuation_state(before,after,expected):
     job=next(iter(extra_jobs))[0]
     # Only an exact terminal export of the existing recipe can be reported as
     # structurally committed; MP4 availability, AV and receipt domain remain separate.
-    rows=after.execute("SELECT j.project_id,j.request_key,j.state,j.generation,j.result,t.id,t.recipe_id,t.kind,t.state,a.id,a.generation,a.state,x.device_id,x.request_id,d.request_id,d.receipt,d.location_id,e.document FROM jobs j JOIN tasks t ON t.job_id=j.id JOIN attempts a ON a.job_id=j.id AND a.task_id=t.id JOIN companion_tasks ct ON ct.task_id=t.id JOIN channel_assignments x ON x.attempt_id=a.id JOIN companion_deliveries d ON d.attempt_id=a.id JOIN export_snapshots e ON e.task_id=t.id WHERE j.id=?",(job,)).fetchall()
+    rows=after.execute("SELECT j.project_id,j.request_key,j.state,j.generation,j.result,t.id,t.recipe_id,t.kind,t.state,a.id,a.generation,a.state,x.device_id,x.request_id,d.request_id,d.receipt,d.location_id,e.document,d.envelope FROM jobs j JOIN tasks t ON t.job_id=j.id JOIN attempts a ON a.job_id=j.id AND a.task_id=t.id JOIN companion_tasks ct ON ct.task_id=t.id JOIN channel_assignments x ON x.attempt_id=a.id JOIN companion_deliveries d ON d.attempt_id=a.id JOIN export_snapshots e ON e.task_id=t.id WHERE j.id=?",(job,)).fetchall()
     if len(rows)!=1:return "REVIEW"
-    project,key,state,generation,result,task,recipe,kind,tstate,attempt,agen,astate,device,req,dreq,receipt,loc,document=rows[0]
+    project,key,state,generation,result,task,recipe,kind,tstate,attempt,agen,astate,device,req,dreq,receipt,loc,document,envelope=rows[0]
     if (project,state,generation,result,recipe,kind,tstate,agen,astate,device,req,dreq)!=(expected["project"],"succeeded",1,attempt,expected["recipe"],"export","succeeded",1,"succeeded",expected["device"],key,key) or receipt is None or loc is None:return "REVIEW"
     for table in ("jobs","tasks","attempts","companion_tasks","channel_assignments","companion_deliveries","export_snapshots"):
         if one(after,"SELECT count(*) FROM "+table)!=one(before,"SELECT count(*) FROM "+table)+1:return "REVIEW"
     if not {r[0] for r in after.execute("SELECT DISTINCT attempt_id FROM companion_grants")}<=old_attempts|{attempt}:return "REVIEW"
-    rec=json.loads(receipt);doc=json.loads(document)
-    if (rec.get("job_id"),rec.get("task_id"),rec.get("attempt_id"),rec.get("generation"),rec.get("request_id"),rec.get("recipe_revision_id"),rec.get("location"))!=(job,task,attempt,1,key,recipe,{"kind":"local","id":loc,"device":device}) or doc.get("schema")!=2 or doc.get("recipe_revision_id")!=recipe:return "REVIEW"
+    rec=json.loads(receipt);doc=json.loads(document);env=json.loads(envelope)
+    def digest(v):return hashlib.sha256(json.dumps(v,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+    master,shots,profile=only(after,"SELECT master_id,shots_json,profile_json FROM recipe_revisions WHERE id=?",(recipe,))
+    inputs=[{"representation_id":r,"sha256":h,"size_bytes":n} for r,h,n in after.execute("SELECT r.id,r.sha256,r.size_bytes FROM recipe_inputs i JOIN representations r ON r.id=i.representation_id WHERE i.recipe_id=? ORDER BY r.id",(recipe,))]
+    if (doc.get("schema"),doc.get("recipe_revision_id"),doc.get("master_representation_id"),doc.get("shots"),doc.get("profile"),doc.get("inputs"))!=(2,recipe,master,json.loads(shots)["shots"],json.loads(profile),inputs):return "REVIEW"
+    origin,environment=only(after,"SELECT origin,environment FROM channel_devices WHERE id=?",(device,))
+    want_scope={"owner":expected["owner"],"project":project,"device":device,"origin":origin,"environment":environment,"job":job,"task":task,"attempt":attempt,"generation":1,"operation":"export"}
+    if env.get("scope")!=want_scope or env.get("snapshot")!=doc or env.get("snapshot_sha256")!=digest(doc) or env.get("request_id")!=key:return "REVIEW"
+    if (rec.get("schema"),rec.get("receipt_id"),rec.get("job_id"),rec.get("task_id"),rec.get("attempt_id"),rec.get("generation"),rec.get("request_id"),rec.get("recipe_revision_id"),rec.get("snapshot_sha256"),rec.get("envelope_sha256"),rec.get("stage_semantics"),rec.get("location"),rec.get("availability"))!=(1,attempt,job,task,attempt,1,key,recipe,digest(doc),digest(env),doc.get("stage_semantics"),{"kind":"local","id":loc,"device":device},"unverified_local"):return "REVIEW"
+    if not re.fullmatch("[0-9a-f]{64}",rec.get("sha256","")) or type(rec.get("size_bytes")) is not int or rec["size_bytes"]<=0:return "REVIEW"
     return "EXPORT_COMMITTED_STRUCTURAL"
 def image_schema(c):
     schema=tuple(c.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name"))
