@@ -64,6 +64,8 @@ c.execute("INSERT INTO companion_deliveries(attempt_id,request_id,envelope) VALU
 for table in ("jobs","tasks","attempts"):c.execute("UPDATE "+table+" SET state='cancelled'")
 c.execute("UPDATE channel_devices SET revoked=1 WHERE id=?",(d2,))
 c.execute("UPDATE channel_credentials SET revoked=1 WHERE device_id=?",(d2,))
+c.execute("INSERT INTO pairing_nonce_history VALUES(?,?)",("a"*64,"enrolled-historical"))
+c.execute("INSERT INTO pairing_nonce_history VALUES(?,?)",("9"*64,"unregistered-historical"))
 c.commit()
 baseline=ns["logical"](c);assert ns["validate_terminal"](c)==(project,owner,"synthetic") and ns["logical"](c)==baseline
 assert ns["image_schema"](c)
@@ -105,6 +107,7 @@ tracks3,_=device(u(),0,"4")
 new_dev=c.execute("SELECT id FROM channel_devices WHERE revoked=0").fetchone()[0]
 r3,_,_=save(new_dev,3,r2,tracks3)
 c.execute("UPDATE lifecycle_clock SET high_water=100 WHERE singleton=1")
+c.execute("DELETE FROM pairing_nonce_history WHERE fingerprint IN (SELECT fingerprint FROM channel_credentials)")
 c.commit()
 post=ns["logical"](c)
 ns["history_preserved"](prior,c)
@@ -118,6 +121,7 @@ history_invalid("UPDATE companion_deliveries SET envelope='{}' WHERE attempt_id=
 history_invalid("UPDATE channel_devices SET revoked=0 WHERE id=?",(d1,))
 history_invalid("UPDATE remote_invitations SET expires=expires+1 WHERE device_id=?",(d1,))
 history_invalid("DELETE FROM lifecycle_originals WHERE device_id=?",(d2,))
+history_invalid("DELETE FROM pairing_nonce_history WHERE fingerprint=?",("9"*64,))
 assert ns["logical"](c)==post
 # No network/root script execution. Compile only and compare transport byte-for-byte
 # except explicit namespace/old-tag collision checks and trace labels.
@@ -153,7 +157,7 @@ assert 'read -r prior_digest < <(python3 -I -B "$T/terminal.py" before' in sourc
 assert 'deadline=$(( $(date +%s) + 3600 ))' in source and '--on-active=55min' in source and 'deadline-600' in source
 # All staging is by exact bytes, split only at complete line, not arbitrary truncation.
 split=sum(len(l.encode("utf-8")) for l in lines[:len(lines)//2])
-print("H43_WINDOW05_FOCAL=PASS TERMINAL_BASELINE=1 DDL12=1 NEGATIVE_BASELINE=6 DIGEST_AND_ROOTS=2 ADDITIVE_R3=1 HISTORICAL_NEGATIVE=6 NO_MUTATION=1")
+print("H43_WINDOW05_FOCAL=PASS TERMINAL_BASELINE=1 DDL12=1 NEGATIVE_BASELINE=6 DIGEST_AND_ROOTS=2 ADDITIVE_R3=1 HISTORICAL_NEGATIVE=7 CONTRACT_NONCE_COLLECTION=1 NO_MUTATION=1")
 print("H43_WINDOW05_TRANSPORT=PASS PYBASE_EXACT PYNET_NAMESPACE_ONLY BACKUP_GUARD_ONLY BASH_AST_ORDER CUTOFF_UNCHANGED")
 print("SCRIPT05="+json.dumps({"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),"split_lines":len(lines)//2,"part1":split,"part2":len(raw)-split}))
 print("REAL_HOST=0 ROOT_SCRIPT_EXECUTION=0 WAN=0 AV=0")
