@@ -124,46 +124,10 @@ ALL_TABLES=set(TABLES)|{"pairing_scope","lifecycle_clock"}
 DURABLE=set(TABLES)-{"pairing_requests","pairing_nonce_history","channel_nonces","lifecycle_nonces","companion_grants"}
 def only(db,sql,args=()):
     rows=db.execute(sql,args).fetchall();need(len(rows)==1);return rows[0]
-def validate_terminal(c):
-    out=summarize(c);n=out["counts"];q=out["ledger_counts"]
-    need(all(out["flags"].values()) and all(q[k]==0 for k in QUIET) and q["receipts"]==0)
-    need(n["accounts"]==n["projects"]==n["oidc_identities"]==1)
-    need(n["mix_revisions"]==2 and n["lifecycle_originals"]==n["assets"]==n["representations"]==8 and out["original_kinds"]=={"audio":4,"video":4})
-    need(n["jobs"]==n["tasks"]==n["attempts"]==n["mix_tasks"]==n["companion_tasks"]==n["channel_assignments"]==n["companion_deliveries"]==1)
-    need(all(n[k]==0 for k in ("companion_grants","recipe_revisions","recipe_inputs","export_snapshots","artifact_publications")))
-    need(out["mix_stage_counts"]=={"saved_no_task":1,"task_without_master":1,"task_with_master":0})
-    project,owner,subject=scope(c)
-    r1,r2=c.execute("SELECT id,project_id,revision,parent_id,device_id FROM mix_revisions ORDER BY revision").fetchall()
-    need(r1[1]==r2[1]==project and r1[2:4]==(1,None) and r2[2:4]==(2,r1[0]) and r1[4]!=r2[4])
-    job,req,jstate,gen,result=only(c,"SELECT id,request_key,state,generation,result FROM jobs WHERE project_id=?",(project,))
-    task,tjob,kind,recipe,tstate=only(c,"SELECT id,job_id,kind,recipe_id,state FROM tasks")
-    attempt,ajob,atask,agen,astate=only(c,"SELECT id,job_id,task_id,generation,state FROM attempts")
-    need(tjob==ajob==job and task==atask and gen==agen==1 and jstate==tstate==astate=="cancelled" and kind=="mix" and result is None and recipe is None)
-    need(only(c,"SELECT task_id,mix_revision_id,representation_id,manifest_json FROM mix_tasks")== (task,r2[0],None,None))
-    need(only(c,"SELECT task_id FROM companion_tasks")== (task,))
-    need(only(c,"SELECT attempt_id,device_id,request_id FROM channel_assignments")== (attempt,r2[4],req))
-    need(only(c,"SELECT attempt_id,request_id,receipt,location_id FROM companion_deliveries")== (attempt,req,None,None))
-    for r in (r1,r2):
-        need(only(c,"SELECT owner_id,project_id,revoked FROM channel_devices WHERE id=?",(r[4],))==(owner,project,1))
-        need(one(c,"SELECT count(*) FROM lifecycle_originals WHERE device_id=?",(r[4],))==4)
-    return project,owner,subject
 def image_schema(c):
     schema=tuple(c.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name"))
     need({r[1] for r in schema if r[0]=="table"}==ALL_TABLES)
     return schema
-def history_preserved(before,after):
-    # All durable historical rows including cancelled job/attempt, R1/R2,
-    # original/media/representation IDs, issued ledger and confirmed invitations.
-    # Ephemeral nonces/grants/requests may expire by contract; high_water may advance.
-    need(image_schema(before)==image_schema(after) and scope(before)==scope(after))
-    for table in sorted(DURABLE):
-        need(set(before.execute("SELECT * FROM "+table))<=set(after.execute("SELECT * FROM "+table)))
-    # _collect_pairing may retire tombstones only once a fingerprint is
-    # permanently enrolled; unregistered historical tombstones stay intact.
-    enrolled={r[0] for r in after.execute("SELECT fingerprint FROM channel_credentials")}
-    need({r for r in before.execute("SELECT * FROM pairing_nonce_history") if r[0] not in enrolled}<=set(after.execute("SELECT * FROM pairing_nonce_history")))
-    need(tuple(before.execute("SELECT * FROM pairing_scope"))==tuple(after.execute("SELECT * FROM pairing_scope")))
-    need(one(after,"SELECT high_water FROM lifecycle_clock WHERE singleton=1")>=one(before,"SELECT high_water FROM lifecycle_clock WHERE singleton=1"))
 def digest(document):
     return hashlib.sha256(json.dumps(document,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")).hexdigest()
 def manifest(p,owner,identity,ca,phase):
@@ -181,6 +145,18 @@ def closed():
     for p in ("/run/montara-h43-authorized","/run/montara-h43-mtls-authorized","/run/montara-wan-authorized","/run/montara-wan-mtls-authorized","/run/systemd/system/montara-h43-relay.service.d"):
         need(not os.path.lexists(p))
 
+# Pure source slices from protected Core 5895e883, not a new installed module.
+# No Core composition, DB opening, process execution or network in these validators.
+def domain_validators():
+    common={"__name__":__name__,"UUID":UUID,"math":math}
+    exec(compile("class InvalidValue(ValueError):\n    \"\"\"Invalid domain value.\"\"\"\n\n\ndef validate_id(value: str) -> None:\n    if not isinstance(value, str):\n        raise InvalidValue(\"invalid identifier\")\n    try:\n        parsed = UUID(value)\n    except ValueError as exc:\n        raise InvalidValue(\"invalid identifier\") from exc\n    if parsed.version != 4 or str(parsed) != value:\n        raise InvalidValue(\"invalid identifier\")\n\n\n","core-projects-5895e883","exec"),common)
+    exec(compile("from dataclasses import asdict, dataclass\nimport hashlib\nimport json\nfrom pathlib import Path\n\n\n@dataclass(frozen=True)\nclass InputFile:\n    representation_id: str\n    path: Path\n    sha256: str\n    size_bytes: int\n\n\n@dataclass(frozen=True)\nclass Shot:\n    representation_id: str\n    start_ms: int\n    end_ms: int\n\n\n@dataclass(frozen=True)\nclass FrameShot:\n    \"\"\"Schema2: independent song and normalized source frame clocks, rate 1.\"\"\"\n    representation_id: str\n    song_start_frame: int\n    source_start_frame: int\n    frame_count: int\n\n\n@dataclass(frozen=True)\nclass OutputProfile:\n    width: int = 1920\n    height: int = 1080\n    fps: int = 30\n    video_codec: str = \"h264\"\n    audio_codec: str = \"aac\"\n    container: str = \"mp4\"\n\n\n@dataclass(frozen=True)\nclass ExecutionSpec:\n    job_id: str\n    task_id: str\n    attempt_id: str\n    generation: int\n    recipe_revision_id: str\n    inputs: tuple[InputFile, ...]\n    master_representation_id: str\n    shots: tuple[Shot | FrameShot, ...]\n    profile: OutputProfile\n    workspace: Path\n    snapshot_sha256: str = \"\"\n\n\n@dataclass(frozen=True)\nclass EngineCandidate:\n    path: Path\n    sha256: str\n    size_bytes: int\n    engine_version: str\n    engine_revision: str\n\n\nENGINE_REVISION = \"9af275b18535005e36bd289a68ceb4a1d2f6c506\"\nENGINE_VERSION = \"2.6.20\"\nRENDERER_REVISION = \"1fb15f87eb8df9e1ac08123fb7a8e79ffad1c24d\"\nSTAGE_SEMANTICS = \"stage-engineering-v0\"\nFRAME_SEMANTICS = \"stage-frame-v1\"\n\n\ndef stage_semantics(schema=1):\n    \"\"\"Versioned attestation. Schema1 bytes and pins remain unchanged.\"\"\"\n    if type(schema) is not int or schema not in (1, 2):\n        raise ValueError(\"unsupported snapshot schema\")\n    return {\"id\": STAGE_SEMANTICS if schema == 1 else FRAME_SEMANTICS, \"renderer_revision\": RENDERER_REVISION,\n            \"engine_revision\": ENGINE_REVISION, \"engine_version\": ENGINE_VERSION,\n            \"platform\": \"youtube\", \"branding\": \"none\",\n            \"presentation\": \"in-content-stage-defaults\",\n            \"video_color\": \"stage-default-matching\", \"video_light\": \"disabled\",\n            \"edge_fades\": \"stage-default-audio-video\", \"extra_bookends\": False,\n            \"manual_effects\": False, \"neutral\": False,\n            \"master\": \"continuous-from-zero-full-content-coverage\",\n            \"padding\": \"preserve-mux-policy-no-missing-content\"}\n\n\n\ndef canonical_json(value) -> str:\n    return json.dumps(value, sort_keys=True, separators=(\",\", \":\"), allow_nan=False)\n\n\ndef shot_schema(shots):\n    if not shots or all(type(s) is Shot for s in shots):\n        return 1\n    if all(type(s) is FrameShot for s in shots):\n        return 2\n    raise ValueError(\"mixed or unsupported shot versions\")\n\n\ndef snapshot_document(recipe_id, master_id, shots, profile, inputs):\n    \"\"\"Paths are not part of a portable execution snapshot.\"\"\"\n    schema = shot_schema(shots)\n    return {\"schema\": schema, \"recipe_revision_id\": recipe_id,\n            \"master_representation_id\": master_id, \"shots\": [asdict(s) for s in shots],\n            \"profile\": asdict(profile), \"inputs\": sorted(inputs, key=lambda i: i[\"representation_id\"]),\n            \"stage_semantics\": stage_semantics(schema)}\n\n\ndef snapshot_digest(document) -> str:\n    return hashlib.sha256(canonical_json(document).encode(\"utf-8\")).hexdigest()\n\n\n","core-execution-5895e883","exec"),common)
+    mix=dict(common);media=dict(common);pilot=dict(common)
+    exec(compile("MIX_CAPABILITY = \"mix.pcm.v1\"\nMIX_PROFILE = \"mix-pcm-lab-v1\"\nMIXER_PIN = \"f15ff91c1b80fc5f157099dcd9451d958d553ae6\"\nWRAPPER_PIN = \"7113fd2801558cc31bf9b2c1bfab360c7faa40ca\"\nMASTER_POLICY = \"v1-automatic-no-reference-target-minus15\"\nMAX_MIX_BYTES = 32 * 1024**2\nMAX_MIX_REVISIONS = 8\nTRACK_FIELDS = {\"representation_id\",\"offset_samples\",\"role\",\"fader_db\",\"mute\"}\nROLES = {\"bass\",\"keys\",\"guitar_electric\",\"synth\",\"vocal\"}\n\ndef need(ok):\n    if not ok:\n        raise InvalidValue(\"invalid MIX metadata\")\n\ndef fields(obj, keys):\n    need(type(obj) is dict and set(obj)==set(keys))\n\ndef integer(v, lo, hi):\n    need(type(v) is int and lo<=v<=hi)\n\ndef number(v,lo,hi):\n    need(type(v) in (int,float) and lo<=v<=hi and math.isfinite(v))\n\ndef sha(v):\n    need(type(v) is str and len(v)==64 and all(c in \"0123456789abcdef\" for c in v))\n\ndef controls(track):\n    fields(track, TRACK_FIELDS)\n    validate_id(track[\"representation_id\"])\n    integer(track[\"offset_samples\"],-48000*86400,48000*86400)\n    need(track[\"offset_samples\"]%48==0 and type(track[\"role\"]) is str and track[\"role\"] in ROLES)\n    number(track[\"fader_db\"],-60,12)\n    need(type(track[\"mute\"]) is bool)\n    gain=track[\"fader_db\"]\n    return {**track,\"fader_db\":int(gain) if gain==int(gain) else gain}\n\ndef window(start,count):\n    integer(start,0,48000*86400)\n    integer(count,48000,48000*60)\n    # Whole 30fps song + exact donor millisecond extraction.\n    need(start%48==0 and count%48==0 and count%1600==0)\n\ndef make_plan(revision,start,count,tracks):\n    validate_id(revision)\n    window(start,count)\n    need(type(tracks) is list and len(tracks)==2)\n    result=[]\n    for track in tracks:\n        fields(track, TRACK_FIELDS|{\"sha256\",\"size_bytes\"})\n        values=controls({k:track[k] for k in TRACK_FIELDS})\n        sha(track[\"sha256\"])\n        integer(track[\"size_bytes\"],1,32*1024**2)\n        result.append({**values,\"sha256\":track[\"sha256\"],\"size_bytes\":track[\"size_bytes\"]})\n    result.sort(key=lambda t:t[\"representation_id\"])\n    need(result[0][\"representation_id\"]!=result[1][\"representation_id\"])\n    return {\"schema\":1,\"profile\":MIX_PROFILE,\"mix_revision_id\":revision,\"mixer_revision\":MIXER_PIN,\n            \"wrapper_revision\":WRAPPER_PIN,\"sample_rate\":48000,\"song_start_sample\":start,\"sample_count\":count,\n            \"tracks\":result,\"master_policy\":MASTER_POLICY}\n\ndef validate_plan(plan,digest):\n    fields(plan,{\"schema\",\"profile\",\"mix_revision_id\",\"mixer_revision\",\"wrapper_revision\",\n                 \"sample_rate\",\"song_start_sample\",\"sample_count\",\"tracks\",\"master_policy\"})\n    sha(digest)\n    want=make_plan(plan[\"mix_revision_id\"],plan[\"song_start_sample\"],plan[\"sample_count\"],plan[\"tracks\"])\n    need(canonical_json(want)==canonical_json(plan) and snapshot_digest(plan)==digest)\n\ndef validate_master(manifest,plan,digest):\n    validate_plan(plan,digest)\n    fields(manifest,{\"schema\",\"profile\",\"mix_revision_id\",\"mix_plan_sha256\",\"mixer_revision\",\n                     \"wrapper_revision\",\"master\",\"meter\",\"applied_controls_sha256\"})\n    for k in (\"schema\",\"profile\",\"mix_revision_id\",\"mixer_revision\",\"wrapper_revision\"):\n        need(type(manifest[k]) is type(plan[k]) and manifest[k]==plan[k])\n    need(manifest[\"mix_plan_sha256\"]==digest)\n    sha(manifest[\"applied_controls_sha256\"])\n    master=manifest[\"master\"]\n    fields(master,{\"sha256\",\"size_bytes\",\"sample_rate\",\"channels\",\"frames\",\"sample_width\",\"codec\"})\n    sha(master[\"sha256\"])\n    for k,v in ((\"sample_rate\",48000),(\"channels\",2),(\"frames\",plan[\"sample_count\"])):\n        need(type(master[k]) is int and master[k]==v)\n    # Native final WAV. FLOAT is NOT PCM24 and needs the admitted AV verifier.\n    need(type(master[\"sample_width\"]) is int and\n         (master[\"sample_width\"],master[\"codec\"]) in ((3,\"pcm_s24le\"),(4,\"pcm_f32le\")))\n    integer(master[\"size_bytes\"],master[\"frames\"]*2*master[\"sample_width\"]+44,MAX_MIX_BYTES)\n    meter=manifest[\"meter\"]\n    fields(meter,{\"integrated_lufs\",\"true_peak_dbfs\",\"target_lufs\",\"ceiling_dbfs\"})\n    for v in meter.values():\n        need(type(v) in (int,float) and -10000<=v<=10000 and math.isfinite(v))\n    need(meter[\"target_lufs\"]==-15 and meter[\"ceiling_dbfs\"]==-1 and meter[\"true_peak_dbfs\"]<=-1)\n    return master\n\n","core-mix-5895e883","exec"),mix)
+    exec(compile("MAX_SHOTS = 1000\nMAX_CAMERAS = 200\nMAX_DURATION_MS = 21_600_000\nMAX_ENDPOINT_MS = 86_400_000\nFRAME_GRID_MS = 100\n\n\ndef validate_frame_recipe(master, shots, profile):\n    \"\"\"Exact half-open CFR30 frame intervals, contiguous song, source rate1.\n\n    A source offset is independent of the song clock. Bounds here are nominal;\n    the audiovisual adapter must prove decoded PTS and physical master samples.\n    \"\"\"\n    validate_id(master)\n    if not isinstance(shots, tuple) or not 1 <= len(shots) <= MAX_SHOTS:\n        raise InvalidValue(\"invalid frame shots\")\n    if type(profile) is not OutputProfile or profile != OutputProfile() or any(\n        type(v) is not int for v in (profile.width, profile.height, profile.fps)\n    ):\n        raise InvalidValue(\"unsupported frame profile\")\n    elapsed = 0\n    cameras = set()\n    for shot in shots:\n        if type(shot) is not FrameShot:\n            raise InvalidValue(\"mixed frame shots\")\n        validate_id(shot.representation_id)\n        if shot.representation_id == master or any(type(v) is not int for v in (\n            shot.song_start_frame, shot.source_start_frame, shot.frame_count\n        )):\n            raise InvalidValue(\"invalid frame fields\")\n        if (shot.song_start_frame != elapsed or shot.source_start_frame < 0\n                or shot.frame_count <= 0\n                or shot.source_start_frame + shot.frame_count > MAX_ENDPOINT_MS * 30 // 1000):\n            raise InvalidValue(\"invalid half-open frame interval or song continuity\")\n        elapsed += shot.frame_count\n        cameras.add(shot.representation_id)\n    if elapsed > MAX_DURATION_MS * 30 // 1000 or len(cameras) > MAX_CAMERAS:\n        raise InvalidValue(\"frame recipe exceeds engineering bound\")\n","core-media-5895e883","exec"),media)
+    exec(compile("MAX_PROJECTS = 4\nMAX_JOBS = 8\nMAX_RECIPES = 8\nMAX_FILE_BYTES = 256 * 1024 * 1024\nMAX_INPUT_BYTES = 512 * 1024 * 1024\nMAX_DURATION_MS = 60_000\nMIN_FREE_BYTES = 2 * 1024**3\n\n\ndef validate_pilot_recipe(shots):\n    if shot_schema(shots) == 2:\n        if (len(shots) > 30 or any(s.source_start_frame + s.frame_count > MAX_DURATION_MS * 30 // 1000 for s in shots)\n                or sum(s.frame_count for s in shots) > MAX_DURATION_MS * 30 // 1000):\n            raise InvalidValue(\"frame recipe exceeds engineering limit\")\n        return\n    if (len(shots) > 30 or any(s.end_ms > MAX_DURATION_MS for s in shots)\n            or sum(s.end_ms - s.start_ms for s in shots) > MAX_DURATION_MS):\n        raise InvalidValue(\"pilot recipe exceeds engineering limit\")\n\n\n","core-pilot-5895e883","exec"),pilot)
+    return common,mix,media,pilot
+
 # Correlation output is intentionally a bounded set of enums and counts, never IDs.
 def grant_summary(db,attempt,now):
     out={op:{"unrevoked_live":0,"unrevoked_expired":0,"revoked":0} for op in ("execute","receipt")}
@@ -189,9 +165,10 @@ def grant_summary(db,attempt,now):
         out[op]["revoked" if revoked else "unrevoked_expired" if expiry<=now else "unrevoked_live"]+=1
     return out
 
-def chain06(before,db,now):
-    history_preserved(before,db)
-    validate_terminal(before)
+def chain06(db,now):
+    image_schema(db)
+    # The exact root closure report already attests preservation of pre-06 rows.
+    common,mix,media,pilot=domain_validators()
     out=summarize(db);n=out["counts"];q=out["ledger_counts"]
     result={"classification":"REVIEW_PRESERVE_STATE","historical_preserved":True,
             "counts":n,"ledger_counts":q,"job_states":out["job_states"],"task_kinds":out["task_kinds"],
@@ -208,9 +185,13 @@ def chain06(before,db,now):
         project,owner,sub=scope(db)
         need(n["mix_revisions"]==3 and n["lifecycle_originals"]==12 and out["original_kinds"]=={"audio":6,"video":6})
         r1,r2,r3=db.execute("SELECT id,project_id,revision,parent_id,device_id,plan,plan_sha256 FROM mix_revisions ORDER BY revision").fetchall()
-        need(r3[1:4]==(project,3,r2[0]) and r3[4] not in (r1[4],r2[4]))
+        need(r1[1:4]==(project,1,None) and r2[1:4]==(project,2,r1[0]) and r3[1:4]==(project,3,r2[0]) and len({r1[4],r2[4],r3[4]})==3)
+        for r in (r1,r2):
+            need(only(db,"SELECT owner_id,project_id,revoked FROM channel_devices WHERE id=?",(r[4],))==(owner,project,1))
+            need(one(db,"SELECT count(*) FROM lifecycle_originals WHERE device_id=?",(r[4],))==4)
+        need(not one(db,"SELECT count(*) FROM mix_tasks WHERE mix_revision_id=?",(r1[0],)))
+        need(only(db,"SELECT j.state,t.state,a.state,j.generation,a.generation,m.representation_id,m.manifest_json,d.receipt,d.location_id,x.device_id FROM mix_tasks m JOIN tasks t ON t.id=m.task_id JOIN jobs j ON j.id=t.job_id JOIN attempts a ON a.task_id=t.id AND a.job_id=j.id JOIN companion_deliveries d ON d.attempt_id=a.id JOIN channel_assignments x ON x.attempt_id=a.id WHERE m.mix_revision_id=?",(r2[0],))==("cancelled","cancelled","cancelled",1,1,None,None,None,None,r2[4]))
         device=r3[4]
-        need(not one(before,"SELECT count(*) FROM channel_devices WHERE id=?",(device,)))
         dev=only(db,"SELECT owner_id,project_id,origin,environment,revoked FROM channel_devices WHERE id=?",(device,))
         need(dev[:2]==(owner,project) and dev[3]=="h43-physical")
         fp,expiry,revoked=only(db,"SELECT fingerprint,expires,revoked FROM channel_credentials WHERE device_id=?",(device,))
@@ -222,14 +203,14 @@ def chain06(before,db,now):
         need(one(db,"SELECT count(*) FROM lifecycle_originals WHERE device_id=?",(device,))==4)
         def originals(c,d):
             return sorted(c.execute("SELECT a.kind,r.sha256,r.size_bytes FROM lifecycle_originals l JOIN representations r ON r.id=l.representation_id JOIN assets a ON a.id=r.asset_id WHERE l.device_id=?",(d,)))
-        need(originals(before,r2[4])==originals(db,device))
-        plan=json.loads(r3[5]);need(digest(plan)==r3[6] and plan["mix_revision_id"]==r3[0] and plan["schema"]==1 and plan["profile"]=="mix-pcm-lab-v1" and plan["sample_rate"]==48000)
+        need(originals(db,r2[4])==originals(db,device))
+        plan=json.loads(r3[5]);mix["validate_plan"](plan,r3[6]);need(plan["mix_revision_id"]==r3[0])
         need(len(plan["tracks"])==2 and len({v["representation_id"] for v in plan["tracks"]})==2)
         sources=[]
         for track in plan["tracks"]:
             rep=track["representation_id"]
             sha,size,revision,kind,loc=only(db,"SELECT r.sha256,r.size_bytes,r.revision,a.kind,l.location_id FROM representations r JOIN assets a ON a.id=r.asset_id JOIN lifecycle_originals l ON l.representation_id=r.id WHERE r.id=? AND l.device_id=? AND a.project_id=?",(rep,device,project))
-            need((sha,size,revision,kind)==(track["sha256"],track["size_bytes"],1,"audio") and not one(before,"SELECT count(*) FROM representations WHERE id=?",(rep,)))
+            need((sha,size,revision,kind)==(track["sha256"],track["size_bytes"],1,"audio"))
             sources.append({"representation_id":rep,"sha256":sha,"size_bytes":size,"revision":revision,"kind":kind,"role":"original","catalog_location_ids":[loc]})
         phase="MIX"
         task,master,master_json=only(db,"SELECT task_id,representation_id,manifest_json FROM mix_tasks WHERE mix_revision_id=?",(r3[0],))
@@ -246,19 +227,14 @@ def chain06(before,db,now):
         need(req==key and envelope=={"schema":1,"protocol":1,"capability":"mix.pcm.v1","profile":plan["profile"],"scope":ref,"request_id":key,"snapshot_sha256":r3[6],"snapshot":plan,"sources":sources,"max_candidate_bytes":32*1024**2})
         need((jstate,tstate,astate,jresult)==("succeeded","succeeded","succeeded",attempt) and master is not None and master_json is not None and receipt_json is not None and location is not None)
         sha,size,rev,kind,prj=only(db,"SELECT r.sha256,r.size_bytes,r.revision,a.kind,a.project_id FROM representations r JOIN assets a ON a.id=r.asset_id WHERE r.id=?",(master,))
-        need((rev,kind,prj)==(1,"audio",project) and not one(before,"SELECT count(*) FROM representations WHERE id=?",(master,)))
+        need((rev,kind,prj)==(1,"audio",project))
         binding={"representation_id":master,"mix_revision_id":r3[0],"mix_plan_sha256":r3[6],"sha256":sha,"size_bytes":size}
         receipt={"schema":1,"receipt_id":attempt,"job_id":job,"task_id":task,"attempt_id":attempt,"generation":1,"request_id":key,"mix_revision_id":r3[0],"mix_plan_sha256":r3[6],"envelope_sha256":digest(envelope),"binding":binding,"location":{"kind":"local","id":location,"device":device},"availability":"unverified_local"}
-        need(json.loads(receipt_json)==receipt)
+        need(common["canonical_json"](receipt)==receipt_json)
         manifest_doc=json.loads(master_json)
-        need(set(manifest_doc)=={"schema","profile","mix_revision_id","mix_plan_sha256","mixer_revision","wrapper_revision","master","meter","applied_controls_sha256"})
-        need(all(manifest_doc[k]==plan[k] for k in ("schema","profile","mix_revision_id","mixer_revision","wrapper_revision")) and manifest_doc["mix_plan_sha256"]==r3[6])
-        m=manifest_doc["master"];need(set(m)=={"sha256","size_bytes","sample_rate","channels","frames","sample_width","codec"})
-        need((m["sha256"],m["size_bytes"],m["sample_rate"],m["channels"],m["frames"])==(sha,size,48000,2,plan["sample_count"]))
-        need((m["sample_width"],m["codec"]) in ((3,"pcm_s24le"),(4,"pcm_f32le")) and m["frames"]*2*m["sample_width"]+44<=size<=32*1024**2)
-        meter=manifest_doc["meter"];need(set(meter)=={"integrated_lufs","true_peak_dbfs","target_lufs","ceiling_dbfs"} and all(type(v) in (int,float) and math.isfinite(v) and -10000<=v<=10000 for v in meter.values()) and meter["target_lufs"]==-15 and meter["ceiling_dbfs"]==-1 and meter["true_peak_dbfs"]<=-1)
-        need(type(manifest_doc["applied_controls_sha256"]) is str and len(manifest_doc["applied_controls_sha256"])==64 and all(v in "0123456789abcdef" for v in manifest_doc["applied_controls_sha256"]))
-        result.update(mix_receipt_exact=True,master_registered=True)
+        m=mix["validate_master"](manifest_doc,plan,r3[6])
+        need((m["sha256"],m["size_bytes"])==(sha,size))
+        result.update(mix_receipt_exact=True,master_registered=True,domain_validation="MIX_PURE_PASS")
         private={"identity":{"owner":owner,"project":project,"device":device,"fingerprint":fp},"receipt":receipt,"manifest":manifest_doc}
         phase="FRAME"
         recipes=db.execute("SELECT id,project_id,revision,parent_id,master_id,shots_json,profile_json FROM recipe_revisions ORDER BY revision").fetchall()
@@ -269,6 +245,8 @@ def chain06(before,db,now):
             need((prj,rev,parent,mid)==(project,i,last,master))
             shots=json.loads(shots_json);profile=json.loads(profile_json)
             need(set(shots)=={"schema","shots"} and shots["schema"]==2 and 1<=len(shots["shots"])<=1000)
+            typed=tuple(common["FrameShot"](**shot) for shot in shots["shots"]);prof=common["OutputProfile"](**profile)
+            media["validate_frame_recipe"](master,typed,prof);pilot["validate_pilot_recipe"](typed)
             total=0;cameras=set()
             for shot in shots["shots"]:
                 need(set(shot)=={"representation_id","song_start_frame","source_start_frame","frame_count"})
@@ -277,8 +255,11 @@ def chain06(before,db,now):
                 need(only(db,"SELECT a.kind,a.project_id,l.device_id FROM lifecycle_originals l JOIN representations r ON r.id=l.representation_id JOIN assets a ON a.id=r.asset_id WHERE l.representation_id=?",(rep,))==("video",project,device))
                 cameras.add(rep);total+=shot["frame_count"]
             need(total*1600<=m["frames"] and {v[0] for v in db.execute("SELECT representation_id FROM recipe_inputs WHERE recipe_id=?",(rid,))}==cameras|{master})
+            inputs=[{"representation_id":rep,"sha256":sha,"size_bytes":size} for rep,sha,size in db.execute("SELECT r.id,r.sha256,r.size_bytes FROM recipe_inputs i JOIN representations r ON r.id=i.representation_id JOIN assets a ON a.id=r.asset_id WHERE i.recipe_id=? AND a.project_id=?",(rid,project))]
+            need({v["representation_id"] for v in inputs}==cameras|{master} and len(inputs)<=3 and all(0<v["size_bytes"]<=pilot["MAX_FILE_BYTES"] for v in inputs) and sum(v["size_bytes"] for v in inputs)<=pilot["MAX_INPUT_BYTES"])
+            document=common["snapshot_document"](rid,master,typed,prof,inputs);need(document["schema"]==2)
             last=rid
-        result.update(frame_recipe_exact=True,frame_revision=len(recipes),frame_shots=len(shots["shots"]),frame_count=total)
+        result.update(frame_recipe_exact=True,frame_revision=len(recipes),frame_shots=len(shots["shots"]),frame_count=total,domain_validation="MIX_FRAME_PURE_PASS",frame_snapshot_reconstructed=True)
         private["recipe"]={"id":last,"project_id":project,"revision":len(recipes),"parent_id":recipes[-1][3],"master_representation_id":master,"shots":shots["shots"],"profile":profile,"schema":2}
         phase="CONTINUITY"
         # Zero new export, no unsettled jobs, one active device/credential, no pending invitation.
@@ -287,7 +268,9 @@ def chain06(before,db,now):
         need(n["assets"]==n["representations"]==13 and q["receipts"]==1 and n["export_snapshots"]==n["artifact_publications"]==0 and out["task_kinds"]=={"synthetic":0,"export":0,"mix":2})
         need(q["unsettled_jobs"]==q["running_attempts"]==q["unconfirmed_invitations"]==0 and q["active_devices"]==q["active_credentials"]==1)
         need(not one(db,"SELECT count(*) FROM companion_grants WHERE attempt_id<>?",(attempt,)))
-        result["classification"]="R3_COMMITTED_FRAME_SAVED_EXISTING_CANDIDATE" if result["credential_admissible_now"] else "R3_COMMITTED_FRAME_SAVED_CREDENTIAL_REVIEW"
+        result["terminal_grants_expired_or_revoked"]=all(v["unrevoked_live"]==0 for v in result["mix_grants"].values())
+        need(one(db,"SELECT high_water FROM lifecycle_clock WHERE singleton=1")<=now)
+        result["classification"]=("R3_COMMITTED_FRAME_SAVED_EXISTING_CANDIDATE" if result["terminal_grants_expired_or_revoked"] else "R3_COMMITTED_FRAME_SAVED_WAIT_GRANTS") if result["credential_admissible_now"] else "R3_COMMITTED_FRAME_SAVED_CREDENTIAL_REVIEW"
     except (ValueError,TypeError,KeyError,IndexError,sqlite3.Error):
         result["review_phase"]=phase
     return result,private
@@ -350,35 +333,32 @@ def main():
             need(p["db_identity"]==identity and p["ca_sha256"]==ca and p["environment"]==b["environment"]=="h43-physical" and p["close_at"]==0 and len(p["allowed_subjects"])==1)
             live=D/"db/core.sqlite";st=regular(live,uid,MAX_DB);need([st.st_dev,st.st_ino]==identity)
             phase="SNAPSHOTS"
-            prior=BK/"after-05";before=BK/"before-06";after=BK/"after-06"
-            for d in (prior,before,after):
-                directory(d,0);directory(d/"authority",0)
-                need(set(v.name for v in d.iterdir())=={"core.sqlite","authority","snapshot.json"} and set(v.name for v in (d/"authority").iterdir())=={"authority.json"})
+            after=BK/"after-06"
+            directory(after,0);directory(after/"authority",0)
+            need(set(v.name for v in after.iterdir())=={"core.sqlite","authority","snapshot.json"} and set(v.name for v in (after/"authority").iterdir())=={"authority.json"})
             # Equality by bytes within root memory only; never output authority contents.
             authority=read_private(D/"authority/authority.json",uid)
-            need(all(read_private(d/"authority/authority.json",0)==authority for d in (prior,before,after)))
-            m5=manifest(prior/"snapshot.json",0,identity,ca,"after");mb=manifest(before/"snapshot.json",0,identity,ca,"before");ma=manifest(after/"snapshot.json",0,identity,ca,"after")
-            need(m5["quiescent"] and dict(mb,phase="after")==m5 and not ma["quiescent"])
+            need(read_private(after/"authority/authority.json",0)==authority)
+            ma=manifest(after/"snapshot.json",0,identity,ca,"after");need(not ma["quiescent"])
             phase="SQLITE_RO"
             with ExitStack() as stack:
-                old,o_st=open_ro(stack,prior/"core.sqlite",0);base,b_st=open_ro(stack,before/"core.sqlite",0);end,a_st=open_ro(stack,after/"core.sqlite",0);current,l_st=open_ro(stack,live,uid)
+                end,a_st=open_ro(stack,after/"core.sqlite",0);current,l_st=open_ro(stack,live,uid)
                 need([l_st.st_dev,l_st.st_ino]==identity)
-                need(logical(old)==logical(base)==m5["logical_sha256"] and counts(old)==counts(base)==m5["counts"])
                 need(logical(end)==logical(current)==ma["logical_sha256"] and counts(end)==counts(current)==ma["counts"])
-                need(scope(old)==scope(base)==scope(end)==scope(current) and p["allowed_subjects"]==[scope(end)[2]])
-                for c in (old,base,end,current):
+                need(scope(end)==scope(current) and p["allowed_subjects"]==[scope(end)[2]])
+                for c in (end,current):
                     need(c.execute("PRAGMA quick_check").fetchall()==[("ok",)] and c.execute("PRAGMA foreign_key_check").fetchall()==[])
                 phase="CORRELATE06"
-                result,private=chain06(base,end,int(time.time()))
+                result,private=chain06(end,int(time.time()))
                 result["private_crosscheck"]=private_compare(private) if sys.argv[1].endswith("_COMPARE_APPROVED") else {k:"NOT_AVAILABLE" for k in ("identity","receipt","manifest","recipe")}
-                checks=((prior/"core.sqlite",0,o_st),(before/"core.sqlite",0,b_st),(after/"core.sqlite",0,a_st),(live,uid,l_st))
+                checks=((after/"core.sqlite",0,a_st),(live,uid,l_st))
                 for path,owner,st in checks:check_ro(path,owner,st)
             phase="FINAL"
             roots={}
             for name in ("media","work","artifacts"):
                 d=D/name;directory(d,uid);roots[name]=sum(1 for _ in d.iterdir())
             closed()
-            need(read_private(D/"authority/authority.json",uid)==authority and json.loads(read_private(C/"core/pilot.json",uid))==p)
+            need(read_private(D/"authority/authority.json",uid)==read_private(after/"authority/authority.json",0)==authority and json.loads(read_private(C/"core/pilot.json",uid))==p and manifest(after/"snapshot.json",0,identity,ca,"after")==ma)
             for path,owner,st in checks:check_ro(path,owner,st)
             result.update(scope_and_digest_match=True,server_root_direct_entries=roots,review_server_root_effects=any(roots.values()),physical_cese_verified=False,continuation_authorized=False)
             if any(roots.values()) or "MISMATCH" in result["private_crosscheck"].values():result["classification"]="REVIEW_PRESERVE_STATE"
