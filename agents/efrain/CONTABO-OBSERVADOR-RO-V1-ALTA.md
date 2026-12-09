@@ -1,4 +1,7 @@
 # Contabo — observador administrativo RO v1: paquete y alta agrupada R2
+
+**DOCUMENTO HISTÓRICO — NO EJECUTAR.** Alta v1c alcanzó lector pero STOP SELECTOR; rollback y auth denied PASS. R2 ya fue leída y aceptada. Nuevo [candidato v1d / inventario físico / pines](CONTABO-OBSERVADOR-RO-V1D-DIFERIDO.md) corrige exclusivamente before-recovery04 con after-recovery04; activación diferida hasta MP4 y nuevo GO. No repetir loader R2, alta, permisos ni usar pines históricos de este documento. Conservar diseño/rollback/gates como referencia.
+
 09/12/2026 · Efrain-005 · [GO preparación FER/Alfred-008](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7535314962) · [propuesta previa](CONTABO-DELEGACION-RO-ALFRED.md).
 **GO técnico preparación. NO GO alta real, cambio permisos, cuenta/clave, ejecución root, instalación o WAN.** Pendiente dictamen independiente focal y aceptación explícita FER del paquete exacto. No ejecutar los pasos futuros todavía.
 
