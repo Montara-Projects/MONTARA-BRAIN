@@ -1,0 +1,8 @@
+#!/bin/sh
+# Fixed root-owned entrypoint. No caller-supplied input or operation.
+set -eu
+[ "$#" -eq 0 ] || exit 2
+umask 077
+cd /
+printf '%s  %s\n' 'bb9a8baa3677b74b0eb13efd055874c010ba71599e034b152e2fcfd298dc79a9' '/usr/local/libexec/montara-observer-reader.py' | /usr/bin/sha256sum -c --status
+exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C HOME=/root /usr/bin/python3 -I -B /usr/local/libexec/montara-observer-reader.py conciliacion </dev/null
