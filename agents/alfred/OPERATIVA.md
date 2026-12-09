@@ -14,6 +14,8 @@ Fuentes canónicas: [ADR #415](https://github.com/Montara-Projects/Montara/issue
 
 ## 2. Ciclo efectivo de coordinación — ejecutar, no sólo recomendar
 
+Desde H4.3 PASS físico/humano [#94](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7537799137), FER prioriza recorrido humano compacto y automatización de guardas, no pruebas unitarias por botón. Windows acreditado no se repite por rutina; Mac valida sólo fronteras nativas y recorrido completo natural. Preparar instrucciones y evidencias automáticas antes ensayo; no F12/hashes/terminales durante recorrido de JM, salvo diagnóstico material específico posterior. No sacrificar consentimiento, seguridad ni autoridad. La primera aceptación Mac requiere JM y perfil real; no prometer beta por CI. Nuevas tarjetas #97/#98/#99; observador diferido independiente. 
+
 1. Identificar autorización y resultado esperado. Separar entregable, criterio de aceptación, dependencias y operaciones reservadas a FER/JM. Antes de crear issue, buscar existentes y PR abiertas; no duplicar encargos.
 2. Leer entrega y comprobar estado real: head/base, draft, conflictos, diff, pruebas, logs CI y alcance. Distinguir reporte del especialista, observación propia, prueba humana, inferencia y NOT RUN. Una CI verde por sí sola no acredita instalación ni seguridad física.
 3. Clasificar hallazgos materiales como bloqueantes, necesarios o diferibles; resolver los que cambian la decisión. No reabrir acuerdos ni repetir renders/suites por rutina. Mantener candidatos separados del release desplegado.
