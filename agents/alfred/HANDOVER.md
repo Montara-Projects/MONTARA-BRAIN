@@ -1,5 +1,7 @@
 # Alfred — relevo vigente 008
 
+Identidad: Alfred-008
+
 ## Fase H4.4 — mandato vigente FER 09/12/2026
 [Windows #94 cerrado](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7537874252) por PASS técnico/humano; Mac transferido a [#97 Compi-005](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/97), [#98 Efrain-005](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98) y [#99 WORK-010](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/99) auditor independiente. Panel #2 readback DC2664226 exit0: #94 Done, #97/98/99 In Progress P1. Próximo: FER activa 3 chats, Alfred recoge entregas, integra delta mínimo sin reabrir Windows. Paquete ordinario Mac nativo, recorrido compacto (sin F12/hash/terminales durante ensayo), aprovechar plan #85, H3.6 ARM64 runner y physical.py darwin; update.ps1 específico Windows. Perfil real JM aún no comprobado, requiere consentimiento JM y eventual sonda única; no Mac físico acreditado, no beta comercial. No acceder/instalar/distribuir/abrir WAN/gastos/medios reales sin autorización aplicable. Primera aceptación sintética; Work recomienda hoja de ruta beta y Editor JM. No activar otras especialidades hasta delta material. GitHub histórico anterior conservado.
 
