@@ -1,2 +1,2 @@
 # Only dedicated observer. Exact digest and empty argument list.
-montara-observer ALL=(root) NOPASSWD: NOSETENV: sha256:de157db25756c87d1c95152ad8837d10a72c40627fae54ae8b3c24dc284cf9f7 /usr/local/sbin/montara-h43-inspect-state "", sha256:de157db25756c87d1c95152ad8837d10a72c40627fae54ae8b3c24dc284cf9f7 /usr/local/sbin/montara-h43-inspect-closed ""
+montara-observer ALL=(root) NOPASSWD: NOSETENV: sha256:9b2cffa9fb29e58db8f53d430769774265a6440d3e0598abd7b8fecd92248ffc /usr/local/sbin/montara-h43-inspect-state "", sha256:3775b8b4bac8a3236bf047ca091d16c08d23f56d6360f0d5e72c60e0137bb56b /usr/local/sbin/montara-h43-inspect-closed ""
