@@ -87,8 +87,13 @@ def services_closed():
 def latest_pair(names):
     before=set();after=set()
     for n in names:
+        # Exact sealed historical recovery04, consumed by window05.
+        # It is not a numbered WAN pair; never open, move or select it here.
+        if n=="after-recovery04":continue
         m=re.fullmatch(r"(before|after)-([0-9]{2})",n)
-        if m:(before if m[1]=="before" else after).add(int(m[2]))
+        if m:
+            bucket=before if m[1]=="before" else after
+            number=int(m[2]);need(number not in bucket);bucket.add(number)
         elif n.startswith(("before-","after-")):raise Guard()
     need(bool(before|after))
     latest=max(before|after)
