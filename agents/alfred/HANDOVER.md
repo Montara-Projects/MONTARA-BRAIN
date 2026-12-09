@@ -1,6 +1,9 @@
 # Alfred — relevo vigente 008
 
-## Observador RO — NO GO temporal focal
+## Observador RO — GO definitivo técnico, pendiente alta real
+[QA definitivo](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7536070543) · [aceptación Alfred](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7536118790). Candidato b7e92c76, runbook a6b266ef, cuatro v1c exactos staged cotejados, dispatcher/sshd v1 intactos, CI48196675823 SUCCESS. No nueva ronda QA. GO específico FER pendiente alta principal dedicado/key local/dos grants literales RO/R2 puntual; preflight real y gate login/sudo/negativas/BUSY/revocación/audit/admin intacto, rollback acotado. No usar v1b. Nada instalado ni permisos/cuenta/key aplicados. Plan PR71 puede autorizarse sin build/instalación/WAN.
+
+## Observador RO — antecedente NO GO temporal focal (resuelto)
 [QA7535845834](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7535845834) · [mandato corrección](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7535877342). Único bloqueante selector latest_pair rechaza after-recovery04 histórico legítimo, ambos comandos STOP. Efrain sólo exclusión exacta nombres históricos acreditados, conservar rechazo desconocidos/incompletos, prueba focal recovery04+06+07→07 y nuevos pines lector/wrappers/sudoers/runbook/staging. No mover backups, no modificar SSH/dispatcher/privilegios. QA sólo delta final. R2 puntual GO técnico independiente, agrupar alta tras aceptación y GO FER. PR71 MAIN y CI PASS intactas. No alta/clave/permisos/build/WAN.
 
 ## Observador RO v1 y plan MAIN — preparados
