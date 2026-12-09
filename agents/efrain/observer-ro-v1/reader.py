@@ -141,6 +141,7 @@ def logical(db):
 def schema(db):
     rows=tuple(db.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name"))
     need({r[1] for r in rows if r[0]=="table"}==TABLES and all(r[0] in ("table","index") for r in rows))
+    need(all(r[0]!="table" or (type(r[3]) is str and r[3].lstrip().upper().startswith("CREATE TABLE")) for r in rows))
     return rows
 def dbstat(p,uid):
     need(not any(os.path.lexists(str(p)+s) for s in ("-wal","-shm","-journal")))
@@ -209,7 +210,8 @@ def reconcile(window,proof,pin):
             directory(D/name,uid);roots[name]=len(bounded_entries(D/name,16384))
         result={"counts":q,"export_tasks":export,"live_grants":grants,"credential_min_remaining_s":margin,"roots":roots,"durable_delta":durable,"ephemeral_delta":{k:v for k,v in diff.items() if k in EPHEMERAL},"recipe":recipe_delta(a,diff),"live_matches_after":True,"history":proof["history"],"recorded_continuity":proof["recorded_continuity"]}
     need(dbstat(prior/"core.sqlite",0)==bs and dbstat(after/"core.sqlite",0)==as_ and dbstat(live,uid)==ls)
-    need(json_private(prior/"snapshot.json",0,8192)==bm and json_private(after/"snapshot.json",0,8192)==am and private(D/"authority/authority.json",uid)==authority)
+    need(json_private(prior/"snapshot.json",0,8192)==bm and json_private(after/"snapshot.json",0,8192)==am and private(D/"authority/authority.json",uid)==authority and all(private(d/"authority/authority.json",0)==authority for d in (prior,after)))
+    need(all(len(bounded_entries(D/n,16384))==count for n,count in roots.items()))
     need(pins()==pin and services_closed() and root_report(window)==proof)
     result["classification"]="REVIEW" if durable or any(roots.values()) or grants or q["unsettled_jobs"] or q["running_attempts"] or q["unconfirmed_invitations"] or (q["active_credentials"] and margin<=3900) or proof["history"]!="PASS" or proof["recorded_continuity"] in ("REVIEW","MISSING") else "NO_NEW_DURABLE_EFFECTS"
     return result
