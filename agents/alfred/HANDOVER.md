@@ -1,5 +1,8 @@
 # Alfred — relevo vigente 008
 
+## R2 aceptada, BUILD PR71 iniciado
+[FER aceptación y alcance build](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7536499020). R2 vigente aceptada, conservar R1, no save/mezcla. Build/Verify ordinario privado MAIN18c462d7/tree c1b43a13 iniciado DC Windows PID19088, decisión privada exacta creada con helper histórico sellado, marcador PR71_PRIVATE_BUILD_DECISION=PASS. Consultar PID19088 (no repetir); cierre aún no acreditado. Sin activación/Edge/WAN/AV. Alta RO GO FER, root stage seis pins PASS, clave pública staged exacta; preparar preflight política viva y candidato SSH sin cambios efectivos, luego alta y gate real. No repetir R2 ni QA.
+
 ## R2 conciliación física PASS — aceptación de cortes pendiente
 [Evidencia y decisión](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7536386458). FER ejecutó lector R2 exacto una vez: PASS_READ_ONLY, after07/live match, scope/CA, latest2 parentR1 exacto, master R3 vigente, mismos inputs3/profile/master, domain válido/snapshot reconstruido. R2_VALID_CONTENT_CHANGED_REVIEW: 180→180 frames, 2→2 shots, cambios frame_count2/song_start_frame1/source_start_frame1/representation_id0, sin añadidos/retirados. Origen POST/STOP NOT_ESTABLISHED. Conservar ambas, recomendar latest R2, pendiente aceptación FER; no restore/save/mezcla/repetir lector. Stage root observador seis pins PASS y visudo parsed OK, directorio exacto montara-observer-v1.TscpUdhg (privado root); no alta/permisos aún. PLAN PR71 físico PASS. Pendiente política efectiva y alta/gate; SSH admin funciona pero sudo -n NO, no introducir password en conector. No más especialistas ni WAN.
 
