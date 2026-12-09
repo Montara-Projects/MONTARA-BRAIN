@@ -4,5 +4,5 @@ set -eu
 [ "$#" -eq 0 ] || exit 2
 umask 077
 cd /
-printf '%s  %s\n' '834b41e6983c8e097780faa8e9db4d6a1a279700299289980f6bb9f1c5db52a7' '/usr/local/libexec/montara-observer-reader.py' | /usr/bin/sha256sum -c --status
+printf '%s  %s\n' '5adf80bfba9d64b7631ae1b37e8dee8e8cee0eef70c05bcbdb137f50a039762f' '/usr/local/libexec/montara-observer-reader.py' | /usr/bin/sha256sum -c --status
 exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C HOME=/root /usr/bin/python3 -I -B /usr/local/libexec/montara-observer-reader.py estado </dev/null
