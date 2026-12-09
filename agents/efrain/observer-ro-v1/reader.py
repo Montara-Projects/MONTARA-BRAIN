@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
-"""Montara observer v1. Installed twice under fixed root-owned command names.
-Read-only H4.3 metadata, no caller-selected paths, commands or SQL.
+"""Montara observer v1. Root-owned shared reader, not a sudo target.
+Two fixed wrappers supply a literal operation; no caller-selected paths/SQL.
 """
 import fcntl, hashlib, json, os, pwd, re, signal, sqlite3, ssl, stat, subprocess, sys, time
 from contextlib import ExitStack, closing
@@ -11,7 +11,7 @@ D=Path("/var/lib/montara-h43")
 C=Path("/etc/montara-h43")
 BK=Path("/var/lib/montara-h43-backups")
 LOCK=Path("/run/lock/montara-wan-web.lock")
-COMMANDS={"montara-h43-inspect-state":"estado","montara-h43-inspect-closed":"conciliacion"}
+OPERATIONS=frozenset(("estado","conciliacion"))
 UNITS=tuple("montara-"+p+"-"+n+".service" for p in ("h43","wan") for n in ("core","ingress","relay"))
 INTERLOCKS=tuple(Path("/run/montara-"+p+s) for p in ("h43","wan") for s in ("-authorized","-mtls-authorized"))+(Path("/run/systemd/system/montara-h43-relay.service.d"),)
 ENV={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LC_ALL":"C","HOME":"/root"}
@@ -235,8 +235,8 @@ def emit(operation,status,details):
     need(len(raw)<=16384)
     print(raw,flush=True)
 def main():
-    operation=COMMANDS.get(Path(sys.argv[0]).name)
-    if os.geteuid()!=0 or operation is None or len(sys.argv)!=1 or not sys.flags.isolated:return 2
+    if os.geteuid()!=0 or len(sys.argv)!=2 or sys.argv[1] not in OPERATIONS or not sys.flags.isolated or not sys.flags.dont_write_bytecode:return 2
+    operation=sys.argv[1]
     os.umask(0o077);os.chdir("/");sys.dont_write_bytecode=True
     # Overall bounded resource/time budget, fail closed. No mutable state.
     signal.signal(signal.SIGALRM,lambda *_:(_ for _ in ()).throw(Guard()))
