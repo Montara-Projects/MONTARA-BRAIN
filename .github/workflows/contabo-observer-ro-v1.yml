@@ -1,0 +1,37 @@
+name: Observer RO v1
+on:
+  push:
+    branches: ['efrain-005/contabo-observer-ro-v1']
+    paths: ['agents/efrain/observer-ro-v1/**','.github/workflows/contabo-observer-ro-v1.yml']
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -I -B agents/efrain/observer-ro-v1/test-observer.py
+      - name: Parse policy in disposable runner, no login or privilege installation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          P="$PWD/agents/efrain/observer-ro-v1"
+          sudo /usr/sbin/visudo -cf "$P/sudoers"
+          T=$(mktemp -d)
+          trap 'rm -rf -- "$T"' EXIT
+          ssh-keygen -q -t ed25519 -N '' -f "$T/fixture_host_key"
+          sudo install -d -m0755 /run/sshd
+          printf 'HostKey %s\nPermitUserEnvironment no\nUsePAM yes\n' "$T/fixture_host_key" >"$T/base"
+          cat "$T/base" "$P/sshd.conf" >"$T/candidate"
+          sudo /usr/sbin/sshd -t -f "$T/candidate"
+          sudo /usr/sbin/sshd -T -f "$T/candidate" -C user=montara-observer,host=localhost,addr=127.0.0.1 >"$T/observer"
+          for line in 'authenticationmethods publickey' 'passwordauthentication no' 'kbdinteractiveauthentication no' 'authorizedkeysfile /etc/ssh/montara-observer.keys' 'authorizedkeyscommand none' 'forcecommand /usr/local/libexec/montara-observer-dispatch' 'disableforwarding yes' 'allowtcpforwarding no' 'allowagentforwarding no' 'x11forwarding no' 'permittunnel no' 'permittty no' 'permituserrc no' 'permituserenvironment no'; do
+            grep -Fxq "$line" "$T/observer"
+          done
+          sudo /usr/sbin/sshd -T -f "$T/candidate" -C user=other,host=localhost,addr=127.0.0.1 >"$T/other"
+          sudo /usr/sbin/sshd -T -f "$T/base" -C user=other,host=localhost,addr=127.0.0.1 >"$T/base-other"
+          cmp "$T/other" "$T/base-other"
+          echo OBSERVER_POLICY_PARSE=PASS VISUDO SSHD_MATCH_OTHER_UNCHANGED SYNTHETIC_RUNNER_ONLY NO_LOGIN NO_SERVICE_START
