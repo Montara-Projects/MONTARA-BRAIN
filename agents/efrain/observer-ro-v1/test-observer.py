@@ -10,16 +10,40 @@ def load(n):
 ns=load("reader.py");dispatch=load("dispatch.py")
 reader=(P/"reader.py").read_bytes()
 sha=hashlib.sha256(reader).hexdigest()
-expected='# Only dedicated observer. Exact digest and empty argument list.\nmontara-observer ALL=(root) NOPASSWD: NOSETENV: sha256:'+sha+' /usr/local/sbin/montara-h43-inspect-state "", sha256:'+sha+' /usr/local/sbin/montara-h43-inspect-closed ""\n'
+wrappers={name:(P/name).read_bytes() for name in ("inspect-state","inspect-closed")}
+wrapper_hash={name:hashlib.sha256(raw).hexdigest() for name,raw in wrappers.items()}
+expected='# Only dedicated observer. Exact digest and empty argument list.\nmontara-observer ALL=(root) NOPASSWD: NOSETENV: sha256:'+wrapper_hash["inspect-state"]+' /usr/local/sbin/montara-h43-inspect-state "", sha256:'+wrapper_hash["inspect-closed"]+' /usr/local/sbin/montara-h43-inspect-closed ""\n'
 assert (P/"sudoers").read_text()==expected
+# Linux descriptor execution really changes interpreter argv[0]. Fixed wrapper
+# does not depend on it. Substitute only fixture path and fixture digest.
+with tempfile.TemporaryDirectory() as d:
+    fixture=Path(d)/"shared-reader.py"
+    fixture.write_text('import sys,json\nprint(json.dumps(sys.argv[1:]))\n')
+    digest=hashlib.sha256(fixture.read_bytes()).hexdigest()
+    for name,op in (("inspect-state","estado"),("inspect-closed","conciliacion")):
+        raw=wrappers[name].decode("ascii")
+        assert raw.count(sha)==1 and raw.count("/usr/local/libexec/montara-observer-reader.py")==2
+        assert raw.endswith(" "+op+" </dev/null\n")
+        wrapper=Path(d)/name;wrapper.write_text(raw.replace(sha,digest).replace("/usr/local/libexec/montara-observer-reader.py",str(fixture)));wrapper.chmod(0o755)
+        fd=os.open(wrapper,os.O_RDONLY)
+        try:
+            os.set_inheritable(fd,True)
+            invoke_fd=[sys.executable,"-I","-B","-c","import os,sys;os.execve(int(sys.argv[1]),sys.argv[2:],os.environ)",str(fd),str(wrapper)]
+            assert json.loads(subprocess.check_output(invoke_fd,pass_fds=(fd,),stdin=subprocess.DEVNULL))==[op]
+            assert subprocess.run(invoke_fd+["extra"],pass_fds=(fd,),stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==2
+        finally:os.close(fd)
+    fixture.write_text("raise SystemExit(99)\n")
+    assert subprocess.run([str(wrapper)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode!=0
+print("OBSERVER_FDEXEC=PASS TWO_FIXED_LITERALS REAL_LINUX_DESCRIPTOR_EXEC ARG_DENIED SHARED_READER_DIGEST_DRIFT_DENIED FIXTURE_PATH_ONLY")
 assert dispatch["COMMANDS"]=={"estado":"/usr/local/sbin/montara-h43-inspect-state","conciliacion":"/usr/local/sbin/montara-h43-inspect-closed"}
 # Policy model from exact reviewed rule: grant only two no-argument commands,
 # same principal + digest. Revoked rule or key never authorizes.
 def permits(principal,key_enabled,rule_enabled,cmd,args,digest,environment=False):
-    return principal=="montara-observer" and key_enabled and rule_enabled and cmd in dispatch["COMMANDS"].values() and args==[] and digest==sha and not environment
+    return principal=="montara-observer" and key_enabled and rule_enabled and cmd in dispatch["COMMANDS"].values() and args==[] and digest==wrapper_hash["inspect-state" if cmd.endswith("-state") else "inspect-closed"] and not environment
 for label,path in dispatch["COMMANDS"].items():
-    assert dispatch["select"](label)==path and permits("montara-observer",True,True,path,[],sha)
-    for scenario in [("other",True,True,path,[],sha,False),("montara-observer",False,True,path,[],sha,False),("montara-observer",True,False,path,[],sha,False),("montara-observer",True,True,path,["x"],sha,False),("montara-observer",True,True,path,[],"0"*64,False),("montara-observer",True,True,path,[],sha,True)]:
+    valid_hash=wrapper_hash["inspect-state" if label=="estado" else "inspect-closed"]
+    assert dispatch["select"](label)==path and permits("montara-observer",True,True,path,[],valid_hash)
+    for scenario in [("other",True,True,path,[],valid_hash,False),("montara-observer",False,True,path,[],valid_hash,False),("montara-observer",True,False,path,[],valid_hash,False),("montara-observer",True,True,path,["x"],valid_hash,False),("montara-observer",True,True,path,[],"0"*64,False),("montara-observer",True,True,path,[],valid_hash,True)]:
         assert not permits(*scenario)
 for cmd in (None,"","estado "," estado","estado\n","estado;id","estado --help","conciliacion /etc/passwd","/bin/sh","scp -t .","internal-sftp","\x00","ESTADO","\u00e9stado","A"*8192):
     assert dispatch["select"](cmd) is None
@@ -177,7 +201,7 @@ assert ssh.count("Match User montara-observer")==1 and "Match all" in ssh
 for exact in ("AuthenticationMethods publickey","PasswordAuthentication no","KbdInteractiveAuthentication no","AuthorizedKeysFile /etc/ssh/montara-observer.keys","AuthorizedKeysCommand none","ForceCommand /usr/local/libexec/montara-observer-dispatch","DisableForwarding yes","AllowTcpForwarding no","AllowAgentForwarding no","X11Forwarding no","PermitTunnel no","PermitTTY no","PermitUserRC no"):
     assert exact in ssh
 print("OBSERVER_RO_FOCAL=PASS TWO_LITERAL_COMMANDS REVOKED_KEY_OR_RULE_DENIED ARG_ENV_DIGEST_DENIED DISPATCH_DEVNULL SCOPE_CLOSED_PAIR DDL12_DELTA_RECIPE_METADATA QUERY_ONLY NO_ID_OUTPUT")
-for name in ("reader.py","dispatch.py","sshd.conf","sudoers"):
+for name in ("reader.py","dispatch.py","sshd.conf","sudoers","inspect-state","inspect-closed"):
     raw=(P/name).read_bytes()
     print("PIN",name,len(raw),hashlib.sha256(raw).hexdigest(),hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
 print("REAL_HOST=0 PERMISSIONS_APPLIED=0 REAL_SSH_AUTH=0 REAL_SUDO_EXECUTION=0 R2_PHYSICAL=0 BUILD=0 WAN=0")
