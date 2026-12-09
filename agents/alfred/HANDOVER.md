@@ -1,5 +1,8 @@
 # Alfred — relevo vigente 008
 
+## Observador RO — NO GO temporal focal
+[QA7535845834](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7535845834) · [mandato corrección](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7535877342). Único bloqueante selector latest_pair rechaza after-recovery04 histórico legítimo, ambos comandos STOP. Efrain sólo exclusión exacta nombres históricos acreditados, conservar rechazo desconocidos/incompletos, prueba focal recovery04+06+07→07 y nuevos pines lector/wrappers/sudoers/runbook/staging. No mover backups, no modificar SSH/dispatcher/privilegios. QA sólo delta final. R2 puntual GO técnico independiente, agrupar alta tras aceptación y GO FER. PR71 MAIN y CI PASS intactas. No alta/clave/permisos/build/WAN.
+
 ## Observador RO v1 y plan MAIN — preparados
 [Entrega Efrain](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7535698721) · [aceptación y mandato QA](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7535794644). Seis archivos staged exactos a GitHub146e6f2f, CI48194664927/job147931181070 SUCCESS, usar v1b para reader/wrappers/sudoers y v1 dispatcher/sshd según runbook f54eb1f8 (NO primera variante). SSH dedicado dos literales RO, no alta/clave/permisos reales; pendiente revisión focal Quasimodo y GO explícito alta/lectura R2. Agrupar una sesión admin legítima, preflight política viva, pines, R2 una vez, gate real y rollback limitado; no automatizar contraseñas. MAIN18c462d7 CI48191915481 SUCCESS; plan d43932d8 listo, físico PLAN/Build aún no autorizados ni ejecutados. No reabrir PR71 ni repetir AV. R2, paquete/Edge y readmisión específica aún pendientes.
 
