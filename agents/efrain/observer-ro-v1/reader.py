@@ -90,6 +90,10 @@ def latest_pair(names):
         # Exact sealed historical recovery04, consumed by window05.
         # It is not a numbered WAN pair; never open, move or select it here.
         if n=="after-recovery04":continue
+        if n=="before-recovery04":
+            # The physical inventory confirms the complete recovery04 pair.
+            # Preserve the old rejection of an unpaired before-recovery04.
+            need("after-recovery04" in names);continue
         m=re.fullmatch(r"(before|after)-([0-9]{2})",n)
         if m:
             bucket=before if m[1]=="before" else after
