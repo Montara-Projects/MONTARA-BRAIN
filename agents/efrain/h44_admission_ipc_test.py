@@ -136,16 +136,26 @@ def main():
     with tempfile.TemporaryDirectory(prefix="h44-root-",dir="/run") as temp:
         t=Path(temp);(t/"close.lock").touch(mode=0o600)
         ready=[];holder={}
+        profile={"authority_mode":"private-beta-v1","environment":"h43-physical","close_at":int(time.time())+260,
+                 "admission":{"schema":1,"window_id":WINDOW,"ingress":"exclusive-vpc-v1","plans":[
+                     {"owner":A.owner,"project":A.project,"association_id":A.association_id,"mode":"existing","device_id":u(10)},
+                     {"owner":B.owner,"project":B.project,"association_id":B.association_id,"mode":"initial","device_id":None}]}}
+        cutoff=int(time.time())+240
+        window_id,plans=W.load_plan(profile,profile["admission"],cutoff)
+        for bad in ({**profile,"authority_mode":"legacy"},{**profile,"admission":{**profile["admission"],"window_id":u(99)}}):
+            try:W.load_plan(bad,profile["admission"],cutoff)
+            except S.Stopped:pass
+            else:raise AssertionError("plan mismatch allowed")
         net=FixtureNetwork(workdir=t,destination=DST,interface="dummy0",
             ingress_uid=101,relay_uid=102,guard=lambda:holder["window"].guard())
-        w=W.Window(workdir=t,network=net,plans=[S.Plan(A,"existing",u(10)),
-            S.Plan(B,"initial")],window_id=WINDOW,cutoff=int(time.time())+240,
+        w=W.Window(workdir=t,network=net,plans=plans,window_id=window_id,cutoff=cutoff,
             core_uid=CU,core_gid=CG,guard=lambda:True,ready=lambda:ready.append(True))
         holder["window"]=w
         saved=N.clean(N.nft_all());v4=N.ipt_save();v6=N.ipt_save(6);ufw=N.ufw_added()
         times=[]
         try:
             w.start();assert ready==[True]
+            assert W._private_json(t/"h44-ipc.json")["socket"]==list(w.server.identity)
             assert net.desired=={} and not net.rules
             server=w.server
             a=event()
@@ -181,10 +191,18 @@ def main():
             assert net.rules==set() and net.desired=={}
             # Wrong/replayed initial cannot reopen.
             assert request(server,packet("admit",b))["status"]=="denied"
-            # Admit existing again with fresh challenge, then normal closure.
+            # Admit existing again with fresh challenge, then simulate independent
+            # cutoff owning the same close.lock and retiring the exact socket.
+            # The supervisor must not reopen when it next observes closing.
             a2=event(i=22)
             ack("admit",a2,"pending")
             assert net.rules=={X}
+            # Kernel closure runs under the same lock, independent of server loop.
+            with w.transaction():
+                (t/"closing").touch(mode=0o600)
+                net.deny()
+                W.retire_socket_only(t)
+            assert not w.guard() and not I.PATH.exists()
         finally:
             w.close()
         assert net.stopped and not I.PATH.exists() and not I.PATH.parent.exists()
@@ -203,7 +221,7 @@ def main():
                 W.retire_network_only(t)
         assert N.clean(N.nft_all())==saved and N.ipt_save()==v4 and N.ipt_save(6)==v6
         assert N.ufw_added()==ufw
-        print("H44_IPC_UFW=PASS UID_DAC ROOT_PEER STRICT_FRAME SCOPE_REPLAY REAL_UFW REAL_NFT READBACK EXACT_RETIRE CLOSURE_ONLY")
+        print("H44_IPC_UFW=PASS UID_DAC ROOT_PEER STRICT_FRAME SEALED_PLAN SCOPE_REPLAY REAL_UFW REAL_NFT READBACK EXACT_RETIRE CUTOFF_SOCKET CLOSURE_ONLY")
         print("H44_IPC_TIMINGS_MS="+",".join(f"{op}:{ms}" for op,ms in times))
         print("REAL_CORE=0 REAL_SYSTEMD=0 CONTABO=0 WAN=0 AV=0 ISOLATED_NETNS=1")
 if __name__=="__main__":main()
