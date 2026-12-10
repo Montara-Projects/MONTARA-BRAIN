@@ -170,11 +170,11 @@ class Supervisor:
 
     def _sync(self, now, m):
         self.leases = {s:g for s,g in self.leases.items()
-                       if now < g.epoch_until and m < g.mono_until}
+                       if now + 8 < g.epoch_until and m + 8 < g.mono_until}
         sources = {}
         for g in self.leases.values():
-            deadline = min(g.mono_until, m + g.epoch_until - now,
-                           self.cutoff_mono, m + self.cutoff - now)
+            deadline = math.floor(min(g.mono_until, m + g.epoch_until - now,
+                           self.cutoff_mono, m + self.cutoff - now))
             ip = g.admission.observed_ipv4
             sources[ip] = max(sources.get(ip, 0), deadline)
         self._apply(sources)
@@ -205,8 +205,8 @@ class Supervisor:
         require(e.mode == p.mode and (p.device_id is None or e.device_id == p.device_id))
         require(digest(e.session_hash))
         require(not any(g.admission.device_id == e.device_id for g in self.leases.values()))
-        ip = public_ipv4(e.observed_ipv4)
-        require(type(e.expires_at) is int and now < e.expires_at <=
+        public_ipv4(e.observed_ipv4)
+        require(type(e.expires_at) is int and now + 8 < e.expires_at <=
                 min(e.issued_at + 300, self.cutoff))
         # Consume BEFORE effect; failure never permits replay/reopen.
         self.events.add(e.event_id)
@@ -230,7 +230,7 @@ class Supervisor:
                 (a.challenge,a.mode,a.device_id,a.certificate_sha256,a.session_hash))
         require(e.issued_at >= a.issued_at)
         bounds = (e.credential_until,e.registry_until,e.ca_until)
-        require(all(type(x) is int and now < x for x in bounds))
+        require(all(type(x) is int and now + 8 < x for x in bounds))
         until = min(self.cutoff,*bounds)
         self.events.add(e.event_id)
         self.leases[e.scope] = Lease(a,"active",until,
