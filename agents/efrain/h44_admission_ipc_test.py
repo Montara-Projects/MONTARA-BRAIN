@@ -124,6 +124,11 @@ class FixtureNetwork(N.RootNetwork):
             for f in traceback.extract_tb(exc.__traceback__):
                 print(f"H44_FIXTURE_FAILURE={Path(f.filename).name}:{f.lineno}:{f.name}",flush=True)
             print("H44_FIXTURE_ERROR_TYPE="+type(exc).__name__,flush=True)
+            if self.baseline is not None:
+                import difflib
+                # This namespace has only synthetic fixture rules; print only diff.
+                for line in difflib.unified_diff(self.baseline["v6"],N.ipt_save(6),n=0):
+                    print("H44_FIXTURE_V6_DIFF="+line,flush=True)
             raise
 
 def main():
