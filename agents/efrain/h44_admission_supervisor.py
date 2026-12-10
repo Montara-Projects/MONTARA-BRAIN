@@ -8,6 +8,7 @@ from ipaddress import IPv4Address
 import math
 import re
 import time
+from uuid import UUID
 
 class Rejected(Exception):
     """No admission side effects. Do not retry an uncertain accepted event."""
@@ -20,7 +21,11 @@ def require(ok):
         raise Rejected("admission rejected")
 
 def identifier(s):
-    return type(s) is str and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", s) is not None
+    if type(s) is not str:return False
+    try:
+        u=UUID(s)
+        return u.version==4 and str(u)==s
+    except ValueError:return False
 
 def digest(s):
     return type(s) is str and re.fullmatch(r"[0-9a-f]{64}", s) is not None
@@ -127,6 +132,7 @@ class Supervisor:
         self.cutoff_mono = m + cutoff - now
         self.last_wall, self.last_mono = now, m
         self.leases, self.events, self.challenges = {}, set(), set()
+        self.initial_consumed=set()
         self.closed = False
         # The integration must have armed independent cutoff and verified empty set first.
         self._apply({})
@@ -163,7 +169,10 @@ class Supervisor:
 
     def _apply(self, desired):
         try:
-            self.network.reconcile(desired)
+            live=self.network.reconcile(desired)
+            if not isinstance(live,(set,frozenset)) or not live<=set(desired):
+                raise RuntimeError("network readback invalid")
+            return live
         except Exception:
             self._stop()
             raise Stopped("network reconciliation failed; preserve evidence") from None
@@ -177,15 +186,16 @@ class Supervisor:
                            self.cutoff_mono, m + self.cutoff - now))
             ip = g.admission.observed_ipv4
             sources[ip] = max(sources.get(ip, 0), deadline)
-        self._apply(sources)
+        return self._apply(sources)
 
     def tick(self):
         self._sync(*self._time())
 
     def _common(self, e, now):
+        require(all(identifier(s) for s in (e.scope.owner,e.scope.project,e.scope.association_id)))
         require(e.window_id == self.window_id and e.scope in self.plans)
         require(identifier(e.event_id) and e.event_id not in self.events)
-        require(identifier(e.challenge) and identifier(e.device_id))
+        require(digest(e.challenge) and identifier(e.device_id))
         require(digest(e.certificate_sha256) and type(e.issued_at) is int)
         # No future event; explicit finite transport freshness.
         require(0 <= now - e.issued_at < 300)
@@ -203,6 +213,8 @@ class Supervisor:
                         m < g.mono_until for g in self.leases.values()))
         p = self.plans[e.scope]
         require(e.mode == p.mode and (p.device_id is None or e.device_id == p.device_id))
+        require(e.scope not in self.initial_consumed)
+        require(not any(q.scope!=e.scope and q.device_id==e.device_id for q in self.plans.values()))
         require(digest(e.session_hash))
         require(not any(g.admission.device_id == e.device_id for g in self.leases.values()))
         public_ipv4(e.observed_ipv4)
@@ -211,11 +223,14 @@ class Supervisor:
         # Consume BEFORE effect; failure never permits replay/reopen.
         self.events.add(e.event_id)
         self.challenges.add(e.challenge)
+        if e.mode=="initial":self.initial_consumed.add(e.scope)
         self.leases[e.scope] = Lease(e, "pending", e.expires_at,
             min(self.cutoff_mono, m + e.expires_at - now))
-        self._sync(*self._time())
-        if e.scope not in self.leases:
-            raise Rejected("admission expired before acknowledgement")
+        live=self._sync(*self._time())
+        now,m=self._time()
+        if e.scope not in self.leases or e.observed_ipv4 not in live or now>=e.expires_at:
+            self._stop()
+            raise Stopped("pending readback expired; no acknowledgement")
         return "pending"
 
     def confirm(self, e):
@@ -235,9 +250,11 @@ class Supervisor:
         self.events.add(e.event_id)
         self.leases[e.scope] = Lease(a,"active",until,
                                      min(self.cutoff_mono,m+until-now))
-        self._sync(*self._time())
-        if e.scope not in self.leases:
-            raise Rejected("admission expired before acknowledgement")
+        live=self._sync(*self._time())
+        now,m=self._time()
+        if e.scope not in self.leases or a.observed_ipv4 not in live or now>=until:
+            self._stop()
+            raise Stopped("active readback expired; no acknowledgement")
         return "active"
 
     def retire(self, e):
