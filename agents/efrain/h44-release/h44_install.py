@@ -186,6 +186,7 @@ def install(candidate,expected):
     for p in inp.rglob("*"):
         need(not p.is_symlink() and (p.is_dir() or p.is_file()))
         os.chown(p,0,core.pw_gid);os.chmod(p,0o750 if p.is_dir() else 0o440)
+    need(file_inventory(inp/"bundle")==file_inventory(candidate/"bundle") and sha(inp/"install.sh")==m["install_sha256"])
     # Final path from outset. Core can write only this fresh parent, not releases/.
     SLOT_PARENT.mkdir(mode=0o700);os.chown(SLOT_PARENT,core.pw_uid,core.pw_gid)
     cmd=["systemd-run","--quiet","--wait","--collect","--pipe",
@@ -318,6 +319,7 @@ def main():
             install(a.candidate,a.candidate_sha)
         else:
             need(a.approval=="FER_JM_H44_CLOSED_PROMOTION_APPROVED" and a.plan is not None and a.candidate is None and a.candidate_sha is None)
+            root_private(a.plan.parent)
             promote(B.read_json(a.plan))
     finally:os.close(fd)
 if __name__=="__main__":

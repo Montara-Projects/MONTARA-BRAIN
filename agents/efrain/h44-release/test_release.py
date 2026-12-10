@@ -18,7 +18,7 @@ import verify_input as V
 
 def fixture_inputs(source,ops):
     # Synthetic bytes only. No wheel is produced or installed.
-    files={f"fixture-{i}":b"synthetic" for i in range(14)}
+    files={name:b"synthetic" for name in V.BUNDLE_NAMES}
     wheel="wheels/"+P.CORE_WHEEL;files[wheel]=b"not a wheel"
     inv=lambda d:{k:{"size":len(v),"sha256":P.hashbytes(v)} for k,v in d.items()}
     manifest={"format":1,"scope":"h43-physical-synthetic-attended","core_commit":P.SERVER["commit"],

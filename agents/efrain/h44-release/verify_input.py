@@ -20,6 +20,7 @@ OLD_WHEEL="4bf80e34cb3a97283dd86ddd121e3ad6189a6e779f3de5f8c12f3834c15ee79b"
 INSTALL_BLOB="bf5584cfb23ca243e58c1733f7238c5757190fec"
 OP_NAMES={"h44_admission_ipc.py","h44_admission_network.py","h44_admission_supervisor.py","h44_window_runtime.py",
           "h44_operation.py","h44_install.py","h44_backup.py","h43_backup_donor.py","pins.json"}
+BUNDLE_NAMES=["experiments/owner_h4_3/frame-editor.js","experiments/owner_h4_3/index.html","experiments/owner_h4_3/mix-levels.js","experiments/owner_h4_3/montara.css","experiments/owner_h4_3/owner.js","experiments/remote_h39_credentials/issuer.py","experiments/remote_h39_pilot/core_start_h43.py","experiments/remote_h39_pilot/persistent_issuer.py","oidc.lock","runtime.lock","wheels/cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl","wheels/cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl","wheels/montara_core-0.1.0-py3-none-any.whl","wheels/pycparser-3.12-py3-none-any.whl","wheels/pyjwt-2.15.1-py3-none-any.whl"]
 def need(ok):
     if not ok:raise RuntimeError("private input refused")
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -53,7 +54,7 @@ def verify(raw,expected):
     need(sha(braw)==m["manifest_sha256"])
     bm=doc(braw)
     need(bm["format"]==1 and bm["scope"]=="h43-physical-synthetic-attended" and
-         bm["core_commit"]==SERVER and bm["core_tree"]==TREE and bm["python"]=="3.12.12" and len(bm["files"])==15)
+         bm["core_commit"]==SERVER and bm["core_tree"]==TREE and bm["python"]=="3.12.12" and set(bm["files"])==set(BUNDLE_NAMES))
     need(set(m["ops"])==OP_NAMES)
     expected_names={"candidate.json","bundle/manifest.json","install.sh"}|{"bundle/"+n for n in bm["files"]}|{"ops/"+n for n in OP_NAMES}
     need(set(all_files)==expected_names)

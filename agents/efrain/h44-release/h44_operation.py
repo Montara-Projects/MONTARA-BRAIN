@@ -491,6 +491,7 @@ def main():
     need(a.approval=="FER_JM_H44_WINDOW_APPROVED" and a.plan is not None and a.edge_proof is not None and a.workdir is None)
     fd=os.open(I.LOCK,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
     try:
+        st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and st.st_mode&0o022==0)
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         # SIGTERM follows the same finally path. SIGKILL still leaves cutoff.
         def stop(*_):raise Stopped("emergency signal")
