@@ -16,10 +16,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: 818c962ee6d1775b6a7a4f4303b65706dfc84a18
+          path: core-ipc
+          persist-credentials: false
       - name: Real isolated UFW nft and local IPC
         shell: bash
         run: |
           set -Eeuo pipefail
+          test "$(git -C core-ipc rev-parse HEAD)" = 818c962ee6d1775b6a7a4f4303b65706dfc84a18
           command -v ufw
           command -v nft
           sudo unshare --mount --net --propagation private bash -s -- "$PWD" <<'SH'
@@ -41,5 +48,5 @@ jobs:
           # Establish UFW steady-state before capturing the immutable baseline.
           # Fresh enable differs from reload in default IPv6 limit chains.
           ufw reload >/dev/null
-          H44_ISOLATED_NETNS=1 python3 -I -B "$1/agents/efrain/h44_admission_ipc_test.py"
+          H44_ISOLATED_NETNS=1 H44_CORE_SOURCE="$1/core-ipc" python3 -I -B "$1/agents/efrain/h44_admission_ipc_test.py"
           SH

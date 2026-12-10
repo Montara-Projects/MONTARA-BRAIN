@@ -16,6 +16,10 @@ import h44_admission_ipc as I
 import h44_admission_network as N
 import h44_admission_supervisor as S
 import h44_window_runtime as W
+# Exact source pin verified by the workflow before isolation.
+core_source=Path(os.environ['H44_CORE_SOURCE']).resolve(strict=True)
+sys.path.insert(0,str(core_source/'src'))
+from montara_core.adapters.admission_ipc import SupervisorIPC
 
 def u(n):return f"00000000-0000-4000-8000-{n:012x}"
 def d(n):return f"{n:064x}"
@@ -42,7 +46,7 @@ def retire(a,i):
 
 def packet(op,e):return I.frame({"schema":1,"op":op,"event":e})
 
-def request(server,raw,*,uid=CU,gid=CG,deadline=5,check_dac=False):
+def request(server,raw,*,uid=CU,gid=CG,deadline=5,check_dac=False,core_call=None):
     """Actual Unix peer with a distinct UID; no monkeypatched socket.
     Parent handles at most one connection. Child sends only sanitized result.
     """
@@ -59,23 +63,27 @@ def request(server,raw,*,uid=CU,gid=CG,deadline=5,check_dac=False):
                 except PermissionError:pass
                 else:raise AssertionError("peer modified root-owned socket")
             start=time.monotonic()
-            with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as s:
-                s.settimeout(deadline)
-                s.connect(str(server.path))
-                assert I.peer(s)[1]==0
-                s.sendall(raw);s.shutdown(socket.SHUT_WR)
-                left=deadline-(time.monotonic()-start)
-                if left<=0:raise TimeoutError()
-                s.settimeout(left)
-                header=s.recv(4)
-                if not header:result={"status":"peer_closed"}
-                else:
-                    while len(header)<4:
-                        b=s.recv(4-len(header));assert b;header+=b
-                    n=struct.unpack("!I",header)[0];assert 0<n<=I.LIMIT
-                    data=I._read_exact(s,n,start+deadline)
-                    assert s.recv(1)==b""
-                    result=json.loads(data)
+            if core_call is not None:
+                op,e=core_call
+                result={"status":SupervisorIPC().call(op,e,deadline=start+deadline)}
+            else:
+                with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as s:
+                    s.settimeout(deadline)
+                    s.connect(str(server.path))
+                    assert I.peer(s)[1]==0
+                    s.sendall(raw);s.shutdown(socket.SHUT_WR)
+                    left=deadline-(time.monotonic()-start)
+                    if left<=0:raise TimeoutError()
+                    s.settimeout(left)
+                    header=s.recv(4)
+                    if not header:result={"status":"peer_closed"}
+                    else:
+                        while len(header)<4:
+                            b=s.recv(4-len(header));assert b;header+=b
+                        n=struct.unpack("!I",header)[0];assert 0<n<=I.LIMIT
+                        data=I._read_exact(s,n,start+deadline)
+                        assert s.recv(1)==b""
+                        result=json.loads(data)
             result["elapsed_ms"]=round((time.monotonic()-start)*1000)
         except PermissionError:result={"status":"dac_denied"}
         except (BrokenPipeError,ConnectionResetError):result={"status":"peer_closed"}
@@ -173,7 +181,7 @@ def main():
             assert request(server,packet("admit",dict(a,owner=B.owner)))["status"]=="denied"
             assert net.desired=={} and not net.rules
             def ack(op,e,expect,deadline=5):
-                ans=request(server,packet(op,e),deadline=deadline,check_dac=True)
+                ans=request(server,packet(op,e),deadline=deadline,check_dac=True,core_call=(op,e))
                 assert ans["status"]==expect,(op,ans)
                 times.append((op,ans["elapsed_ms"]))
                 assert ans["elapsed_ms"]<deadline*1000
@@ -223,5 +231,5 @@ def main():
         assert N.ufw_added()==ufw
         print("H44_IPC_UFW=PASS UID_DAC ROOT_PEER STRICT_FRAME SEALED_PLAN SCOPE_REPLAY REAL_UFW REAL_NFT READBACK EXACT_RETIRE CUTOFF_SOCKET CLOSURE_ONLY")
         print("H44_IPC_TIMINGS_MS="+",".join(f"{op}:{ms}" for op,ms in times))
-        print("REAL_CORE=0 REAL_SYSTEMD=0 CONTABO=0 WAN=0 AV=0 ISOLATED_NETNS=1")
+        print("REAL_CORE_IPC_CLIENT=1 CORE_HTTP_MTLS=0 REAL_SYSTEMD=0 CONTABO=0 WAN=0 AV=0 ISOLATED_NETNS=1")
 if __name__=="__main__":main()
