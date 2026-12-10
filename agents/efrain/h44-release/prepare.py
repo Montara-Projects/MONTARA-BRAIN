@@ -6,6 +6,7 @@ The output digest is a candidate, NOT its own acceptance.
 """
 import argparse
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -166,13 +167,30 @@ def materialize_ops(out,ops,donor,recipe):
     write(out/"pins.json",(recipe/"pins.json").read_bytes())
     return bundle_inventory(out)
 
+def pack_candidate(out,candidate):
+    """Fixed regular members, deterministic tar metadata, no runtime or keys."""
+    data={"candidate.json":(out/"candidate.json").read_bytes(),
+          "install.sh":(out/"install.sh").read_bytes(),
+          "bundle/manifest.json":(out/"bundle/manifest.json").read_bytes()}
+    bm=json.loads(data["bundle/manifest.json"])
+    for name in bm["files"]:data["bundle/"+name]=(out/"bundle"/name).read_bytes()
+    for name in candidate["ops"]:data["ops/"+name]=(out/"ops"/name).read_bytes()
+    with tarfile.open(out/"h44-server-private-input.tar",mode="x:",format=tarfile.USTAR_FORMAT) as tar:
+        for name,raw in sorted(data.items()):
+            info=tarfile.TarInfo(name);info.size=len(raw);info.mode=0o600;info.mtime=SERVER["epoch"]
+            tar.addfile(info,io.BytesIO(raw))
+    need((out/"h44-server-private-input.tar").stat().st_size<=16*1024*1024,"transfer bounds")
+    verifier=load_code((HERE/"verify_input.py").read_bytes(),"verify_input")
+    need(verifier["verify"]((out/"h44-server-private-input.tar").read_bytes(),sha(out/"candidate.json"))==data,
+         "independent transfer verification")
+
 def build(a,source,ops,donor):
     need(a.approval==APPROVAL,"separate build authorization")
     need(os.geteuid()!=0 and platform.machine()=="x86_64" and sys.platform=="linux","unprivileged Linux x64")
     need({name for _,name in socket.if_nameindex()}=={"lo"},"offline namespace required")
     pin(a.brain,a.recipe_commit,a.recipe_tree)
     need(gitstr(a.brain,"rev-parse","HEAD")==a.recipe_commit,"recipe checkout pin")
-    for name in ("prepare.py","pins.json",*OPS):
+    for name in ("prepare.py","verify_input.py","pins.json",*OPS):
         need((HERE/name).read_bytes()==obj(a.brain,a.recipe_commit,"agents/efrain/h44-release/"+name),"recipe source drift")
     wh=a.wheelhouse.resolve(strict=True);verify_wheelhouse(wh)
     pt=a.python_tar.resolve(strict=True);regular(pt)
@@ -206,6 +224,7 @@ def build(a,source,ops,donor):
         "recipe_commit":a.recipe_commit,"recipe_tree":a.recipe_tree,**result,
         "install_sha256":sha(out/"install.sh"),"ops":opsrows,"activation":"NOT_AUTHORIZED"}
     write(out/"candidate.json",canonical(candidate))
+    pack_candidate(out,candidate)
     print("H44_SERVER_CANDIDATE_SHA256="+sha(out/"candidate.json"),flush=True)
     print("H44_SERVER_PRIVATE_BUILD=PASS FINAL_ACCEPTANCE_PENDING NO_DEPLOY NO_STATE NO_CLIENT_BUILD",flush=True)
 
