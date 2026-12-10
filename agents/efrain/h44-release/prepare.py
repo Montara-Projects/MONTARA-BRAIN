@@ -25,7 +25,7 @@ PACKAGE="release/wan-h4.3/core-package"
 CORE_WHEEL=CLIENT["wheel"]["file"]
 PY_TAR_SHA="0fc397877213e4016a1505d6b9069cb36fc2d83074eb3f96996b291bafd351d9"
 PY_TAR_SIZE=102451200
-OPS=("h44_operation.py","h44_backup.py")
+OPS=("h44_operation.py","h44_backup.py","h44_install.py")
 APPROVAL="FER_JM_H44_SERVER_PRIVATE_BUILD_APPROVED"
 
 def need(ok,msg):
@@ -170,6 +170,10 @@ def build(a,source,ops,donor):
     need(a.approval==APPROVAL,"separate build authorization")
     need(os.geteuid()!=0 and platform.machine()=="x86_64" and sys.platform=="linux","unprivileged Linux x64")
     need({name for _,name in socket.if_nameindex()}=={"lo"},"offline namespace required")
+    pin(a.brain,a.recipe_commit,a.recipe_tree)
+    need(gitstr(a.brain,"rev-parse","HEAD")==a.recipe_commit,"recipe checkout pin")
+    for name in ("prepare.py","pins.json",*OPS):
+        need((HERE/name).read_bytes()==obj(a.brain,a.recipe_commit,"agents/efrain/h44-release/"+name),"recipe source drift")
     wh=a.wheelhouse.resolve(strict=True);verify_wheelhouse(wh)
     pt=a.python_tar.resolve(strict=True);regular(pt)
     need(pt.stat().st_size==PY_TAR_SIZE and sha(pt)==PY_TAR_SHA,"historical interpreter archive")
@@ -198,7 +202,8 @@ def build(a,source,ops,donor):
     opsrows=materialize_ops(out/"ops",ops,donor,HERE)
     candidate={"format":1,"role":"server-private-beta-v1","server_commit":SERVER["commit"],
         "server_tree":SERVER["tree"],"source_date_epoch":SERVER["epoch"],"client_recipe":CLIENT["recipe_commit"],
-        "client_core":CLIENT["core_commit"],"supervisor_commit":SUP["commit"],**result,
+        "client_core":CLIENT["core_commit"],"supervisor_commit":SUP["commit"],
+        "recipe_commit":a.recipe_commit,"recipe_tree":a.recipe_tree,**result,
         "install_sha256":sha(out/"install.sh"),"ops":opsrows,"activation":"NOT_AUTHORIZED"}
     write(out/"candidate.json",canonical(candidate))
     print("H44_SERVER_CANDIDATE_SHA256="+sha(out/"candidate.json"),flush=True)
@@ -211,14 +216,15 @@ def main():
     p.add_argument("--mode",choices=("plan","build"),default="plan")
     for name in ("wheelhouse","python-tar","out"):p.add_argument("--"+name,type=Path)
     p.add_argument("--approval")
+    p.add_argument("--recipe-commit");p.add_argument("--recipe-tree")
     a=p.parse_args()
     for name in ("core","client","brain"):setattr(a,name,getattr(a,name).resolve(strict=True))
     s,o,d=source_gate(a.core,a.client,a.brain)
     if a.mode=="build":
-        need(all(getattr(a,x) is not None for x in ("wheelhouse","python_tar","out")),"build inputs")
+        need(all(getattr(a,x) is not None for x in ("wheelhouse","python_tar","out","recipe_commit","recipe_tree")),"build inputs")
         build(a,s,o,d)
     else:
-        need(not any(getattr(a,x) is not None for x in ("wheelhouse","python_tar","out","approval")),"plan is read-only")
+        need(not any(getattr(a,x) is not None for x in ("wheelhouse","python_tar","out","approval","recipe_commit","recipe_tree")),"plan is read-only")
         print("H44_RELEASE_PLAN=PASS BUILD=0 INSTALL=0 HOST=0 AV=0 CLIENT_REBUILD=0")
 if __name__=="__main__":
     try:main()
