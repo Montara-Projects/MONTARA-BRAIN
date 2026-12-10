@@ -38,5 +38,8 @@ jobs:
           ufw default deny incoming >/dev/null
           ufw default allow outgoing >/dev/null
           ufw --force enable >/dev/null
+          # Establish UFW steady-state before capturing the immutable baseline.
+          # Fresh enable differs from reload in default IPv6 limit chains.
+          ufw reload >/dev/null
           H44_ISOLATED_NETNS=1 python3 -I -B "$1/agents/efrain/h44_admission_ipc_test.py"
           SH
