@@ -1,0 +1,23 @@
+name: H44 B supervisor delta
+on:
+  push:
+    branches: ['efrain-006/h44-supervisor-b']
+    paths:
+      - 'agents/efrain/h44_admission_*.py'
+      - '.github/workflows/h44-supervisor-b.yml'
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Supervisor and exact command delta
+        run: python3 -I -B agents/efrain/h44_admission_test.py
+      - name: Kernel nft in isolated namespace
+        run: |
+          command -v nft
+          sudo unshare --net -- env H44_ISOLATED_NETNS=1 python3 -I -B "$PWD/agents/efrain/h44_admission_test.py" --kernel
