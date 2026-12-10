@@ -321,7 +321,7 @@ class RootNetwork:
         guard=nft_table();base_check(guard,self.n)
         all_rules=nft_all();preflight_hooks(all_rules)
         v4,v6,added=ipt_save(),ipt_save(6),ufw_added()
-        assert not any(TAG in x for row in added for x in row)
+        assert not any(any(tag in x for tag in (TAG,"montara-h43-","montara-wan73-","montara-wan77-")) for row in added for x in row)
         self.baseline={"guard":guard,"nft":all_rules,"v4":v4,"v6":v6,"added":added}
         self._write("h44-baseline.json",{"network":self.n,**self.baseline})
         self._journal()
@@ -391,7 +391,7 @@ class RootNetwork:
         # first when a source changes, preserving shared NAT union.
         remove=self.rules-wanted
         if remove:
-            kept={ip:d for ip,d in self.desired.items() if ip in wanted}
+            kept={ip:desired[ip] for ip in self.rules & wanted}
             self._need_guard()
             set_replace(kept,self.mono)
             self.desired=kept
@@ -422,16 +422,26 @@ class RootNetwork:
             self.desired=dict(desired)
         current=self._verify(self.desired,self.rules)
         assert all(ip in current or deadline-self.mono()<=8 for ip,deadline in desired.items())
+        return frozenset(current)
 
     def deny(self):
         # Closure remains callable after cutoff. Exact own handles only.
         if self.baseline is None:return
-        s,rs=verify_aug(nft_table(),self.n,self.baseline["guard"])
+        a=nft_table();sets,rs,base=split_guard(a)
+        if not sets and not rs:
+            assert clean(a)==clean(self.baseline["guard"])
+            return
+        assert len(sets)==1 and len(rs)==2
+        s=sets[0]
+        assert s["name"]==SET and s["family"]=="inet" and s["table"]==TABLE
+        assert s["type"]=="ipv4_addr" and s["size"]==2 and set(s["flags"])=={"timeout"}
         if self.handles is not None:
             assert {q["comment"]:q["handle"] for q in rs}==self.handles
+        else:
+            verify_aug(a,self.n,self.baseline["guard"])
         run("nft","flush","set","inet",TABLE,SET,timeout=2)
-        assert not elements(verify_aug(nft_table(),self.n,self.baseline["guard"])[0])
         self.desired={}
+        assert not elements(verify_aug(nft_table(),self.n,self.baseline["guard"])[0])
 
     def stop_origin(self):
         failed=False
@@ -439,3 +449,82 @@ class RootNetwork:
             try:run("systemctl","stop",unit)
             except Exception:failed=True
         if failed:raise RuntimeError("origin closure review")
+
+
+    def retire(self):
+        """Only after verified origin stop; do not touch unrelated or ambiguous rules.
+        May be used after crash by a closure-only instance loaded from the journal.
+        Never reopen, restore data or revoke a Companion here.
+        """
+        for unit in UNITS:
+            assert run("systemctl","show",unit,"-p","MainPID","--value").strip()=="0"
+            assert run("systemctl","show",unit,"-p","ActiveState","--value").strip()=="inactive"
+        self.deny()
+        assert self.baseline is not None
+        added,v4=ufw_added(),ipt_save()
+        extra=ordered_extra(self.baseline["added"],added)
+        kernel=ordered_extra(self.baseline["v4"],v4)
+        present=set()
+        for row in extra:
+            hits=[ip for ip in self.requested if exact_added(row,self._params(ip))]
+            assert len(hits)==1 and hits[0] not in present
+            present.add(hits[0])
+        assert len(present)<=2 and len(kernel)==len(present)
+        self._verify_ufw(present)
+        for ip in sorted(present):
+            run("ufw","--force","delete",*spec(self._params(ip)))
+            present.remove(ip)
+            self._verify_ufw(present)
+        self.rules=set()
+        a=nft_table();sets,own,base=split_guard(a)
+        if sets or own:
+            s,rs=verify_aug(a,self.n,self.baseline["guard"])
+            assert not elements(s)
+            if self.handles is not None:
+                assert {q["comment"]:q["handle"] for q in rs}==self.handles
+            assert all(type(q["handle"]) is int and q["handle"]>0 for q in rs)
+            batch([f'delete rule inet {TABLE} {q["chain"]} handle {q["handle"]}' for q in rs]+
+                  [f"delete set inet {TABLE} {SET}"])
+        assert clean(nft_table())==clean(self.baseline["guard"])
+        assert clean(nft_all())==clean(self.baseline["nft"])
+        self._verify_ufw(set())
+        self.armed=False
+        self._journal()
+
+    @classmethod
+    def for_closure(cls,workdir):
+        """Read only root-owned immutable baseline and root journal.
+        The caller is the existing independent cutoff helper under the close lock.
+        No opening guard is supplied, so this instance cannot arm or admit.
+        """
+        assert os.geteuid()==0
+        t=Path(workdir);st=t.lstat()
+        assert t.resolve()==t and stat.S_ISDIR(st.st_mode) and st.st_uid==0
+        assert stat.S_IMODE(st.st_mode)==0o700
+        def read(name,limit):
+            fd=os.open(t/name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            with os.fdopen(fd,"rb") as f:
+                st=os.fstat(f.fileno())
+                assert stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1
+                assert stat.S_IMODE(st.st_mode)==0o600 and 0<st.st_size<=limit
+                raw=f.read(limit+1);assert len(raw)==st.st_size
+            return json.loads(raw)
+        baseline=read("h44-baseline.json",2*1024*1024)
+        assert set(baseline)=={"network","guard","nft","v4","v6","added"}
+        n=baseline.pop("network");assert set(n)=={"dst","iface","iu","ru"}
+        obj=cls(workdir=t,destination=n["dst"],interface=n["iface"],
+                ingress_uid=n["iu"],relay_uid=n["ru"],guard=lambda:False)
+        base_check(baseline["guard"],obj.n)
+        j=read("h44-network-journal.json",32768)
+        assert set(j)=={"handles","requested","rules"}
+        assert j["handles"] is None or (
+            set(j["handles"])=={ITAG,OTAG} and
+            all(type(v) is int and v>0 for v in j["handles"].values()))
+        assert type(j["requested"]) is list and type(j["rules"]) is list
+        assert len(j["requested"])<=128 and len(j["rules"])<=2
+        obj.requested={public_ipv4(x) for x in j["requested"]}
+        obj.rules={public_ipv4(x) for x in j["rules"]}
+        assert obj.rules<=obj.requested and len(obj.rules)==len(j["rules"])
+        assert len(obj.requested)==len(j["requested"])
+        obj.handles=j["handles"];obj.baseline=baseline
+        return obj
