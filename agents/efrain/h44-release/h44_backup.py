@@ -209,7 +209,10 @@ def snapshot(workdir,slot,window_id,mode,pin,identity,prior_digest="-"):
 # Immutable evidence rows. Mutable registry/lease rows are reviewed separately
 # by stable identity, not assumed byte-equal or silently restored.
 IMMUTABLE=("accounts","projects","oidc_identities","remote_issued_keys",
-           "recipe_revisions","recipe_inputs","mix_revisions","export_snapshots")
+           "recipe_revisions","recipe_inputs","mix_revisions","export_snapshots",
+           "assets","representations","media_locations","lifecycle_originals",
+           "jobs","tasks","attempts","companion_tasks","channel_assignments",
+           "mix_tasks","artifact_publications")
 def history(before,after,profile):
     """Conservative structural gate. REVIEW never triggers restore/retry.
     No proof of new audiovisual result or user acceptance is claimed.
@@ -226,6 +229,10 @@ def history(before,after,profile):
             ("companion_deliveries","attempt_id,receipt"," WHERE receipt IS NOT NULL")):
             q="SELECT "+cols+" FROM "+table+where
             need(not (Counter(old.execute(q))-Counter(new.execute(q))))
+        # Historical revocations may never become active again.
+        for table,key in (("channel_devices","id"),("channel_credentials","fingerprint")):
+            q="SELECT "+key+" FROM "+table+" WHERE revoked=1"
+            need(set(old.execute(q))<=set(new.execute(q)))
         ids=new.execute("SELECT issuer,subject,account_id FROM oidc_identities").fetchall()
         need(len(ids)<=2 and all(i[0]=="https://accounts.google.com" and i[1] in profile["allowed_subjects"] for i in ids))
         need(one(new,"SELECT count(*) FROM jobs WHERE state IN ('queued','running')")==0)
