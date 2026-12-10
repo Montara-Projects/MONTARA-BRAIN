@@ -139,6 +139,9 @@ class NetworkTests(unittest.TestCase):
                 with self.assertRaises((AssertionError,S.Rejected)):
                     N.set_replace(desired,lambda:100)
             run.assert_not_called()
+    def test_near_kernel_expiry_not_acknowledgeable(self):
+        s={"elem":[{"elem":{"val":X,"timeout":10,"expires":0}}]}
+        self.assertEqual(N.elements(s),{X:0})
     def test_exact_order_preservation(self):
         self.assertEqual(N.ordered_extra([1,2,3],[1,4,2,3,5]),[4,5])
         with self.assertRaises(AssertionError):N.ordered_extra([1,2],[2,1])
@@ -158,6 +161,7 @@ class NetworkTests(unittest.TestCase):
         trace=[]
         n._journal=lambda:trace.append(("journal",set(n.requested)))
         n._verify=lambda desired,ips:dict(desired)
+        n._own=lambda:({"elem":[{"elem":{"val":ip,"timeout":int(d-100),"expires":int(d-100)}} for ip,d in n.desired.items()]},[])
         n._verify_ufw=lambda ips:[]
         n._route=n._params
         def run(*a,**kw):trace.append(a);return ""
