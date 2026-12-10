@@ -80,7 +80,8 @@ def request(server,raw,*,uid=CU,gid=CG,deadline=5,check_dac=False):
         except PermissionError:result={"status":"dac_denied"}
         except (BrokenPipeError,ConnectionResetError):result={"status":"peer_closed"}
         except Exception as e:result={"status":"error","kind":type(e).__name__}
-        os.write(wr,json.dumps(result).encode());os.close(wr);os._exit(0)
+        try:os.write(wr,json.dumps(result).encode())
+        finally:os.close(wr);os._exit(0)
     os.close(wr)
     try:
         # A DAC-denied peer may not reach accept at all.
@@ -116,6 +117,14 @@ def base_fixture():
 class FixtureNetwork(N.RootNetwork):
     # Only service process lifecycle is a double: actual UFW/nft/route/readback.
     def stop_origin(self):self.stopped=True
+    def reconcile(self,desired):
+        try:return super().reconcile(desired)
+        except Exception as exc:
+            import traceback
+            for f in traceback.extract_tb(exc.__traceback__):
+                print(f"H44_FIXTURE_FAILURE={Path(f.filename).name}:{f.lineno}:{f.name}",flush=True)
+            print("H44_FIXTURE_ERROR_TYPE="+type(exc).__name__,flush=True)
+            raise
 
 def main():
     base_fixture()
