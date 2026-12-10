@@ -92,7 +92,8 @@ def source_gate(core,client,brain):
     d=P["donor_window"]
     raw=obj(brain,d["commit"],d["path"])
     need(blob(raw)==d["blob"] and hashbytes(raw)==d["sha256"],"window donor pin")
-    need(b'data-admission=' in s["experiments/owner_h4_3/index.html"],"integrated B HTML")
+    # HTML stays neutral in source; Alfred alone pins the B flag at Edge.
+    need(b'admission-v1' in s["experiments/owner_h4_3/owner.js"],"integrated B browser source")
     print("H44_RELEASE_SOURCE=PASS SERVER_TREE CLIENT_EXACT OLD_WHEEL_PIN MIXED_MAIN_DENIED SIX_WHEEL_LOCK OPS_DONOR",flush=True)
     return s,ops,raw
 
