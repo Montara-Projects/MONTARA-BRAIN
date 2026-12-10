@@ -3,7 +3,7 @@
 | Identidad | Área | Estado inicial |
 |---|---|---|
 | Archi | Arquitectura y contratos | Activo · generación 003 |
-| Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 005 |
+| Efrain | Infraestructura, despliegue y reproducibilidad | Designado · generación 006 (activación pendiente en chat) |
 | Eugenia | Engine y rendimiento | Activo · generación 003 |
 | Compi | Companion e integración local | Activo · generación 005 |
 | Quasimodo | QA, regresiones y validación | Activo · generación 003 |
@@ -39,3 +39,5 @@ Efrain-005: activado expresamente por FER el 07/12/2026, Efrain-004 relevado. [H
 Eugenia-003: activación efectiva confirmada expresamente por FER el 07/12/2026. Eugenia-002 relevada, [entrega final y CI](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/90#issuecomment-7480597163), [histórico final 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/52ba19ef0fdad0a0e2df4ce0a2860aa5ca8e8483/agents/eugenia/HANDOVER.md). [HANDOVER](eugenia/HANDOVER.md), [OPERATIVA](eugenia/OPERATIVA.md). Un escritor; colaborar con Compi #94, no repetir AV acreditada. FER mantiene chats Chrome y Work auditor, sin Codex ni automatizaciones de activación. Desktop Commander principal (Windows/Oracle), MCPENROUZ reserva por cuota, EXZA en desuso. SentinelX Contabo conserva permisos vigentes. — Alfred-007
 
 Compi-005: sucesor designado por FER el 08/12/2026 tras agotarse la conversación 004. Compi-004 relevado; última entrega PR70 y consumidor release04 conservadas. [Histórico final 004](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/65130668166b8102649f9a75552101180db69b89/agents/compi/HANDOVER.md), [operativa final 004](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/65130668166b8102649f9a75552101180db69b89/agents/compi/OPERATIVA.md), [HANDOVER sucesor](compi/HANDOVER.md), [OPERATIVA](compi/OPERATIVA.md). Activación efectiva FER confirmada 08/12 en entrega Compi-005 7525599051; un escritor en misma rama PR70, [única corrección focal](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/94#issuecomment-7525192255). No ejecución del encargo por 004 después del límite, no merge/build/WAN. — Alfred-007
+
+Efrain-006: sucesor designado por FER 10/12/2026 al agotarse chat 005 antes de iniciar nuevo encargo. Efrain-005 relevado definitivamente. [Histórico final 005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/b5a5e5914e178f616cc48f8e2a59eb5932ccf839/agents/efrain/HANDOVER.md), [operativa final 005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/b5a5e5914e178f616cc48f8e2a59eb5932ccf839/agents/efrain/OPERATIVA.md), [HANDOVER](efrain/HANDOVER.md), [OPERATIVA](efrain/OPERATIVA.md), [activación](efrain/ACTIVACION-006.md). #98 continúa, #32/#34 diferidos conservados; no nuevo encargo ni duplicidad. Activación efectiva mediante prompt FER. — Alfred-008
