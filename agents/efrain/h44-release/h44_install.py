@@ -105,7 +105,7 @@ def inventory(path,*,installed=False):
         if installed and rel=="installed-h44.json":continue
         s=p.lstat()
         if installed:
-            need(s.st_uid==0 and s.st_gid==core.pw_gid and s.st_mode&0o022==0)
+            need(s.st_uid==0 and s.st_gid==core.pw_gid and (stat.S_ISLNK(s.st_mode) or s.st_mode&0o022==0))
         if stat.S_ISLNK(s.st_mode):
             q=p.resolve(strict=True)
             need(q.is_relative_to(path) or q.is_relative_to(Path("/opt/montara-wan/python")))
@@ -133,6 +133,7 @@ def verify_candidate(candidate,expected):
     root_private(candidate);root_file(candidate/"candidate.json",0o600)
     need(digest(expected) and sha(candidate/"candidate.json")==expected)
     m=json.loads((candidate/"candidate.json").read_bytes())
+    need(re.fullmatch(r"[a-f0-9]{40}",m["recipe_commit"]) is not None and re.fullmatch(r"[a-f0-9]{40}",m["recipe_tree"]) is not None)
     need(m["format"]==1 and m["role"]=="server-private-beta-v1" and m["activation"]=="NOT_AUTHORIZED" and
          m["server_commit"]==SERVER["commit"] and m["server_tree"]==SERVER["tree"] and
          m["source_date_epoch"]==SERVER["epoch"] and m["client_recipe"]==CLIENT["recipe_commit"] and
@@ -198,7 +199,9 @@ def install(candidate,expected):
          "/bin/bash",str(inp/"install.sh"),str(inp/"bundle"),m["manifest_sha256"],
          SERVER["commit"],SERVER["tree"],str(py),str(SLOT)]
     # No root shell, config/CA/DB access or client install.
-    run(*cmd,timeout=200,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    log=candidate/"install-private.log"
+    with log.open("xb") as f:
+        run(*cmd,timeout=200,stdout=f,stderr=f)
     B.closed_units()
     need(set(p.name for p in SLOT_PARENT.iterdir())=={"server"})
     inventory(SLOT)
@@ -243,6 +246,7 @@ def promotion_delta(old_profile,old_unit,subjects):
     """Pure source delta. Exact old profile, no downgrade, no new DB/CA."""
     need(type(subjects) is list and len(subjects)==2 and len(set(subjects))==2 and
          all(type(x) is str and re.fullmatch(r"[\x21-\x7e]{1,255}",x) for x in subjects))
+    need(set(old_profile)=={"environment","allowed_subjects","authority_dir","ca_sha256","client_ca","server_cert","server_key","service_name","service_port","remote_port","db_identity","close_at"})
     need(old_profile["close_at"]==0 and old_profile["environment"]=="h43-physical" and
          old_profile["db_identity"] is not None and "admission" not in old_profile and
          "authority_mode" not in old_profile and len(old_profile["allowed_subjects"])==1 and
