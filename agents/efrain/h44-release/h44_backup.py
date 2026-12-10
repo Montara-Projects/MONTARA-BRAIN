@@ -12,6 +12,7 @@ import pwd
 import re
 import shutil
 import sqlite3
+import ssl
 import stat
 import subprocess
 import tempfile
@@ -95,7 +96,7 @@ def prior(prior_plan,pin,identity):
     need(sha(path/"authority/authority.json")==sha(D/"authority/authority.json"))
     return m["logical_sha256"]
 
-def cohort_and_plan(db,profile,plan,deadline,mode):
+def cohort_and_plan(db,profile,plan,deadline,mode,origin):
     """Focal live preflight only. No credential refresh, no old AV checks.
     Existing credential must be valid past the full window plus margin.
     The actual TLS leaf and registry are revalidated by Core at admission.
@@ -125,14 +126,20 @@ def cohort_and_plan(db,profile,plan,deadline,mode):
         if q["mode"]=="existing":
             # Exact confirmed current leaf/ledger join from admission-v1.
             rows=db.execute(
-                "SELECT c.expires FROM channel_devices d JOIN channel_credentials c ON c.device_id=d.id "
+                "SELECT c.expires,c.fingerprint,i.certificate FROM channel_devices d JOIN channel_credentials c ON c.device_id=d.id "
                 "JOIN remote_issued_keys k ON k.fingerprint=c.fingerprint "
                 "JOIN remote_invitations i ON i.certificate_sha256=c.fingerprint "
                 "WHERE d.owner_id=? AND d.project_id=? AND d.id=? AND d.revoked=0 AND c.revoked=0 "
-                "AND d.environment='h43-physical' AND c.expires=k.expires "
+                "AND d.environment='h43-physical' AND d.origin=? AND c.expires=k.expires "
                 "AND i.owner_id=d.owner_id AND i.project_id=d.project_id AND i.device_id=d.id AND i.confirmed=1",
-                (owner,project,device)).fetchall()
+                (owner,project,device,origin)).fetchall()
             need(len(rows)==1 and rows[0][0]>deadline+300)
+            expiry,fp,pem=rows[0]
+            need(hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()==fp)
+            # Effective certificate validity, not merely registry timestamp.
+            subprocess.run(["/usr/bin/openssl","x509","-noout","-checkend",str(max(0,deadline+300-now))],
+                input=pem.encode("ascii"),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                timeout=3,check=True)
         else:
             need(q["mode"]=="initial" and device is None)
             # First JM association only; no accidental re-enrolment or fallback.

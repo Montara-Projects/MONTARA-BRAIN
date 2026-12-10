@@ -117,6 +117,7 @@ def inventory(path,*,installed=False):
     return rows
 
 def file_inventory(path):
+    s=path.lstat();need(path.resolve()==path and stat.S_ISDIR(s.st_mode) and s.st_uid==0 and s.st_mode&0o022==0)
     result={}
     for p in sorted(path.rglob("*")):
         s=p.lstat()
@@ -310,6 +311,7 @@ def main():
     a=parser.parse_args()
     fd=os.open(LOCK,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
     try:
+        st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and st.st_mode&0o022==0)
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if a.mode=="install":
             need(a.approval=="FER_JM_H44_SERVER_INSTALL_APPROVED" and a.candidate is not None and a.plan is None)

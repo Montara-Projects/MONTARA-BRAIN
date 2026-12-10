@@ -7,6 +7,7 @@ import contextlib
 import fcntl
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import pwd
@@ -203,6 +204,21 @@ def close_lock(t,seconds=30):
         yield
     finally:os.close(fd)
 
+@contextlib.contextmanager
+def cutoff_lock(t):
+    acquired=False
+    try:
+        with close_lock(t):
+            acquired=True
+            yield
+    except Exception:
+        if not acquired:
+            for unit in (RELAY,ING,CORE):
+                try:I.run("systemctl","stop",unit,timeout=20,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                except Exception:pass
+            print("H44_CUTOFF_LOCK=REVIEW ORIGIN_STOP_ATTEMPTED NO_REOPEN",flush=True)
+        raise
+
 def relay_material(t,destination):
     p=Path("/opt/montara-wan/stage/recipe/nginx.conf.in")
     I.root_file(p)
@@ -244,8 +260,10 @@ def close_window(t):
     def attempt(fn):
         try:fn()
         except Exception as e:result.append(type(e).__name__)
-    with close_lock(t):
-        (t/"closing").touch(mode=0o600,exist_ok=True)
+    # Fence new effects before lock acquisition. If a command stalls under
+    # the lock, stop origins independently; do not retire ambiguous rules.
+    (t/"closing").touch(mode=0o600,exist_ok=True)
+    with cutoff_lock(t):
         has_net=os.path.lexists(t/"h44-baseline.json")
         if has_net:attempt(lambda:N.RootNetwork.for_closure(t).deny())
         def clear_marker(p):
@@ -274,7 +292,7 @@ def close_window(t):
                     I.run("systemctl","daemon-reload",timeout=30)
             attempt(clear_relay)
         def final_network():
-            initial=B.read_json(t/"network.before")
+            initial=W._private_json(t/"network.before",2*1024*1024)
             need(N.clean(N.nft_all())==initial["nft"] and N.ipt_save()==initial["v4"] and
                  N.ipt_save(6)==initial["v6"] and N.ufw_added()==initial["ufw"])
             I.h2_guard();I.validate_units()
@@ -310,10 +328,12 @@ class Host:
     def __init__(self,plan_path,edge_path):
         self.plan_path,self.edge_path=plan_path,edge_path
         self.t=None;self.window=None;self.pids=[];self.armed=False
-        self.profile_open=False;self.deadline=None;self.timer=None
+        self.profile_open=False;self.relay_started=False;self.deadline=None;self.timer=None
         self.failure=False
     def preflight(self):
         release=I.verify_slot()
+        I.root_private(self.plan_path.parent);I.root_private(self.edge_path.parent)
+        I.root_file(C/"pins/h44-promotion/complete",0o600)
         need((C/"pins/h44-promotion/complete").read_bytes()==b"PASS\n")
         p=B.read_json(self.plan_path)
         closed=read_profile()
@@ -322,7 +342,9 @@ class Host:
         self.users=units_and_frontier()
         need(not listeners() and not os.path.lexists(CONF))
         cf,origin=readback_authority(closed)
-        verify_edge_proof(self.edge_path,p,cf)
+        self.deadline=int(time.time())+WINDOW_SECONDS
+        self.mono_end=time.monotonic()+WINDOW_SECONDS
+        self.proof=verify_edge_proof(self.edge_path,p,cf)
         self.t=Path(tempfile.mkdtemp(prefix="montara-h44-window.",dir="/root"))
         I.newfile(self.t/"close.lock",b"")
         I.newfile(self.t/"marker",(p["window_id"]+"\n").encode())
@@ -337,15 +359,15 @@ class Host:
         prior=B.prior(p["prior"],closed["ca_sha256"],closed["db_identity"])
         with B.database(D/"db/core.sqlite") as db:
             need(B.logical(db)==prior)
-            B.cohort_and_plan(db,closed,p["admission"],int(time.time())+WINDOW_SECONDS,p["mode"])
+            B.cohort_and_plan(db,closed,p["admission"],self.deadline,p["mode"],origin)
         B.snapshot(self.t,SLOT,p["window_id"],"before",closed["ca_sha256"],closed["db_identity"],prior)
         if self.net:relay_material(self.t,n["ipv4"])
         # No user IP has been supplied and no rule/listener changed.
         print("H44_CLOSED_PREFLIGHT_BACKUP=PASS",flush=True)
     def arm_cutoff(self):
         # Common Core/supervisor cutoff. No mismatch between pending TTL and root cutoff.
-        self.deadline=int(time.time())+WINDOW_SECONDS
-        self.mono_end=time.monotonic()+WINDOW_SECONDS
+        remaining=math.floor(min(self.deadline-time.time(),self.mono_end-time.monotonic(),CUTOFF_SECONDS))
+        need(remaining>90 and self.proof["valid_until"]>=self.deadline)
         open_profile={**self.closed,"close_at":self.deadline}
         if self.plan["mode"]=="ordinary":open_profile["admission"]=self.plan["admission"]
         I.newfile(self.t/"profile.open",I.enc(open_profile))
@@ -353,7 +375,7 @@ class Host:
         self.timer="montara-h44-cutoff-"+self.plan["window_id"]
         # Arm before first effect. Independent timer has no network listener.
         self.armed=True
-        I.run("systemd-run","--unit="+self.timer,"--on-active="+str(CUTOFF_SECONDS)+"s",
+        I.run("systemd-run","--unit="+self.timer,"--on-active="+str(remaining)+"s",
               "--timer-property=AccuracySec=1s","/usr/bin/python3","-I","-B",str(HERE/"h44_operation.py"),
               "close","--workdir",str(self.t),timeout=15,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         need(sysactive(self.timer+".timer"))
@@ -364,7 +386,9 @@ class Host:
                  sysactive(self.timer+".timer") and all(alive(p) for p in self.pids)):
                 return False
             if self.profile_open:
-                return I.PROFILE.read_bytes()==(self.t/"profile.open").read_bytes() and MARK.read_bytes()==(self.t/"marker").read_bytes()
+                return (I.PROFILE.read_bytes()==(self.t/"profile.open").read_bytes() and
+                        MARK.read_bytes()==(self.t/"marker").read_bytes() and
+                        (not self.relay_started or MTLS.read_bytes()==(self.t/"marker").read_bytes()))
             return True
         except Exception:return False
     def open_supervisor(self):
@@ -391,10 +415,11 @@ class Host:
     def start_unit(self,unit,user,expected,**kw):
         with close_lock(self.t):
             need(self.guard() and self.deadline-time.time()>90)
-            I.run("systemctl","start",unit,timeout=30,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-            identity=wait_ready(unit,user.pw_uid,expected,**kw)
-            self.pids.append(identity)
-            need(self.guard())
+            I.run("systemctl","start",unit,timeout=15,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        # Do not hold the cutoff lock while awaiting network readiness.
+        identity=wait_ready(unit,user.pw_uid,expected,**kw)
+        self.pids.append(identity)
+        need(self.guard())
     def start_core(self):
         self.start_unit(CORE,self.users[0],["127.0.0.1:28080","127.0.0.1:28443"],health=True)
         # Real local ACL, not a header or just a unit file assertion.
@@ -411,7 +436,8 @@ class Host:
             I.newfile(MTLS,(self.t/"marker").read_bytes())
         self.start_unit(RELAY,self.users[2],["127.0.0.1:28080","127.0.0.1:28443","127.0.0.1:28445",
                                            self.net.n["dst"]+":28444"])
-        need(self.net.desired=={} and not self.net.rules)
+        self.relay_started=True
+        need(self.guard() and self.net.desired=={} and not self.net.rules)
     def ready(self):
         need(self.guard())
         # Alfred alone enables the reviewed Edge policy after this marker.
@@ -434,6 +460,7 @@ class Host:
 
 def orchestrate(host):
     host.preflight()
+    ready=False
     try:
         host.arm_cutoff()
         ordinary=host.plan["mode"]=="ordinary"
@@ -442,10 +469,14 @@ def orchestrate(host):
         host.start_core()
         host.start_ingress()
         if ordinary:host.start_relay()
-        host.ready()
+        host.ready();ready=True
         while host.guard():host.step()
         raise Stopped("window ended or service stopped")
+    except KeyboardInterrupt:
+        if not ready:raise
+        # Operator INT is only a request to close, not audiovisual acceptance.
     finally:host.close()
+    print("H44_ATTENDED_CLOSE=PASS HUMAN_RESULT_SEPARATE",flush=True)
 
 def main():
     need(os.geteuid()==0 and __debug__)
@@ -462,7 +493,7 @@ def main():
     try:
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         # SIGTERM follows the same finally path. SIGKILL still leaves cutoff.
-        def stop(*_):raise KeyboardInterrupt
+        def stop(*_):raise Stopped("emergency signal")
         signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGHUP,stop)
         orchestrate(Host(a.plan,a.edge_proof))
     finally:os.close(fd)
