@@ -186,6 +186,9 @@ class Server:
         with self.transaction():
             try:
                 self._verify()
+            except Exception:
+                self._fatal()
+            try:
                 if self.guard() is not True:self._fatal()
                 status=getattr(self.supervisor,op)(event)
                 if status!=SUCCESS[op] or self.guard() is not True:self._fatal()
@@ -210,6 +213,7 @@ class Server:
         if time.monotonic()>=self.next_tick:
             with self.transaction():
                 if self.guard() is not True:self._fatal()
+                # Kernel expiry is independent; periodic readback is bounded.
                 self.supervisor.tick()
             self.next_tick=time.monotonic()+5
         try:conn,_=self.listener.accept()
