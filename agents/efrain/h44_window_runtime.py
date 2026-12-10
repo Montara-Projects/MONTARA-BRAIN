@@ -11,7 +11,81 @@ import time
 from pathlib import Path
 from h44_admission_ipc import Server, PATH
 from h44_admission_network import RootNetwork
-from h44_admission_supervisor import Supervisor, Stopped
+from h44_admission_supervisor import Supervisor, Stopped, Scope, Plan, identifier
+
+def load_plan(profile, sealed_admission, expected_cutoff):
+    """Use one plan, not a second authority. Compare Core's admitted scope
+    block to the root-sealed plan produced by the existing wrapper.
+    The caller has verified profile pin/DB/CA/subjects and ingress exclusivity.
+    """
+    if type(profile) is not dict or profile.get("authority_mode")!="private-beta-v1":
+        raise Stopped("beta authority required")
+    if profile.get("environment")!="h43-physical" or type(profile.get("close_at")) is not int:
+        raise Stopped("profile mismatch")
+    if not (type(expected_cutoff) is int and time.time()<expected_cutoff<=profile["close_at"]):
+        raise Stopped("cutoff mismatch")
+    p=profile.get("admission")
+    if p!=sealed_admission or type(p) is not dict or set(p)!={"schema","window_id","ingress","plans"}:
+        raise Stopped("admission plan mismatch")
+    if type(p["schema"]) is not int or p["schema"]!=1 or p["ingress"]!="exclusive-vpc-v1":
+        raise Stopped("admission mode mismatch")
+    if not identifier(p["window_id"]) or type(p["plans"]) is not list or not 1<=len(p["plans"])<=2:
+        raise Stopped("plan invalid")
+    plans=[]
+    for q in p["plans"]:
+        if type(q) is not dict or set(q)!={"owner","project","association_id","mode","device_id"}:
+            raise Stopped("plan invalid")
+        if not all(identifier(q[k]) for k in ("owner","project","association_id")):
+            raise Stopped("scope invalid")
+        if not ((q["mode"]=="initial" and q["device_id"] is None) or
+                (q["mode"]=="existing" and identifier(q["device_id"]))):
+            raise Stopped("device plan invalid")
+        plans.append(Plan(Scope(q["owner"],q["project"],q["association_id"]),
+                          q["mode"],q["device_id"]))
+    for k in ("owner","project","association_id"):
+        if len({getattr(p.scope,k) for p in plans})!=len(plans):raise Stopped("duplicate scope")
+    dev=[p.device_id for p in plans if p.device_id is not None]
+    if len(dev)!=len(set(dev)):raise Stopped("duplicate device")
+    return p["window_id"],tuple(plans)
+
+def _private_json(path,limit=32768):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,"rb") as f:
+        st=os.fstat(f.fileno())
+        if not(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and
+               stat.S_IMODE(st.st_mode)==0o600 and 0<st.st_size<=limit):
+            raise Stopped("private journal invalid")
+        data=f.read(limit+1)
+        if len(data)!=st.st_size:raise Stopped("private journal changed")
+    return json.loads(data)
+
+def _seal_socket(t,server):
+    doc={"directory":list(server.dir_identity),"socket":list(server.identity)}
+    path=t/"h44-ipc.json"
+    with path.open("x",encoding="ascii") as f:
+        os.fchmod(f.fileno(),0o600)
+        json.dump(doc,f,sort_keys=True);f.flush();os.fsync(f.fileno())
+    fd=os.open(t,os.O_RDONLY|os.O_DIRECTORY)
+    try:os.fsync(fd)
+    finally:os.close(fd)
+
+def retire_socket_only(workdir,path=PATH):
+    """Closure-only. Never adopt a stale or unexpected socket/directory."""
+    t=Path(workdir);path=Path(path);directory=path.parent
+    if not os.path.lexists(directory):return
+    j=_private_json(t/"h44-ipc.json")
+    if set(j)!={"directory","socket"}:raise Stopped("IPC journal invalid")
+    s=directory.lstat()
+    if not(stat.S_ISDIR(s.st_mode) and s.st_uid==0 and
+           stat.S_IMODE(s.st_mode)==0o710 and [s.st_dev,s.st_ino]==j["directory"]):
+        raise Stopped("IPC directory changed")
+    if os.path.lexists(path):
+        s=path.lstat()
+        if not(stat.S_ISSOCK(s.st_mode) and s.st_uid==0 and
+               stat.S_IMODE(s.st_mode)==0o660 and [s.st_dev,s.st_ino]==j["socket"]):
+            raise Stopped("IPC socket changed")
+        path.unlink()
+    directory.rmdir()
 
 class Window:
     """Single process, with the existing global window lock held by caller.
@@ -72,6 +146,7 @@ class Window:
                 supervisor=self.supervisor,transaction=self.transaction,
                 guard=self.guard,path=self.path)
             self.server.open()
+            _seal_socket(self.t,self.server)
             if not self.guard():raise Stopped("window not admitted")
             # Readiness is an internal sanitized marker; NOT a lease/identity.
             self.ready()
@@ -94,7 +169,12 @@ class Window:
                 # Timer/normal close both obey the same lock and closing marker.
                 (self.t/"closing").touch(mode=0o600,exist_ok=True)
                 if self.server is not None:
-                    try:self.server.close()
+                    try:
+                        if not os.path.lexists(self.path.parent):
+                            # Independent cutoff already retired the pinned directory.
+                            if self.server.listener is not None:self.server.listener.close()
+                            self.server.listener=None
+                        else:self.server.close()
                     except Exception:failed=True
                 if self.supervisor is not None:
                     try:self.supervisor.close()
@@ -120,7 +200,7 @@ def retire_network_only(workdir):
         raise Stopped("closure marker required")
     net=RootNetwork.for_closure(t)
     failed=False
-    for action in (net.deny,net.stop_origin,net.retire):
+    for action in (net.deny,net.stop_origin,net.retire,lambda:retire_socket_only(t)):
         try:action()
         except Exception:failed=True
     if failed:raise Stopped("network retirement review")
