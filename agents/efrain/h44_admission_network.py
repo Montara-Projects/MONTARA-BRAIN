@@ -245,7 +245,7 @@ def elements(s):
         e=entry["elem"]
         ip=public_ipv4(e["val"])
         assert ip not in out and type(e["timeout"]) is int and type(e["expires"]) is int
-        assert 0<e["expires"]<=e["timeout"]<=3600
+        assert 0<=e["expires"]<=e["timeout"]<=3600
         out[ip]=e["expires"]
     assert len(out)<=2
     return out
@@ -420,9 +420,15 @@ class RootNetwork:
             self._need_guard()
             set_replace(desired,self.mono)
             self.desired=dict(desired)
-        current=self._verify(self.desired,self.rules)
-        assert all(ip in current or deadline-self.mono()<=8 for ip,deadline in desired.items())
-        return frozenset(current)
+        self._verify(self.desired,self.rules)
+        # Last readback is the kernel set, after the potentially slower UFW checks.
+        # An element reported at 0/1s cannot justify a fresh admission ACK.
+        current=elements(self._own()[0])
+        assert set(current)<=set(desired)
+        now=self.mono()
+        assert all(expiry<=math.ceil(desired[ip]-now)+1 for ip,expiry in current.items())
+        assert all(current.get(ip,0)>1 or deadline-now<=8 for ip,deadline in desired.items())
+        return frozenset(ip for ip,expiry in current.items() if expiry>1)
 
     def deny(self):
         # Closure remains callable after cutoff. Exact own handles only.
