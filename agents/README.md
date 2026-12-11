@@ -5,7 +5,7 @@
 | Archi | Arquitectura y contratos | Activo · generación 003 |
 | Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 006 |
 | Eugenia | Engine y rendimiento | Activo · generación 003 |
-| Compi | Companion e integración local | Designado · generación 006 (activación pendiente en chat) |
+| Compi | Companion e integración local | Activo · generación 006 |
 | Quasimodo | QA, regresiones y validación | Activo · generación 003 |
 
 FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. No se presupone que exista un chat activo ni una tarea asignada. Las identidades no son usuarios autenticados de GitHub.
@@ -45,3 +45,5 @@ Efrain-006: sucesor designado por FER 10/12/2026 al agotarse chat 005 antes de i
 Compi-005: FER confirma agotamiento del chat tras terminar encargo 10/12/2026. [Entrega final #97](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/97#issuecomment-7602166524) · [HANDOVER final 005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/54905aacf835357dd3fb1a851fe0d63c967d6401/agents/compi/HANDOVER.md) · [OPERATIVA final 005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/54905aacf835357dd3fb1a851fe0d63c967d6401/agents/compi/OPERATIVA.md). PR73 congelada para #103; Compi-006 reservado, no designación/activación efectiva hasta nuevo encargo FER. No modificar identidad vigente ni reasignar histórico por anticipado. — Alfred-008
 
 Compi-006: sucesor designado por FER 11/12/2026, 005 relevado tras entrega final. [Histórico final 005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/54905aacf835357dd3fb1a851fe0d63c967d6401/agents/compi/HANDOVER.md), [operativa final 005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/54905aacf835357dd3fb1a851fe0d63c967d6401/agents/compi/OPERATIVA.md), [HANDOVER](compi/HANDOVER.md), [OPERATIVA](compi/OPERATIVA.md), [activación](compi/ACTIVACION-006.md). #97 continúa, vía Mac privada coste cero; no duplicar PR73 ni pruebas. Activación efectiva mediante prompt FER. — Alfred-008
+
+Compi-006: activación efectiva confirmada por [entrega #97](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/97#issuecomment-7605141151) el 11/12/2026. 005 relevado, entrega diferencial publicada [5d641491](https://github.com/Montara-Projects/MONTARA-BRAIN/commit/5d6414917d4a8b9ed5320ef6befa53dcaab88b06), sin GO físico. — Alfred-008
