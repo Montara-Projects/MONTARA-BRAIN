@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 jobs:
-  source-delta:
+  input-permission-delta:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -16,30 +16,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: Montara-Projects/Montara-Core
-          ref: 08f45eb7b7c161208d0da18aad66770a816309e8
-          fetch-depth: 0
-          path: core-server
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: Montara-Projects/Montara-Core
-          ref: 2fa595c91c025b7c05ea0ecb54c82e63753b0c44
-          fetch-depth: 0
-          path: core-client
-          persist-credentials: false
-      - name: Acquire exact public historical objects if needed
+      - name: Acquire exact public backup donor if needed
         shell: bash
         run: |
           set -Eeuo pipefail
-          for repo in core-server core-client; do
-            git -C "$repo" cat-file -e 5895e883e21d3cb3e59f154c832cb8e6016428a1^{commit} || git -C "$repo" fetch --no-tags origin 5895e883e21d3cb3e59f154c832cb8e6016428a1
-          done
           git cat-file -e 3334c90acbc6f9b115b300e6a03dec84380b54b6^{commit} || git fetch --no-tags origin 3334c90acbc6f9b115b300e6a03dec84380b54b6
-      - name: Only PR76 release pin and parser wiring delta
+      - name: Only real installer input-permission delta in isolated scratch
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -I -B agents/efrain/h44-release/test_pr76_delta.py core-server core-client "$PWD"
+          sudo /usr/bin/python3 -I -B agents/efrain/h44-release/test_install_input.py "$PWD"

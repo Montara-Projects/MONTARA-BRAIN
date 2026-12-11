@@ -161,6 +161,95 @@ def verify_candidate(candidate,expected):
             need(len(raw)==row["size"] and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==row["blob"])
     return m
 
+def input_ancestors(inp):
+    """Check custody of existing ancestors, without altering any of them."""
+    need(inp.is_absolute())
+    for p in inp.parents:
+        s=p.lstat()
+        need(p.resolve(strict=True)==p and stat.S_ISDIR(s.st_mode) and
+             s.st_uid==0 and s.st_mode&0o022==0)
+
+def stage_input(candidate,inp,core,manifest):
+    # Private candidate untouched. Only the newly created input tree is
+    # exposed read-only to the dedicated installer group, after exact copy.
+    input_ancestors(inp)
+    need(not os.path.lexists(inp))
+    inp.mkdir(mode=0o750)  # umask 077 initially keeps this private (0700).
+    for name in ("bundle","install.sh"):
+        src=candidate/name;dst=inp/name
+        if src.is_dir():shutil.copytree(src,dst)
+        else:shutil.copyfile(src,dst)
+    for p in inp.rglob("*"):
+        need(not p.is_symlink() and (p.is_dir() or p.is_file()))
+        os.chown(p,0,core.pw_gid);os.chmod(p,0o750 if p.is_dir() else 0o440)
+    # rglob does not include inp itself. Chown alone cannot undo umask.
+    fd=os.open(inp,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        before=os.fstat(fd)
+        need(stat.S_ISDIR(before.st_mode) and before.st_uid==0 and inp.resolve(strict=True)==inp)
+        # Reject extended/default ACL on the new root rather than inheriting
+        # access for an unrelated named user or relying on implicit ACLs.
+        need(not {"system.posix_acl_access","system.posix_acl_default"}&set(os.listxattr(fd)))
+        os.fchown(fd,0,core.pw_gid)
+        os.fchmod(fd,0o750)
+        after=os.fstat(fd);named=inp.lstat()
+        need((before.st_dev,before.st_ino)==(after.st_dev,after.st_ino)==(named.st_dev,named.st_ino)
+             and stat.S_ISDIR(named.st_mode) and named.st_uid==0 and named.st_gid==core.pw_gid
+             and stat.S_IMODE(named.st_mode)==0o750)
+        os.fsync(fd)
+    finally:os.close(fd)
+    fsync_dir(inp.parent)
+    input_ancestors(inp)
+    need(file_inventory(inp/"bundle")==file_inventory(candidate/"bundle") and
+         sha(inp/"install.sh")==manifest["install_sha256"])
+
+# Same sandbox prefix for the read-only access gate and actual installation.
+# No production property is relaxed for the probe.
+def install_sandbox(slot_parent):
+    return ["systemd-run","--quiet","--wait","--collect","--pipe",
+         "-p","User="+CORE,"-p","Group="+CORE,"-p","UMask=0077",
+         "-p","NoNewPrivileges=yes","-p","CapabilityBoundingSet=","-p","AmbientCapabilities=",
+         "-p","ProtectSystem=strict","-p","ProtectHome=yes","-p","PrivateTmp=yes","-p","PrivateDevices=yes",
+         "-p","PrivateNetwork=yes","-p","RestrictSUIDSGID=yes","-p","RuntimeMaxSec=180s",
+         "-p","MemoryMax=768M","-p","TasksMax=64",
+         "-p","InaccessiblePaths=/opt/montara-pilot /etc/montara-pilot /var/lib/montara-pilot /var/lib/montara-v2-backups /etc/montara-wan /var/lib/montara-wan /var/lib/montara-wan-backups /opt/montara-wan/releases /opt/montara-wan/inputs /opt/montara-wan/stage /etc/montara-h43 /var/lib/montara-h43 /var/lib/montara-h43-backups",
+         "-p","ReadWritePaths="+str(slot_parent),"/usr/bin/env","-i","PATH=/usr/bin:/bin",
+         "HOME=/nonexistent","LC_ALL=C.UTF-8","PYTHONDONTWRITEBYTECODE=1","PIP_CONFIG_FILE=/dev/null","PIP_NO_INDEX=1"]
+
+INPUT_PROBE=r"""
+import errno,os,stat,sys
+from pathlib import Path
+p=Path(sys.argv[1]);uid,gid=map(int,sys.argv[2:])
+assert os.getresuid()==(uid,uid,uid) and os.getresgid()==(gid,gid,gid) and uid>0
+status=dict(line.split(":",1) for line in Path("/proc/self/status").read_text().splitlines() if ":" in line)
+assert status["NoNewPrivs"].strip()=="1"
+assert all(int(status[k].strip(),16)==0 for k in ("CapInh","CapPrm","CapEff","CapBnd","CapAmb"))
+assert all(os.access(q,os.X_OK,effective_ids=True) for q in p.parents)
+s=p.lstat()
+assert p.resolve(strict=True)==p and stat.S_ISDIR(s.st_mode) and s.st_uid==0 and s.st_gid==gid and stat.S_IMODE(s.st_mode)==0o750
+for q in (p,p/"bundle"):
+    assert os.access(q,os.R_OK|os.X_OK,effective_ids=True) and not os.access(q,os.W_OK,effective_ids=True)
+for q in (p/"install.sh",p/"bundle/manifest.json"):
+    fd=os.open(q,os.O_RDONLY|os.O_NOFOLLOW)
+    with os.fdopen(fd,"rb") as f:
+        s=os.fstat(f.fileno())
+        assert stat.S_ISREG(s.st_mode) and s.st_uid==0 and s.st_gid==gid and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o440
+        assert f.read(1)
+    # Opening for write must fail; no truncation or write even if misconfigured.
+    try:fd=os.open(q,os.O_WRONLY|os.O_NOFOLLOW)
+    except OSError as e:assert e.errno in (errno.EACCES,errno.EPERM,errno.EROFS)
+    else:
+        os.close(fd);raise RuntimeError("input unexpectedly writable")
+print("H44_INSTALL_INPUT_ACCESS=PASS UID_GID NNP_CAP0 ANCESTORS SCRIPT_MANIFEST_READ_ONLY",flush=True)
+"""
+
+def probe_input(prefix,inp,core,log):
+    input_ancestors(inp)
+    # The probe uses the very same User/Group and sandbox properties as the
+    # installer. It reads only fixed inputs, never executes the installer.
+    run(*prefix,"/usr/bin/python3","-I","-B","-c",INPUT_PROBE,str(inp),
+        str(core.pw_uid),str(core.pw_gid),timeout=30,stdout=log,stderr=log)
+
 def install(candidate,expected):
     """Install only into a new final-path subdirectory. Existing releases
     remain root-owned/read-only; never temporarily grant write to their parent.
@@ -177,32 +266,17 @@ def install(candidate,expected):
     py=interpreters[0]
     # New input directory only; the candidate's root-private custody is unchanged.
     inp=ROOT/"inputs"/("h44-"+SERVER["commit"])
-    need(not os.path.lexists(inp))
-    inp.mkdir(mode=0o750);os.chown(inp,0,core.pw_gid)
-    for name in ("bundle","install.sh"):
-        src=candidate/name;dst=inp/name
-        if src.is_dir():shutil.copytree(src,dst)
-        else:shutil.copyfile(src,dst)
-    for p in inp.rglob("*"):
-        need(not p.is_symlink() and (p.is_dir() or p.is_file()))
-        os.chown(p,0,core.pw_gid);os.chmod(p,0o750 if p.is_dir() else 0o440)
-    need(file_inventory(inp/"bundle")==file_inventory(candidate/"bundle") and sha(inp/"install.sh")==m["install_sha256"])
+    stage_input(candidate,inp,core,m)
     # Final path from outset. Core can write only this fresh parent, not releases/.
     SLOT_PARENT.mkdir(mode=0o700);os.chown(SLOT_PARENT,core.pw_uid,core.pw_gid)
-    cmd=["systemd-run","--quiet","--wait","--collect","--pipe",
-         "-p","User="+CORE,"-p","Group="+CORE,"-p","UMask=0077",
-         "-p","NoNewPrivileges=yes","-p","CapabilityBoundingSet=","-p","AmbientCapabilities=",
-         "-p","ProtectSystem=strict","-p","ProtectHome=yes","-p","PrivateTmp=yes","-p","PrivateDevices=yes",
-         "-p","PrivateNetwork=yes","-p","RestrictSUIDSGID=yes","-p","RuntimeMaxSec=180s",
-         "-p","MemoryMax=768M","-p","TasksMax=64",
-         "-p","InaccessiblePaths=/opt/montara-pilot /etc/montara-pilot /var/lib/montara-pilot /var/lib/montara-v2-backups /etc/montara-wan /var/lib/montara-wan /var/lib/montara-wan-backups /opt/montara-wan/releases /opt/montara-wan/inputs /opt/montara-wan/stage /etc/montara-h43 /var/lib/montara-h43 /var/lib/montara-h43-backups",
-         "-p","ReadWritePaths="+str(SLOT_PARENT),"/usr/bin/env","-i","PATH=/usr/bin:/bin",
-         "HOME=/nonexistent","LC_ALL=C.UTF-8","PYTHONDONTWRITEBYTECODE=1","PIP_CONFIG_FILE=/dev/null","PIP_NO_INDEX=1",
+    prefix=install_sandbox(SLOT_PARENT)
+    cmd=[*prefix,
          "/bin/bash",str(inp/"install.sh"),str(inp/"bundle"),m["manifest_sha256"],
          SERVER["commit"],SERVER["tree"],str(py),str(SLOT)]
     # No root shell, config/CA/DB access or client install.
     log=candidate/"install-private.log"
     with log.open("xb") as f:
+        probe_input(prefix,inp,core,f)
         run(*cmd,timeout=200,stdout=f,stderr=f)
     B.closed_units()
     need(set(p.name for p in SLOT_PARENT.iterdir())=={"server"})
