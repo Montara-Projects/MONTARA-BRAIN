@@ -2,10 +2,10 @@
   "format": 1,
   "status": "SOURCE_RECIPE_ONLY_NO_FINAL_BUILD_NO_DEPLOY",
   "server": {
-    "commit": "88f2f478053c48cb97f74510e0b6d5f4f16b0694",
-    "tree": "82d05f609005cdc24753e046aef8d2650ec6f374",
-    "epoch": 1796945572,
-    "src_tree": "47d594532da353c232d09f090363d9f777736689",
+    "commit": "08f45eb7b7c161208d0da18aad66770a816309e8",
+    "tree": "1b64e539a5876e2d1fc89f3cda2057fa4f76df83",
+    "epoch": 1796948776,
+    "src_tree": "b748aee95df544ad842f2e57e10cc5bb5623b46c",
     "files": {
       "README.md": {
         "blob": "c65fadf72c34f3c56b9b2dee707cb5d841b59bb1",
@@ -28,8 +28,8 @@
         "size": 2696
       },
       "experiments/remote_h39_pilot/core_start_h43.py": {
-        "blob": "78460ab6cdbb662dfbcc9b2588c98320bbefe93e",
-        "size": 11372
+        "blob": "01c67fab7000488f6079749a8934054002f1e003",
+        "size": 12011
       },
       "experiments/remote_h39_pilot/persistent_issuer.py": {
         "blob": "79c7bf68b26f9838c8de60ddf509ec433724f1d8",
@@ -58,6 +58,10 @@
       "experiments/owner_h4_3/owner.js": {
         "blob": "6711285cf9a23d2bd34f177bc464629bf75571a9",
         "size": 61479
+      },
+      "src/montara_core/application/network_admission.py": {
+        "blob": "be122f6fcb479cd51d0464d8f198f4ab0cd1bc77",
+        "size": 12308
       }
     }
   },

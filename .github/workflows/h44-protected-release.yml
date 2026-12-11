@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Montara-Projects/Montara-Core
-          ref: 88f2f478053c48cb97f74510e0b6d5f4f16b0694
+          ref: 08f45eb7b7c161208d0da18aad66770a816309e8
           fetch-depth: 0
           path: core-server
           persist-credentials: false
@@ -38,8 +38,8 @@ jobs:
             git -C "$repo" cat-file -e 5895e883e21d3cb3e59f154c832cb8e6016428a1^{commit} || git -C "$repo" fetch --no-tags origin 5895e883e21d3cb3e59f154c832cb8e6016428a1
           done
           git cat-file -e 3334c90acbc6f9b115b300e6a03dec84380b54b6^{commit} || git fetch --no-tags origin 3334c90acbc6f9b115b300e6a03dec84380b54b6
-      - name: Only differential source and fixture checks
+      - name: Only PR76 release pin and parser wiring delta
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -I -B agents/efrain/h44-release/test_release.py core-server core-client "$PWD"
+          python3 -I -B agents/efrain/h44-release/test_pr76_delta.py core-server core-client "$PWD"
