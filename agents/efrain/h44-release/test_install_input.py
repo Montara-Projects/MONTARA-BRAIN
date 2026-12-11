@@ -87,7 +87,14 @@ def main(brain):
     need(core.pw_uid>0 and other.pw_uid>0 and core.pw_uid!=other.pw_uid and core.pw_gid!=other.pw_gid)
     # /opt is the runner's root-owned ancestor; only a fresh scratch is touched.
     with tempfile.TemporaryDirectory(prefix="h44-input-qa-",dir="/opt") as temp:
-        t=Path(temp);os.chmod(t,0o755)
+        t=Path(temp)
+        # Hosted runners may inherit a default ACL from /opt; reproduce the
+        # ordinary POSIX umask case on this NEW scratch root only.
+        acl={"system.posix_acl_access","system.posix_acl_default"}&set(os.listxattr(t))
+        print("H44_FIXTURE_INHERITED_ACL="+str(int(bool(acl))),flush=True)
+        for name in sorted(acl):os.removexattr(t,name)
+        os.chmod(t,0o755)
+        need(not {"system.posix_acl_access","system.posix_acl_default"}&set(os.listxattr(t)))
         inpdir=t/"inputs";mkdir(inpdir,0o755)
         historical=t/"historical";mkdir(historical,0o750,core.pw_gid)
         (historical/"sentinel").write_bytes(b"untouched");os.chmod(historical/"sentinel",0o400)
@@ -101,7 +108,9 @@ def main(brain):
         original=inpdir/"original"
         saved={p:identity(p) for p in (t,inpdir,historical,historical/"sentinel",candidate,bundle,candidate/"install.sh",bundle/"manifest.json")}
         # Original algorithm, actual umask/chown and descendant permissions.
+        need(os.umask(0o077)==0o077)
         original.mkdir(mode=0o750);os.chown(original,0,core.pw_gid)
+        print("H44_FIXTURE_ORIGINAL_MODE="+oct(mode(original)),flush=True)
         shutil.copytree(bundle,original/"bundle");shutil.copyfile(candidate/"install.sh",original/"install.sh")
         for p in original.rglob("*"):
             os.chown(p,0,core.pw_gid);os.chmod(p,0o750 if p.is_dir() else 0o440)
