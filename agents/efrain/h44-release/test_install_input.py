@@ -85,10 +85,13 @@ def main(brain):
 
     core=pwd.getpwnam("daemon");other=pwd.getpwnam("nobody")
     need(core.pw_uid>0 and other.pw_uid>0 and core.pw_uid!=other.pw_uid and core.pw_gid!=other.pw_gid)
-    # /opt is the runner's root-owned ancestor; only a fresh scratch is touched.
-    with tempfile.TemporaryDirectory(prefix="h44-input-qa-",dir="/opt") as temp:
+    # Hosted /opt can have group-writable ACL/mode. Use /var/lib only if
+    # all of its ancestors satisfy the unchanged production custody guard.
+    fixture_base=Path("/var/lib")
+    I.input_ancestors(fixture_base/"h44-scratch-probe")
+    with tempfile.TemporaryDirectory(prefix="h44-input-qa-",dir=fixture_base) as temp:
         t=Path(temp)
-        # Hosted runners may inherit a default ACL from /opt; reproduce the
+        # Hosted runners may inherit a default ACL from its parent; reproduce the
         # ordinary POSIX umask case on this NEW scratch root only.
         acl={"system.posix_acl_access","system.posix_acl_default"}&set(os.listxattr(t))
         print("H44_FIXTURE_INHERITED_ACL="+str(int(bool(acl))),flush=True)
