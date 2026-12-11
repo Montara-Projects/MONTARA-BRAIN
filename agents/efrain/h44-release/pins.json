@@ -1,0 +1,183 @@
+{
+  "format": 1,
+  "status": "SOURCE_RECIPE_ONLY_NO_FINAL_BUILD_NO_DEPLOY",
+  "server": {
+    "commit": "08f45eb7b7c161208d0da18aad66770a816309e8",
+    "tree": "1b64e539a5876e2d1fc89f3cda2057fa4f76df83",
+    "epoch": 1796948776,
+    "src_tree": "b748aee95df544ad842f2e57e10cc5bb5623b46c",
+    "files": {
+      "README.md": {
+        "blob": "c65fadf72c34f3c56b9b2dee707cb5d841b59bb1",
+        "size": 13507
+      },
+      "pyproject.toml": {
+        "blob": "873fdff82271499527bbae2b9e79cc126ec8ec13",
+        "size": 492
+      },
+      "release/manifests/h2.7-python-lock.json": {
+        "blob": "81731b789adba706f2971e3260e56345f2b0381c",
+        "size": 7608
+      },
+      "release/wan-h4.3/core-package/prepare.sh": {
+        "blob": "3b9131fec778ce8c5bf7b922bc4c082de1cdd9a8",
+        "size": 4310
+      },
+      "release/wan-h4.3/core-package/install.sh": {
+        "blob": "bf5584cfb23ca243e58c1733f7238c5757190fec",
+        "size": 2696
+      },
+      "experiments/remote_h39_pilot/core_start_h43.py": {
+        "blob": "01c67fab7000488f6079749a8934054002f1e003",
+        "size": 12011
+      },
+      "experiments/remote_h39_pilot/persistent_issuer.py": {
+        "blob": "79c7bf68b26f9838c8de60ddf509ec433724f1d8",
+        "size": 7258
+      },
+      "experiments/remote_h39_credentials/issuer.py": {
+        "blob": "fce56f86e591a7b16d6c6d3785db68478d7f6c2e",
+        "size": 5076
+      },
+      "experiments/owner_h4_3/index.html": {
+        "blob": "909fe5b56e58c40f86e7578b0b3faf96d50b68dd",
+        "size": 4651
+      },
+      "experiments/owner_h4_3/montara.css": {
+        "blob": "4d55e6937b43c030d7e5b4ccb3db8155379cd1ef",
+        "size": 78677
+      },
+      "experiments/owner_h4_3/mix-levels.js": {
+        "blob": "b524381e98700eba1532131e5314fbdcb6220103",
+        "size": 570
+      },
+      "experiments/owner_h4_3/frame-editor.js": {
+        "blob": "e0f0d43d6b1a5cedc5d4e82560dd63e8af416e85",
+        "size": 9725
+      },
+      "experiments/owner_h4_3/owner.js": {
+        "blob": "6711285cf9a23d2bd34f177bc464629bf75571a9",
+        "size": 61479
+      },
+      "src/montara_core/application/network_admission.py": {
+        "blob": "be122f6fcb479cd51d0464d8f198f4ab0cd1bc77",
+        "size": 12308
+      }
+    }
+  },
+  "client": {
+    "recipe_commit": "2fa595c91c025b7c05ea0ecb54c82e63753b0c44",
+    "recipe_tree": "5b45ed1ef147894c7521c1bdfa1be28f6de4df94",
+    "core_commit": "5895e883e21d3cb3e59f154c832cb8e6016428a1",
+    "core_tree": "94c8678e72a21401975fdcf080f8e67a0df61945",
+    "source_tree": "9820588c88347b83ebefb32f0d4770c2fca74f7b",
+    "manifest_sha256": "25ce2b486a9632622324ff0bf1e69c51d9d3b191bd972546bbe922aa46691a0f",
+    "wheel": {
+      "file": "montara_core-0.1.0-py3-none-any.whl",
+      "size": 130142,
+      "sha256": "4bf80e34cb3a97283dd86ddd121e3ad6189a6e779f3de5f8c12f3834c15ee79b"
+    },
+    "files": {
+      "README.md": {
+        "blob": "c65fadf72c34f3c56b9b2dee707cb5d841b59bb1",
+        "size": 13507
+      },
+      "pyproject.toml": {
+        "blob": "873fdff82271499527bbae2b9e79cc126ec8ec13",
+        "size": 492
+      },
+      "release/companion-h4.3/protected_release.py": {
+        "blob": "d3265075ed52cf560589cbf89cf264155edb94ff",
+        "size": 2224
+      },
+      "release/companion-h4.3/protected-bundle-manifest.json": {
+        "blob": "50e1a3d8c4e784d48cb955295f110d8e61e2a65f",
+        "size": 2186
+      },
+      "release/companion-h4.3/wheel-plan.json": {
+        "blob": "50a959a1cf3dc7b084d11e8f609f49669af5b188",
+        "size": 18921
+      },
+      "release/companion-h4.3/mac-wheel-delta.json": {
+        "blob": "115e9e3231d747674e5d4a6ed4139dd490650473",
+        "size": 681
+      },
+      "release/companion-h4.3/mac_prepare.py": {
+        "blob": "f03549bffba90f22eeebe653cccf90327f1abd6d",
+        "size": 13270
+      }
+    }
+  },
+  "windows": {
+    "recipe_commit": "18c462d711ea9d9a8c2a870affbd4c4bf66ef76c",
+    "manifest_sha256": "9745c8b12c7eb442f3432c0d6765eeddba35bca5cf17134c68848f2e1c8c463a",
+    "seal_sha256": "7a096bb358d0dd17678216ee683fd21d23497f65d04210989e994df9e99ef200",
+    "action": "PRESERVE_NO_REBUILD"
+  },
+  "supervisor": {
+    "commit": "b1a5972a62d1e6e34314fc1a82f364444f99f3d8",
+    "tree": "cd4d37359353b3b6c897eae6919421c33d2bd40e",
+    "files": {
+      "agents/efrain/h44_admission_ipc.py": {
+        "blob": "6ed05e89a3200d67f7cfa965088ce251c1052aba",
+        "size": 8669
+      },
+      "agents/efrain/h44_admission_supervisor.py": {
+        "blob": "db5be05767be882a4f4e0b3c1c9d6e84cb4a405e",
+        "size": 10922
+      },
+      "agents/efrain/h44_admission_network.py": {
+        "blob": "6e5f24cd863651700300ab3b57f1fd3cb2304cff",
+        "size": 32276
+      },
+      "agents/efrain/h44_window_runtime.py": {
+        "blob": "87ef615964074da144006f6aee45002a682b5b21",
+        "size": 9682
+      }
+    }
+  },
+  "donor_window": {
+    "commit": "3334c90acbc6f9b115b300e6a03dec84380b54b6",
+    "path": "agents/efrain/H43-CONTABO-WINDOW-08.sh",
+    "blob": "3b09280232f320f3e977589ad1b4bad9f6b0d0d8",
+    "sha256": "0996f51360a38de9177f06dbc10d6495e7992113b527037f18e4fc199ff93f79"
+  },
+  "python": "3.12.12",
+  "linux": "x86_64",
+  "wheelhouse": [
+    {
+      "filename": "cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256": "c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf",
+      "size": 221822
+    },
+    {
+      "filename": "cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl",
+      "sha256": "9dab55f57c74c3cad24c323bacbbd04be4705ba6eb0d92e920b1fc4837ed5079",
+      "size": 4752576
+    },
+    {
+      "filename": "pycparser-3.12-py3-none-any.whl",
+      "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+      "size": 62600
+    },
+    {
+      "filename": "pyjwt-2.15.1-py3-none-any.whl",
+      "sha256": "42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193",
+      "size": 33860
+    },
+    {
+      "filename": "setuptools-75.8.2-py3-none-any.whl",
+      "sha256": "558e47c15f1811c1fa7adbd0096669bf76c1d3f433f58324df69f3f5ecac4e8f",
+      "size": 1229385
+    },
+    {
+      "filename": "wheel-0.45.1-py3-none-any.whl",
+      "sha256": "708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248",
+      "size": 72494
+    }
+  ],
+  "server_manifest_sha256": null,
+  "server_wheel_sha256": null,
+  "installed_slot_seal": null,
+  "activation": "NOT_AUTHORIZED"
+}
