@@ -27,7 +27,7 @@ CORE_WHEEL=CLIENT["wheel"]["file"]
 PY_TAR_SHA="0fc397877213e4016a1505d6b9069cb36fc2d83074eb3f96996b291bafd351d9"
 PY_TAR_SIZE=102451200
 OPS=("h44_operation.py","h44_backup.py","h44_install.py","h44_epoch_transition.py","h44_epoch_material.py")
-APPROVAL="FER_JM_H44_SERVER_PRIVATE_BUILD_APPROVED"
+APPROVAL="FER_JM_H44_RENEWAL_SERVER_PRIVATE_BUILD_APPROVED"
 
 def need(ok,msg):
     if not ok:raise RuntimeError(msg)
@@ -191,7 +191,7 @@ def build(a,source,ops,donor):
     need({name for _,name in socket.if_nameindex()}=={"lo"},"offline namespace required")
     pin(a.brain,a.recipe_commit,a.recipe_tree)
     need(gitstr(a.brain,"rev-parse","HEAD")==a.recipe_commit,"recipe checkout pin")
-    for name in ("prepare.py","verify_input.py","pins.json","install_no_cache.sh",*OPS):
+    for name in ("prepare.py","verify_input.py","accept_candidate.py","pins.json","install_no_cache.sh",*OPS):
         need((HERE/name).read_bytes()==obj(a.brain,a.recipe_commit,"agents/efrain/h44-release/"+name),"recipe source drift")
     wh=a.wheelhouse.resolve(strict=True);verify_wheelhouse(wh)
     pt=a.python_tar.resolve(strict=True);regular(pt)

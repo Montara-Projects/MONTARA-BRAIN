@@ -11,6 +11,8 @@ import h44_backup as B
 import h44_operation as O
 import h44_epoch_transition as T
 import verify_input as V
+import accept_candidate as A
+import zipfile,csv,base64
 
 def u(n):return str(UUID(int=n,version=4))
 OWNER,PROJECT,ASSOC,DEV,EPOCH,WIN=[u(n) for n in range(1,7)]
@@ -71,6 +73,19 @@ class Test(unittest.TestCase):
         self.assertEqual(len(data),29);self.assertEqual(V.verify(packed,h),data)
         old,h,_=pack({**m,"server_commit":V.SUPERSEDED})
         with self.assertRaises(RuntimeError):V.verify(old,h)
+    def test_independent_wheel_sources_and_record(self):
+        src={"montara_core/__init__.py":b"fixture\n"};dist="montara_core-0.1.0.dist-info/"
+        def make(payload):
+            data={**payload,dist+"METADATA":b"fixture metadata\n"};out=io.StringIO();w=csv.writer(out)
+            for n,b in data.items():w.writerow((n,"sha256="+base64.urlsafe_b64encode(hashlib.sha256(b).digest()).decode().rstrip("="),str(len(b))))
+            rp=dist+"RECORD";w.writerow((rp,"",""));data[rp]=out.getvalue().encode()
+            buf=io.BytesIO()
+            with zipfile.ZipFile(buf,"w") as z:
+                for n,b in data.items():z.writestr(n,b)
+            return buf.getvalue()
+        A.wheel_sources(make(src),src)
+        with self.assertRaises(RuntimeError):A.wheel_sources(make({"montara_core/__init__.py":b"changed"}),src)
+        with self.assertRaises(RuntimeError):A.wheel_sources(make({**src,"unexpected.py":b"extra"}),src)
     def test_backup_donor_explicit_policy_only(self):
         donor=subprocess.check_output(["git","show","3334c90acbc6f9b115b300e6a03dec84380b54b6:agents/efrain/H43-CONTABO-WINDOW-08.sh"],text=True)
         raw=donor.split('cat >"$T/backup.py" <<\'PYBACKUP\'\n',1)[1].split("\nPYBACKUP\n",1)[0]+"\n"

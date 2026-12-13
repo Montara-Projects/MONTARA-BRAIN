@@ -510,7 +510,7 @@ def main():
     if a.mode=="close":
         need(a.workdir is not None and a.plan is None and a.edge_proof is None and a.approval is None)
         close_window(a.workdir);return
-    need(a.approval=="FER_JM_H44_WINDOW_APPROVED" and a.plan is not None and a.edge_proof is not None and a.workdir is None)
+    need(a.approval=="FER_JM_H44_EPOCH_WINDOW_APPROVED" and a.plan is not None and a.edge_proof is not None and a.workdir is None)
     fd=os.open(I.LOCK,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
     try:
         st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and st.st_mode&0o022==0)

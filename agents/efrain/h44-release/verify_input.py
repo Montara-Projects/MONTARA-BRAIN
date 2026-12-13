@@ -71,7 +71,7 @@ def main():
     p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument("--input",type=Path,required=True)
     p.add_argument("--candidate-sha",required=True);p.add_argument("--out",type=Path,required=True)
     p.add_argument("--approval",required=True);a=p.parse_args()
-    need(a.approval=="FER_JM_H44_PRIVATE_TRANSFER_APPROVED")
+    need(a.approval=="FER_JM_H44_RENEWAL_PRIVATE_TRANSFER_APPROVED")
     fd=os.open(a.input,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     with os.fdopen(fd,"rb") as f:
         s=os.fstat(f.fileno());need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=MAX)

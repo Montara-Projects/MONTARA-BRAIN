@@ -380,7 +380,7 @@ def main():
         st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and st.st_mode&0o022==0)
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if a.mode=="install":
-            need(a.approval=="FER_JM_H44_SERVER_INSTALL_APPROVED" and a.candidate is not None and a.plan is None)
+            need(a.approval=="FER_JM_H44_RENEWAL_SERVER_INSTALL_APPROVED" and a.candidate is not None and a.plan is None)
             install(a.candidate,a.candidate_sha)
         else:
             need(a.approval=="FER_JM_H44_CLOSED_PROMOTION_APPROVED" and a.plan is not None and a.candidate is None and a.candidate_sha is None)
