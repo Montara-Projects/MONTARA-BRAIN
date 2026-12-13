@@ -2,7 +2,7 @@
 
 | Identidad | Área | Estado inicial |
 |---|---|---|
-| Archi | Arquitectura y contratos | Activo · generación 003 |
+| Archi | Arquitectura y contratos | Designado · generación 004 (activación FER pendiente) |
 | Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 006 |
 | Eugenia | Engine y rendimiento | Activo · generación 003 |
 | Compi | Companion e integración local | Activo · generación 006 |
@@ -47,3 +47,5 @@ Compi-005: FER confirma agotamiento del chat tras terminar encargo 10/12/2026. [
 Compi-006: sucesor designado por FER 11/12/2026, 005 relevado tras entrega final. [Histórico final 005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/54905aacf835357dd3fb1a851fe0d63c967d6401/agents/compi/HANDOVER.md), [operativa final 005](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/54905aacf835357dd3fb1a851fe0d63c967d6401/agents/compi/OPERATIVA.md), [HANDOVER](compi/HANDOVER.md), [OPERATIVA](compi/OPERATIVA.md), [activación](compi/ACTIVACION-006.md). #97 continúa, vía Mac privada coste cero; no duplicar PR73 ni pruebas. Activación efectiva mediante prompt FER. — Alfred-008
 
 Compi-006: activación efectiva confirmada por [entrega #97](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/97#issuecomment-7605141151) el 11/12/2026. 005 relevado, entrega diferencial publicada [5d641491](https://github.com/Montara-Projects/MONTARA-BRAIN/commit/5d6414917d4a8b9ed5320ef6befa53dcaab88b06), sin GO físico. — Alfred-008
+
+Archi-004: sucesor designado por FER el 14/12/2026 tras entrega final PR78 y agotamiento del chat 003; Archi-003 relevado. [Histórico final 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c846d8fd82bf1394af293b9e6731957e1df86da8/agents/archi/HANDOVER.md), [operativa final 003](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c846d8fd82bf1394af293b9e6731957e1df86da8/agents/archi/OPERATIVA.md), [HANDOVER](archi/HANDOVER.md), [OPERATIVA](archi/OPERATIVA.md), [activación](archi/ACTIVACION-004.md). Continuidad #106, QA #108, no nueva implementación ni cambio de rama por relevo. Activación efectiva mediante prompt FER. — Alfred-009
