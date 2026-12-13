@@ -88,6 +88,15 @@ def private_plan(plan,release,closed_profile):
              (plan["mode"]=="ordinary" and all(q.mode in ("initial","existing") for q in plans)))
     return plan
 
+def epoch_fence(plan,release,closed,record,done):
+    need(type(record) is dict and set(record)=={"schema","epoch_id","policy","candidate_sha256","slot_seal_sha256","previous","baseline","renewal"} and record["schema"]==1 and record["policy"]=="h44-180d-v1")
+    need(record["epoch_id"]==closed["trust_epoch"]["epoch_id"] and record["candidate_sha256"]==release["candidate_sha256"] and record["slot_seal_sha256"]==release["slot_seal_sha256"])
+    if plan["mode"]=="renewal":
+        need(done is None and plan["prior"]==record["baseline"] and plan["admission"]["plans"]==[record["renewal"]])
+    else:
+        need(type(done) is dict and set(done)=={"schema","epoch_id","window_id","candidate_sha256","state","hello_verified","closed","status_sha256","baseline"} and done["schema"]==1 and B.uuid4(done["window_id"]) and B.digest(done["status_sha256"]) and done["candidate_sha256"]==release["candidate_sha256"] and done["epoch_id"]==record["epoch_id"] and done["state"]=="confirmed" and done["hello_verified"] is True and done["closed"] is True)
+        need(type(done["baseline"]) is dict and set(done["baseline"])=={"name","manifest_sha256"} and done["baseline"]["name"]=="after-h44-"+done["window_id"] and B.digest(done["baseline"]["manifest_sha256"]))
+
 def readback_authority(profile):
     """Reuse exact independent authority pins, not any browser assertions."""
     u=pwd.getpwnam(B.USER)
@@ -348,13 +357,9 @@ class Host:
         p=B.read_json(self.plan_path)
         closed=read_profile()
         self.plan=private_plan(p,release,closed);self.closed=closed
-        need(epoch_record["epoch_id"]==closed["trust_epoch"]["epoch_id"] and epoch_record["candidate_sha256"]==release["candidate_sha256"] and epoch_record["slot_seal_sha256"]==release["slot_seal_sha256"])
-        if p["mode"]=="renewal":need(p["prior"]==epoch_record["baseline"] and p["admission"]["plans"]==[epoch_record["renewal"]])
-        else:
-            # A new epoch alone is not ordinary authorization. An independent
-            # operator closure record from the attended renewal is mandatory.
-            done=B.read_json(C/"pins/h44-promotion/renewal-complete.json")
-            need(set(done)=={"schema","epoch_id","window_id","candidate_sha256","state","hello_verified","closed","status_sha256","baseline"} and done["schema"]==1 and B.uuid4(done["window_id"]) and B.digest(done["status_sha256"]) and done["candidate_sha256"]==release["candidate_sha256"] and done["epoch_id"]==epoch_record["epoch_id"] and done["state"]=="confirmed" and done["hello_verified"] is True and done["closed"] is True)
+        done_path=C/"pins/h44-promotion/renewal-complete.json"
+        done=B.read_json(done_path) if os.path.lexists(done_path) else None
+        epoch_fence(p,release,closed,epoch_record,done)
         need(sha(I.PROFILE)==p["profile_sha256"] and sha(I.UNIT_PINS)==p["unit_pins_sha256"])
         self.users=units_and_frontier()
         need(not listeners() and not os.path.lexists(CONF))

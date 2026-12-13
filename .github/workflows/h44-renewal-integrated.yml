@@ -32,3 +32,38 @@ jobs:
           python-version: '3.12.12'
       - name: Exact Python, pip donor and offline installer delta
         run: python -I -B agents/efrain/h44-release/test_cachefree.py
+  epoch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - name: Focal transition plan, publication, storage delta and new transfer format
+        run: python -I -B agents/efrain/h44-release/test_epoch_delta.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: 19f0d528a731600eddacf11ae986c458f1adc1cf
+          fetch-depth: 0
+          persist-credentials: false
+          path: core
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: 2fa595c91c025b7c05ea0ecb54c82e63753b0c44
+          fetch-depth: 0
+          persist-credentials: false
+          path: client
+      - name: Exact new Core and protected client source pins, no build
+        run: python -I -B agents/efrain/h44-release/prepare.py --core "$PWD/core" --client "$PWD/client" --brain "$PWD"
+      - name: Install only locked OIDC dependencies into ephemeral CI
+        run: |
+          python -c 'import json,pathlib; pathlib.Path("/tmp/h44-oidc.lock").write_text(json.loads(pathlib.Path("core/release/manifests/h2.7-python-lock.json").read_text())["oidc_lock"])'
+          python -m pip install --only-binary=:all: --require-hashes -r /tmp/h44-oidc.lock
+      - name: Actual new issuer and service chain in disposable fixture
+        run: python -I -B agents/efrain/h44-release/test_epoch_material.py "$PWD/core"
