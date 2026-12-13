@@ -1,0 +1,22 @@
+name: H44 renewal integrated delta
+on:
+  push:
+    branches: ['efrain-006/h44-renewal-integrated']
+    paths:
+      - 'agents/efrain/h44_admission_supervisor.py'
+      - 'agents/efrain/h44_window_runtime.py'
+      - 'agents/efrain/h44_renewal_test.py'
+      - 'agents/efrain/h44-release/**'
+      - '.github/workflows/h44-renewal-integrated.yml'
+permissions:
+  contents: read
+jobs:
+  renewal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Only renewal supervisor and sealed plan delta
+        run: python3 -I -B agents/efrain/h44_renewal_test.py

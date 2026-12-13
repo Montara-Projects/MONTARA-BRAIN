@@ -52,6 +52,8 @@ class Plan:
     mode: str
     # Existing device fixed before launch; initial device bound by issued ledger.
     device_id: str | None = field(default=None, repr=False)
+    predecessor: str | None = field(default=None, repr=False)
+    epoch_id: str | None = field(default=None, repr=False)
 
 @dataclass(frozen=True)
 class Admission:
@@ -118,8 +120,11 @@ class Supervisor:
         for p in plans:
             require(all(identifier(s) for s in (
                 p.scope.owner, p.scope.project, p.scope.association_id)))
-            require((p.mode == "initial" and p.device_id is None) or
-                    (p.mode == "existing" and identifier(p.device_id)))
+            require(((p.mode == "initial" and p.device_id is None) or
+                     (p.mode == "existing" and identifier(p.device_id))) and
+                    p.predecessor is None and p.epoch_id is None or
+                    (p.mode == "renewal" and len(plans)==1 and identifier(p.device_id)
+                     and digest(p.predecessor) and identifier(p.epoch_id)))
         for key in ("owner", "project", "association_id"):
             require(len({getattr(p.scope, key) for p in plans}) == len(plans))
         devices = [p.device_id for p in plans if p.device_id is not None]
@@ -132,7 +137,7 @@ class Supervisor:
         self.cutoff_mono = m + cutoff - now
         self.last_wall, self.last_mono = now, m
         self.leases, self.events, self.challenges = {}, set(), set()
-        self.initial_consumed=set()
+        self.one_shot_consumed=set()
         self.closed = False
         # The integration must have armed independent cutoff and verified empty set first.
         self._apply({})
@@ -213,7 +218,10 @@ class Supervisor:
                         m < g.mono_until for g in self.leases.values()))
         p = self.plans[e.scope]
         require(e.mode == p.mode and (p.device_id is None or e.device_id == p.device_id))
-        require(e.scope not in self.initial_consumed)
+        require(e.scope not in self.one_shot_consumed)
+        # Only the new fingerprint can enter the renewal lease. Historical
+        # predecessor is an identity anchor, never an authorization.
+        if p.mode=="renewal":require(e.certificate_sha256!=p.predecessor)
         require(not any(q.scope!=e.scope and q.device_id==e.device_id for q in self.plans.values()))
         require(digest(e.session_hash))
         require(not any(g.admission.device_id == e.device_id for g in self.leases.values()))
@@ -223,7 +231,7 @@ class Supervisor:
         # Consume BEFORE effect; failure never permits replay/reopen.
         self.events.add(e.event_id)
         self.challenges.add(e.challenge)
-        if e.mode=="initial":self.initial_consumed.add(e.scope)
+        if e.mode in ("initial","renewal"):self.one_shot_consumed.add(e.scope)
         self.leases[e.scope] = Lease(e, "pending", e.expires_at,
             min(self.cutoff_mono, m + e.expires_at - now))
         live=self._sync(*self._time())
