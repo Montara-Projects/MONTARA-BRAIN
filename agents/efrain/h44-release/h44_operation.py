@@ -319,7 +319,9 @@ def close_window(t):
                     B.checked_snapshot(after,pin,ident)
                 if not os.path.lexists(t/"history-after.status"):
                     status="REVIEW"
-                    try:status=B.history(before,after,profile)
+                    try:
+                        p=B.read_json(t/"context.json")["plan"]
+                        status=B.renewal_history(before,after,profile,p["admission"]) if p["mode"]=="renewal" else B.history(before,after,profile)
                     except Exception:pass
                     I.newfile(t/"history-after.status",(status+"\n").encode())
                 # History is separate from network closure and backup.
@@ -342,9 +344,17 @@ class Host:
         I.root_private(self.plan_path.parent);I.root_private(self.edge_path.parent)
         I.root_file(C/"pins/h44-promotion/complete",0o600)
         need((C/"pins/h44-promotion/complete").read_bytes()==b"PASS\n")
+        epoch_record=B.read_json(C/"pins/h44-promotion/epoch.json")
         p=B.read_json(self.plan_path)
         closed=read_profile()
         self.plan=private_plan(p,release,closed);self.closed=closed
+        need(epoch_record["epoch_id"]==closed["trust_epoch"]["epoch_id"] and epoch_record["candidate_sha256"]==release["candidate_sha256"] and epoch_record["slot_seal_sha256"]==release["slot_seal_sha256"])
+        if p["mode"]=="renewal":need(p["prior"]==epoch_record["baseline"] and p["admission"]["plans"]==[epoch_record["renewal"]])
+        else:
+            # A new epoch alone is not ordinary authorization. An independent
+            # operator closure record from the attended renewal is mandatory.
+            done=B.read_json(C/"pins/h44-promotion/renewal-complete.json")
+            need(done["epoch_id"]==epoch_record["epoch_id"] and done["state"]=="confirmed" and done["hello_verified"] is True and done["closed"] is True)
         need(sha(I.PROFILE)==p["profile_sha256"] and sha(I.UNIT_PINS)==p["unit_pins_sha256"])
         self.users=units_and_frontier()
         need(not listeners() and not os.path.lexists(CONF))

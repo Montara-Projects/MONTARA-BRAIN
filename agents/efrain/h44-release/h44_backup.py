@@ -255,3 +255,37 @@ def history(before,after,profile):
         # not false quiescence. Root has already closed network and services.
         need(one(new,"SELECT count(*) FROM companion_grants WHERE revoked=0 AND expires>?",(int(time.time()),))==0)
     return "PASS"
+
+def renewal_history(before,after,profile,plan):
+    """Exact rotation-only durable delta, additional to the historical guard.
+    No successful renewal is inferred from this storage-only predicate;
+    real hello and authenticated renewal-status are separate evidence.
+    """
+    need(type(plan) is dict and len(plan["plans"])==1)
+    q=plan["plans"][0];need(q["mode"]=="renewal" and q["epoch_id"]==profile["trust_epoch"]["epoch_id"])
+    need(history(before,after,profile)=="PASS")
+    with database(before/"core.sqlite") as old,database(after/"core.sqlite") as new:
+        for t in (*[t for t in IMMUTABLE if t!="remote_issued_keys"],"channel_devices","companion_deliveries"):
+            need(Counter(old.execute("SELECT * FROM "+t))==Counter(new.execute("SELECT * FROM "+t)))
+        device=q["device_id"];fp=q["predecessor"]
+        need(old.execute("SELECT id,owner_id,project_id,revoked FROM channel_devices WHERE id=?",(device,)).fetchall()==
+             [(device,q["owner"],q["project"],0)])
+        cols="fingerprint,device_id,expires,revoked"
+        previous=old.execute("SELECT "+cols+" FROM channel_credentials WHERE fingerprint=?",(fp,)).fetchall()
+        need(len(previous)==1 and previous[0][1]==device and previous[0][3]==0)
+        current=new.execute("SELECT "+cols+" FROM channel_credentials WHERE device_id=? AND revoked=0",(device,)).fetchall()
+        need(len(current)==1 and current[0][0]!=fp and digest(current[0][0]))
+        successor,_,expiry,_=current[0]
+        a=Counter(old.execute("SELECT "+cols+" FROM channel_credentials"));z=Counter(new.execute("SELECT "+cols+" FROM channel_credentials"))
+        a[previous[0]]-=1;a+=Counter();a[(fp,device,previous[0][2],1)]+=1;a[current[0]]+=1
+        need(a==z)
+        oldkeys=Counter(old.execute("SELECT * FROM remote_issued_keys"));newkeys=Counter(new.execute("SELECT * FROM remote_issued_keys"))
+        delta=list((newkeys-oldkeys).elements())
+        need(not(oldkeys-newkeys) and len(delta)==1 and delta[0][0]==successor and delta[0][2]==expiry)
+        oldinv=Counter(old.execute("SELECT * FROM remote_invitations"));newinv=Counter(new.execute("SELECT * FROM remote_invitations"))
+        need(not(oldinv-newinv) and sum((newinv-oldinv).values())==1)
+        rows=new.execute("SELECT owner_id,project_id,device_id,previous_fingerprint,certificate,confirmed "
+                         "FROM remote_invitations WHERE certificate_sha256=?",(successor,)).fetchall()
+        need(len(rows)==1 and rows[0][:4]==(q["owner"],q["project"],device,fp) and rows[0][5]==1)
+        need(hashlib.sha256(ssl.PEM_cert_to_DER_cert(rows[0][4])).hexdigest()==successor)
+    return "PASS"

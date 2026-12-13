@@ -324,6 +324,7 @@ def install(candidate,expected):
     print("H44_SERVER_SLOT_SEALED=PASS CLOSED NO_STATE NO_CLIENT_BUILD",flush=True)
 
 def verify_slot():
+    need(P["status"]=="SOURCE_RECIPE_RENEWAL_PINNED" and SERVER["commit"]!=P["superseded"]["server_commit"])
     m=B.read_json(PIN)
     need(m["format"]==1 and m["server_commit"]==SERVER["commit"] and m["server_tree"]==SERVER["tree"])
     need(digest(m["candidate_sha256"]) and digest(m["manifest_sha256"]) and digest(m["slot_seal_sha256"]) and
@@ -358,48 +359,8 @@ def promotion_delta(old_profile,old_unit,subjects):
     return result,unit
 
 def promote(plan):
-    """Single closed transition after separate authorization. A journal
-    makes any partial transition a STOP, not a reason to run the old Core.
-    """
-    # Old standalone promotion would activate the obsolete trust epoch.
-    # Integrated transition is a separate, explicitly authorized operation.
-    need(False)
-    closed_guard();release=verify_slot()
-    need(type(plan) is dict and set(plan)=={"schema","candidate_sha256","prior","subjects","profile_sha256","unit_pins_sha256"} and
-         plan["schema"]==1 and plan["candidate_sha256"]==release["candidate_sha256"])
-    u=pwd.getpwnam(CORE)
-    B.check(PROFILE,u.pw_uid,0o600);need(sha(PROFILE)==plan["profile_sha256"])
-    need(sha(UNIT_PINS)==plan["unit_pins_sha256"])
-    old=json.loads(PROFILE.read_bytes())
-    dbpin=B.read_json(C/"pins/authority-db.json")
-    need(old["db_identity"]==dbpin["db_identity"] and old["ca_sha256"]==dbpin["client_ca_sha256"])
-    db=D/"db/core.sqlite";s=B.check(db,u.pw_uid,0o600)
-    need([s.st_dev,s.st_ino]==old["db_identity"])
-    prior=B.prior(plan["prior"],old["ca_sha256"],old["db_identity"])
-    with B.database(db) as c:
-        B.healthy(c);need(B.logical(c)==prior)
-        identities=c.execute("SELECT issuer,subject,account_id FROM oidc_identities").fetchall()
-        need(len(identities)==1 and identities[0][:2]==("https://accounts.google.com",old["allowed_subjects"][0]))
-    result,unit=promotion_delta(old,UNIT.read_text(),plan["subjects"])
-    # No mutation of DB/CA/identity, only closed profile and the unit's ExecStart.
-    journal=C/"pins/h44-promotion"
-    need(not os.path.lexists(journal))
-    journal.mkdir(mode=0o700)
-    newfile(journal/"prior-profile.json",PROFILE.read_bytes())
-    newfile(journal/"prior-unit",UNIT.read_bytes())
-    newfile(journal/"prior-unit-pins",UNIT_PINS.read_bytes())
-    newfile(journal/"intent.json",enc({"schema":1,"candidate_sha256":release["candidate_sha256"],
-        "new_profile_sha256":hashlib.sha256(enc(result)).hexdigest(),
-        "new_unit_sha256":hashlib.sha256(unit.encode()).hexdigest()}))
-    atomic(PROFILE,enc(result),u.pw_uid,u.pw_gid)
-    atomic(UNIT,unit.encode(),0,0,0o644)
-    atomic(UNIT_PINS,"".join(sha(p)+"  "+str(p)+"\n" for p in FILES).encode())
-    run("systemctl","daemon-reload",timeout=30)
-    closed_guard()
-    need(json.loads(PROFILE.read_bytes())==result and exec_start(SLOT) in UNIT.read_text().splitlines())
-    with B.database(db) as c:need(B.logical(c)==prior)
-    newfile(journal/"complete",b"PASS\n")
-    print("H44_CLOSED_B_PROMOTION=PASS NO_DB_MUTATION NO_LISTENER",flush=True)
+    """Standalone promotion of a legacy epoch is deliberately unavailable."""
+    raise RuntimeError("integrated epoch transition required")
 
 def main():
     import fcntl
