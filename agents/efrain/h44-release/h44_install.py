@@ -36,6 +36,8 @@ FILES=(UNIT,Path("/etc/systemd/system/montara-h43-ingress.service"),
        Path("/etc/systemd/system/montara-h43-relay.service"),C/"relay/closed.conf")
 LOCK=Path("/run/lock/montara-wan-web.lock")
 CORE_WHEEL=CLIENT["wheel"]["file"]
+PARTIAL=ROOT/"releases"/P["superseded"]["server_commit"]
+PARTIAL_INPUT=ROOT/"inputs"/("h44-"+P["superseded"]["server_commit"])
 ENV={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LC_ALL":"C","HOME":"/nonexistent"}
 
 def need(ok):
@@ -95,12 +97,13 @@ def closed_guard():
                                    "FragmentPath=/etc/systemd/system/"+u})
     validate_units()
 
-def inventory(path,*,installed=False):
+def inventory(path,*,installed=False,progress=False):
     """Exact root-sealed slot inventory. Never follow directory symlinks.
     Links must resolve inside the slot or the existing private interpreter.
     """
     rows={};core=pwd.getpwnam(CORE)
-    for p in sorted(path.rglob("*")):
+    for i,p in enumerate(sorted(path.rglob("*")),1):
+        if progress and i%100==0:print("H44_SLOT_INVENTORY_PROGRESS entries="+str(i),flush=True)
         rel=p.relative_to(path).as_posix()
         if installed and rel=="installed-h44.json":continue
         s=p.lstat()
@@ -131,6 +134,7 @@ def verify_candidate(candidate,expected):
     """Private, root-copied candidate. External digest is mandatory.
     No trust in an adjacent self-generated hash or in a wheel version alone.
     """
+    need(P["status"]=="SOURCE_RECIPE_RENEWAL_PINNED" and SERVER["commit"]!=P["superseded"]["server_commit"])
     root_private(candidate);root_file(candidate/"candidate.json",0o600)
     need(digest(expected) and sha(candidate/"candidate.json")==expected)
     m=json.loads((candidate/"candidate.json").read_bytes())
@@ -147,7 +151,7 @@ def verify_candidate(candidate,expected):
     root_file(candidate/"install.sh")
     raw=(candidate/"install.sh").read_bytes()
     need(hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==
-         SERVER["files"]["release/wan-h4.3/core-package/install.sh"]["blob"])
+         P["installer"]["blob"] and len(raw)==P["installer"]["size"])
     need(sha(candidate/"install.sh")==m["install_sha256"])
     root_file(bundle/"manifest.json");need(sha(bundle/"manifest.json")==m["manifest_sha256"])
     bm=json.loads((bundle/"manifest.json").read_bytes())
@@ -256,7 +260,12 @@ def install(candidate,expected):
     """
     closed_guard()
     m=verify_candidate(candidate,expected)
-    need(not os.path.lexists(SLOT_PARENT) and not os.path.lexists(PIN))
+    need(SLOT_PARENT!=PARTIAL and not os.path.lexists(SLOT_PARENT) and not os.path.lexists(PIN))
+    # The interrupted prior candidate is evidence, never a donor or fallback.
+    need(PARTIAL.resolve()==PARTIAL and PARTIAL.is_dir() and not os.path.lexists(PARTIAL/"server/installed-h44.json"))
+    need(PARTIAL_INPUT.resolve()==PARTIAL_INPUT and PARTIAL_INPUT.is_dir())
+    def evidence():return tuple((p.stat().st_dev,p.stat().st_ino,p.stat().st_mtime_ns) for p in (PARTIAL,PARTIAL/"server",PARTIAL_INPUT))
+    partial=evidence()
     need(shutil.disk_usage(ROOT).free>=20736*1024**2)
     core=pwd.getpwnam(CORE)
     parent=ROOT/"releases";s=parent.lstat()
@@ -266,7 +275,9 @@ def install(candidate,expected):
     py=interpreters[0]
     # New input directory only; the candidate's root-private custody is unchanged.
     inp=ROOT/"inputs"/("h44-"+SERVER["commit"])
+    need(inp!=PARTIAL_INPUT)
     stage_input(candidate,inp,core,m)
+    print("H44_NEW_SLOT_INPUT=PASS PRIOR_PARTIAL_PRESERVED",flush=True)
     # Final path from outset. Core can write only this fresh parent, not releases/.
     SLOT_PARENT.mkdir(mode=0o700);os.chown(SLOT_PARENT,core.pw_uid,core.pw_gid)
     prefix=install_sandbox(SLOT_PARENT)
@@ -277,16 +288,29 @@ def install(candidate,expected):
     log=candidate/"install-private.log"
     with log.open("xb") as f:
         probe_input(prefix,inp,core,f)
-        run(*cmd,timeout=200,stdout=f,stderr=f)
+        print("H44_INSTALL_INPUT_ACCESS=PASS",flush=True)
+        # Private installer output stays private, but the operator sees progress.
+        import threading
+        stop=threading.Event()
+        def heartbeat():
+            start=time.monotonic()
+            while not stop.wait(5):print("H44_NEW_SLOT_INSTALL_PROGRESS elapsed_s="+str(int(time.monotonic()-start)),flush=True)
+        thread=threading.Thread(target=heartbeat,daemon=True);thread.start()
+        try:run(*cmd,timeout=200,stdout=f,stderr=f)
+        finally:stop.set();thread.join()
+    lines=log.read_bytes().splitlines()
+    need(lines.count(b"H44_NEW_SLOT_CACHE_FREE=PASS EXACT_WHEEL_PAYLOAD RECORD_NO_CACHE")==1 and lines.count(b"CORE_SLOT_INSTALLED_NO_STATE=PASS")==1)
+    need(not any(p.name=="__pycache__" or p.suffix==".pyc" for p in SLOT.rglob("*")) and evidence()==partial)
+    print("H44_NEW_SLOT_CACHE_FREE=PASS PRIOR_PARTIAL_UNCHANGED",flush=True)
     B.closed_units()
     need(set(p.name for p in SLOT_PARENT.iterdir())=={"server"})
-    inventory(SLOT)
+    inventory(SLOT,progress=True)
     for p in [*SLOT.rglob("*"),SLOT,SLOT_PARENT]:
         s=p.lstat();os.chown(p,0,core.pw_gid,follow_symlinks=False)
         if not stat.S_ISLNK(s.st_mode):
             os.chmod(p,0o750 if p.is_dir() or s.st_mode&0o111 else 0o640)
     # Inventory is measured after sealing. It includes executable paths and links.
-    inv=enc({"format":1,"manifest_sha256":m["manifest_sha256"],"files":inventory(SLOT,installed=True)})
+    inv=enc({"format":1,"manifest_sha256":m["manifest_sha256"],"files":inventory(SLOT,installed=True,progress=True)})
     newfile(SLOT/"installed-h44.json",inv,0o600)
     os.chown(SLOT/"installed-h44.json",0,core.pw_gid)
     os.chmod(SLOT/"installed-h44.json",0o640)
@@ -296,7 +320,7 @@ def install(candidate,expected):
             "wheel_sha256":m["wheel_sha256"],"slot_seal_sha256":seal,
             "ops":m["ops"]}
     newfile(PIN,enc(record))
-    verify_slot()
+    verify_slot();need(evidence()==partial)
     print("H44_SERVER_SLOT_SEALED=PASS CLOSED NO_STATE NO_CLIENT_BUILD",flush=True)
 
 def verify_slot():
@@ -311,8 +335,9 @@ def verify_slot():
     root_file(SLOT/"manifest.json");need(sha(SLOT/"manifest.json")==m["manifest_sha256"])
     root_file(SLOT/"installed-h44.json",0o640)
     need(sha(SLOT/"installed-h44.json")==m["slot_seal_sha256"])
+    need(not any(p.name=="__pycache__" or p.suffix==".pyc" for p in SLOT.rglob("*")))
     saved=json.loads((SLOT/"installed-h44.json").read_bytes())
-    need(saved=={"format":1,"manifest_sha256":m["manifest_sha256"],"files":inventory(SLOT,installed=True)})
+    need(saved=={"format":1,"manifest_sha256":m["manifest_sha256"],"files":inventory(SLOT,installed=True,progress=True)})
     return m
 
 def exec_start(slot):
@@ -336,6 +361,9 @@ def promote(plan):
     """Single closed transition after separate authorization. A journal
     makes any partial transition a STOP, not a reason to run the old Core.
     """
+    # Old standalone promotion would activate the obsolete trust epoch.
+    # Integrated transition is a separate, explicitly authorized operation.
+    need(False)
     closed_guard();release=verify_slot()
     need(type(plan) is dict and set(plan)=={"schema","candidate_sha256","prior","subjects","profile_sha256","unit_pins_sha256"} and
          plan["schema"]==1 and plan["candidate_sha256"]==release["candidate_sha256"])

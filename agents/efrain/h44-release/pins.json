@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "status": "SOURCE_RECIPE_ONLY_NO_FINAL_BUILD_NO_DEPLOY",
+  "status": "INTEGRATION_PENDING_CORE_PIN",
   "server": {
     "commit": "08f45eb7b7c161208d0da18aad66770a816309e8",
     "tree": "1b64e539a5876e2d1fc89f3cda2057fa4f76df83",
@@ -179,5 +179,15 @@
   "server_manifest_sha256": null,
   "server_wheel_sha256": null,
   "installed_slot_seal": null,
-  "activation": "NOT_AUTHORIZED"
+  "activation": "NOT_AUTHORIZED",
+  "installer": {
+    "path": "agents/efrain/h44-release/install_no_cache.sh",
+    "blob": "2fb052be12fd73c901c7cbd1c65aacc479148c75",
+    "size": 6002
+  },
+  "superseded": {
+    "server_commit": "08f45eb7b7c161208d0da18aad66770a816309e8",
+    "candidate_sha256": "c67f8388b72a9fc32fccee71cd2be931fc18709e2916575c81d49d0312e2b61f",
+    "action": "PRESERVE_PARTIAL_NO_SEAL_NO_PROMOTE"
+  }
 }
