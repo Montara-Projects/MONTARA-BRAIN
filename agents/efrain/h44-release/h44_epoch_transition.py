@@ -75,8 +75,17 @@ def material(stage,core):
          "-p","InaccessiblePaths="+hidden,"-p","ReadWritePaths="+str(stage),
          "/usr/bin/env","-i","PATH=/usr/bin:/bin","LC_ALL=C.UTF-8","HOME=/nonexistent",
          str(I.SLOT/"venv/bin/python"),"-I","-B","-",str(I.SLOT),str(stage),POLICY]
-    with (J/"material-private.log").open("xb") as log:
-        I.run(*cmd,input=(I.HERE/"h44_epoch_material.py").read_bytes(),stdout=log,stderr=log,timeout=60)
+    mark("H44_EPOCH_MATERIAL_STAGE=BEGIN OFFLINE_UID_CORE")
+    import threading
+    stop=threading.Event()
+    def heartbeat():
+        start=time.monotonic()
+        while not stop.wait(5):mark("H44_EPOCH_MATERIAL_PROGRESS elapsed_s="+str(int(time.monotonic()-start)))
+    thread=threading.Thread(target=heartbeat,daemon=True);thread.start()
+    try:
+        with (J/"material-private.log").open("xb") as log:
+            I.run(*cmd,input=(I.HERE/"h44_epoch_material.py").read_bytes(),stdout=log,stderr=log,timeout=60)
+    finally:stop.set();thread.join()
     need((J/"material-private.log").read_bytes().splitlines().count(b"H44_NEW_EPOCH_MATERIAL=PASS CORE_POLICY_EXACT NO_STATE NO_LISTENER")==1)
     expected={"authority","client-ca.pem","server-ca.pem","server-ca.key","server-leaf.pem","server-leaf.key","pins.json"}
     need({p.name for p in stage.iterdir()}==expected)
@@ -125,7 +134,7 @@ def transition(path,expected):
         B.cohort_and_plan(conn,closed,{"plans":[q]},int(time.time())+3000,"renewal",origin)
     # No ordinary old credential authorization; only historical identity check.
     before=B.BK/"after-08";newbaseline=B.BK/("after-h44-"+p["epoch_id"])
-    need(not present(newbaseline) and shutil.disk_usage(D).free>=20736*1024**2)
+    need(not present(newbaseline) and shutil.disk_usage(D).free>=20736*1024**2 and D.stat().st_dev==J.parent.stat().st_dev)
     preserved=(I.sha(db),s.st_dev,s.st_ino,I.sha(before/"snapshot.json"),I.sha(before/"core.sqlite"),I.sha(before/"authority/authority.json"),I.sha(C/"core/core.toml"))
     J.mkdir(mode=0o700);I.fsync_dir(J.parent)
     I.newfile(J/"approved-plan.json",I.enc(p))
@@ -164,6 +173,7 @@ def transition(path,expected):
     I.closed_guard();O.readback_authority(closed)
     need(network()==net and not O.listeners() and preserved==(I.sha(db),db.stat().st_dev,db.stat().st_ino,I.sha(before/"snapshot.json"),I.sha(before/"core.sqlite"),I.sha(before/"authority/authority.json"),I.sha(C/"core/core.toml")))
     with B.database(db) as conn:B.healthy(conn);need(B.logical(conn)==prior)
+    mark("H44_EPOCH_NEW_BASELINE=BEGIN SAME_DB")
     B.snapshot(J,I.SLOT,p["epoch_id"],"after",pins["client_ca_sha256"],old["db_identity"],policy=POLICY)
     baseline={"name":newbaseline.name,"manifest_sha256":I.sha(newbaseline/"snapshot.json")}
     need(B.prior(baseline,pins["client_ca_sha256"],old["db_identity"])==prior)

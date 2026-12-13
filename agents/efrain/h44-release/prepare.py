@@ -56,6 +56,8 @@ def load_code(raw,name):
     return ns
 def source_gate(core,client,brain):
     need(P['status']=='SOURCE_RECIPE_RENEWAL_PINNED' and SERVER['commit']!=P['superseded']['server_commit'],'await exact reviewed Core and supervisor pin')
+    installer=(HERE/"install_no_cache.sh").read_bytes()
+    need(blob(installer)==P["installer"]["blob"] and len(installer)==P["installer"]["size"],"cache-free installer pin")
     pin(core,SERVER["commit"],SERVER["tree"])
     pin(client,CLIENT["recipe_commit"],CLIENT["recipe_tree"])
     pin(client,CLIENT["core_commit"],CLIENT["core_tree"])

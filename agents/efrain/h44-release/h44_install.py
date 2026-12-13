@@ -216,7 +216,7 @@ def install_sandbox(slot_parent):
          "-p","ProtectSystem=strict","-p","ProtectHome=yes","-p","PrivateTmp=yes","-p","PrivateDevices=yes",
          "-p","PrivateNetwork=yes","-p","RestrictSUIDSGID=yes","-p","RuntimeMaxSec=180s",
          "-p","MemoryMax=768M","-p","TasksMax=64",
-         "-p","InaccessiblePaths=/opt/montara-pilot /etc/montara-pilot /var/lib/montara-pilot /var/lib/montara-v2-backups /etc/montara-wan /var/lib/montara-wan /var/lib/montara-wan-backups /opt/montara-wan/releases /opt/montara-wan/inputs /opt/montara-wan/stage /etc/montara-h43 /var/lib/montara-h43 /var/lib/montara-h43-backups",
+         "-p","InaccessiblePaths=/opt/montara-pilot /etc/montara-pilot /var/lib/montara-pilot /var/lib/montara-v2-backups /etc/montara-wan /var/lib/montara-wan /var/lib/montara-wan-backups /opt/montara-wan/releases /opt/montara-wan/inputs /opt/montara-wan/stage /etc/montara-h43 /var/lib/montara-h43 /var/lib/montara-h43-backups "+str(PARTIAL)+" "+str(PARTIAL_INPUT),
          "-p","ReadWritePaths="+str(slot_parent),"/usr/bin/env","-i","PATH=/usr/bin:/bin",
          "HOME=/nonexistent","LC_ALL=C.UTF-8","PYTHONDONTWRITEBYTECODE=1","PIP_CONFIG_FILE=/dev/null","PIP_NO_INDEX=1"]
 
