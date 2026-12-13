@@ -183,7 +183,7 @@ def finalize(path,expected):
     context=B.read_json(t/"context.json")["plan"]
     need(context["mode"]=="renewal" and context["admission"]["plans"]==[rec["renewal"]] and context["prior"]==rec["baseline"])
     status=p["status"]
-    need(digest(I.enc(status))==p["status_sha256"] and set(status)=={"schema","window_id","epoch_id","scope","association_id","previous_fingerprint","certificate_sha256","expires_at","state","hello_verified"})
+    need(B.digest(p["status_sha256"]) and digest(I.enc(status))==p["status_sha256"] and set(status)=={"schema","window_id","epoch_id","scope","association_id","previous_fingerprint","certificate_sha256","expires_at","state","hello_verified"})
     q=rec["renewal"]
     need(status["schema"]==1 and status["window_id"]==context["window_id"] and status["epoch_id"]==rec["epoch_id"] and status["association_id"]==q["association_id"] and status["previous_fingerprint"]==q["predecessor"] and status["state"]=="confirmed" and status["hello_verified"] is True)
     closed=O.read_profile();_,origin=O.readback_authority(closed)

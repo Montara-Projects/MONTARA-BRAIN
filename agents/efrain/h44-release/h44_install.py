@@ -264,6 +264,8 @@ def install(candidate,expected):
     # The interrupted prior candidate is evidence, never a donor or fallback.
     need(PARTIAL.resolve()==PARTIAL and PARTIAL.is_dir() and not os.path.lexists(PARTIAL/"server/installed-h44.json"))
     need(PARTIAL_INPUT.resolve()==PARTIAL_INPUT and PARTIAL_INPUT.is_dir())
+    root_file(PARTIAL/"server/manifest.json")
+    need(sha(PARTIAL/"server/manifest.json")=="d0ff3bdff00b22166a0020b629cb0da02f772e52784404d64a92d1cf788ad0c0")
     def evidence():return tuple((p.stat().st_dev,p.stat().st_ino,p.stat().st_mtime_ns) for p in (PARTIAL,PARTIAL/"server",PARTIAL_INPUT))
     partial=evidence()
     need(shutil.disk_usage(ROOT).free>=20736*1024**2)

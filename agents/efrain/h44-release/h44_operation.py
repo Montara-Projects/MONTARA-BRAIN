@@ -354,7 +354,7 @@ class Host:
             # A new epoch alone is not ordinary authorization. An independent
             # operator closure record from the attended renewal is mandatory.
             done=B.read_json(C/"pins/h44-promotion/renewal-complete.json")
-            need(done["epoch_id"]==epoch_record["epoch_id"] and done["state"]=="confirmed" and done["hello_verified"] is True and done["closed"] is True)
+            need(set(done)=={"schema","epoch_id","window_id","candidate_sha256","state","hello_verified","closed","status_sha256","baseline"} and done["schema"]==1 and B.uuid4(done["window_id"]) and B.digest(done["status_sha256"]) and done["candidate_sha256"]==release["candidate_sha256"] and done["epoch_id"]==epoch_record["epoch_id"] and done["state"]=="confirmed" and done["hello_verified"] is True and done["closed"] is True)
         need(sha(I.PROFILE)==p["profile_sha256"] and sha(I.UNIT_PINS)==p["unit_pins_sha256"])
         self.users=units_and_frontier()
         need(not listeners() and not os.path.lexists(CONF))
