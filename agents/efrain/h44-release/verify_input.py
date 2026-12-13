@@ -20,7 +20,7 @@ OLD_WHEEL="4bf80e34cb3a97283dd86ddd121e3ad6189a6e779f3de5f8c12f3834c15ee79b"
 INSTALL_BLOB="2fb052be12fd73c901c7cbd1c65aacc479148c75"
 SUPERSEDED="08f45eb7b7c161208d0da18aad66770a816309e8"
 OP_NAMES={"h44_admission_ipc.py","h44_admission_network.py","h44_admission_supervisor.py","h44_window_runtime.py",
-          "h44_operation.py","h44_install.py","h44_backup.py","h43_backup_donor.py","pins.json"}
+          "h44_operation.py","h44_install.py","h44_backup.py","h44_epoch_transition.py","h44_epoch_material.py","h43_backup_donor.py","pins.json"}
 BUNDLE_NAMES=["experiments/owner_h4_3/frame-editor.js","experiments/owner_h4_3/index.html","experiments/owner_h4_3/mix-levels.js","experiments/owner_h4_3/montara.css","experiments/owner_h4_3/owner.js","experiments/remote_h39_credentials/issuer.py","experiments/remote_h39_pilot/core_start_h43.py","experiments/remote_h39_pilot/persistent_issuer.py","oidc.lock","runtime.lock","wheels/cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl","wheels/cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl","wheels/montara_core-0.1.0-py3-none-any.whl","wheels/pycparser-3.12-py3-none-any.whl","wheels/pyjwt-2.15.1-py3-none-any.whl"]
 def need(ok):
     if not ok:raise RuntimeError("private input refused")

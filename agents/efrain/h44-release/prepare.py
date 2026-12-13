@@ -26,7 +26,7 @@ PACKAGE="release/wan-h4.3/core-package"
 CORE_WHEEL=CLIENT["wheel"]["file"]
 PY_TAR_SHA="0fc397877213e4016a1505d6b9069cb36fc2d83074eb3f96996b291bafd351d9"
 PY_TAR_SIZE=102451200
-OPS=("h44_operation.py","h44_backup.py","h44_install.py")
+OPS=("h44_operation.py","h44_backup.py","h44_install.py","h44_epoch_transition.py","h44_epoch_material.py")
 APPROVAL="FER_JM_H44_SERVER_PRIVATE_BUILD_APPROVED"
 
 def need(ok,msg):
