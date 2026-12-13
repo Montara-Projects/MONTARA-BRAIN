@@ -1,8 +1,12 @@
 # Compi — relevo vigente
 - Identidad: Compi-006
 - Estado: Compi-006 activado efectivamente por FER el 11/12/2026; 005 relevado definitivamente. H4.3 Windows PASS cerrado; PR72/73 MAIN, entrega privada Mac pendiente.
-- Misión: Companion Windows/macOS, recorrido instalado/recuperación y diálogo local. Alfred-008 coordina; Archi contratos, Efrain-006 infraestructura, Eugenia AV, Quasimodo QA. Un escritor por área.
+- Misión: Companion Windows/macOS, recorrido instalado/recuperación y diálogo local. Alfred-009 coordina; Archi contratos, Efrain-006 infraestructura, Eugenia AV, Quasimodo QA. Un escritor por área.
 - [Operativa](OPERATIVA.md) · [Activación](ACTIVACION-006.md).
+
+## Hito vigente 13/12 — BRAIN #106, renovación de confianza sin rebuild
+- [Dictamen cliente](H44-TRUST-EPOCH-106.md) y [diseño Archi](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/ba7e06076aecc921b28407d616a62461d04b583c/agents/archi/H44-TRANSICION-MTLS-106.md). Alfred-009 coordina. Windows08 exacto: credential a6700608, lifecycle775a08c5, slot format6 intacto. CredentialProfile ya permite staging limpio con anclas nuevas, nueva g1 local y rotate_device_id misma UUID remota; selected/NativePhysical existing comprueban scope/state/destino y pins, no identidad del directorio de perfil. No rebuild justificado por fuentes; no físico probado.
+- Reusar CLI/métodos prepare/install/confirm/hello/recover bajo mantenimiento autenticado externo al slot, no CLI anidada ni nuevo protocolo. Delta de custodia NTFS: lock original, cierre procesos/reservas, journal externo al perfil, handles sin FILE_SHARE_DELETE cerrados antes rename, no-overwrite, ACL/identidad y readback, fence de autorización independiente tras caída (lock OS se libera), no atomicidad multiruta ni garantía power loss. Config existing exclusiva al final; no volver a CA/fp antiguo. Efrain ruta privada legítima o delta renewal; Archi scope/predecessor/hello; Alfred canal/GO. Mac PR73 blobs credential/lifecycle/local idénticos, APFS delta custodia; JM inicia época vigente, no copiar FER. NO GO ejecución/código/PC/WAN/clave, no pruebas repetidas. Pendientes decisión FER/JM, ingreso/canal/issuer y gate focal; sello servidor #98 separado.
 
 ## Hito Compi-006 — 11/12, activación efectiva y revisión vía QA coste cero
 - [Informe diferencial y procedimiento](H44-MAC-ENTREGA-PRIVADA-006.md). V1 pkg QA no firmado confirmado; V2 assemble.py y App.swift exigen Developer ID+Team ID+spctl, no sirve ad hoc/Xcode/PKG sin decisión material de confianza. Tres repositorios públicos: no canal exclusivo acreditado. Mantener rama comercial intacta; modalidad QA sólo con ancla independiente y aprobación FER/JM, sin bypass.
