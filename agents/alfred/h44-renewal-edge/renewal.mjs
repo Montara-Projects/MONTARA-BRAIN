@@ -12,6 +12,21 @@ const sha=async bytes=>hex(await crypto.subtle.digest("SHA-256",bytes));
 const utf8=bytes=>new TextDecoder("utf-8",{fatal:true}).decode(bytes);
 const now=()=>Math.floor(Date.now()/1000);
 const common=p=>({schema:1,epoch_id:p.epoch_id,window_id:p.window_id,scope:p.scope,association_id:p.association_id,predecessor:p.predecessor});
+// This is an attended-UX guard, not a defense against compromised origin code.
+export function requireHumanClick(event,doc){
+ require(event?.isTrusted===true&&doc.visibilityState==="visible"&&doc.hasFocus()===true);
+}
+export async function requireExchangeFolder(folder){
+ // Reject the actual maintenance epoch directory and broad parent folders.
+ // The operator verifies the separate NTFS location and ACL beforehand.
+ require(folder.kind==="directory"&&folder.name.startsWith("exchange-")&&UUID.test(folder.name.slice(9)));
+ const names=[];
+ for await(const [name,entry] of folder.entries()){
+   require(name==="plan.json"&&entry.kind==="file");
+   names.push(name);
+ }
+ require(names.length===1);
+}
 export class Renewal {
  constructor(io,origin,clock=now){this.io=io;this.origin=origin;this.clock=clock;this.phase="new";}
  guard(){require(this.plan&&this.plan.cutoff>this.clock()+8);}
@@ -66,9 +81,10 @@ export class Renewal {
 if(typeof document!=="undefined"){
  const $=id=>document.getElementById(id);
  let folder,flow,busy=false;
- const read=async n=>{const f=await (await folder.getFileHandle(n)).getFile();require(f.size>0&&f.size<=65536);return new Uint8Array(await f.arrayBuffer());};
+ const read=async n=>{require(["plan.json","csr-packet.json"].includes(n)||["invitation.json","approval.json","status.json"].includes(n));const f=await (await folder.getFileHandle(n)).getFile();require(f.size>0&&f.size<=65536);return new Uint8Array(await f.arrayBuffer());};
  const save=async(n,bytes)=>{
-   // Single writer in an explicitly selected private folder. No overwrite.
+   // Single writer in a separate exchange directory. No overwrite.
+   require(["invitation.json","approval.json","status.json"].includes(n));
    try{await folder.getFileHandle(n);throw new Error("EXISTS");}catch(e){if(e.name!=="NotFoundError")throw e;}
    const h=await folder.getFileHandle(n,{create:true}),f=await h.getFile();require(f.size===0);
    const w=await h.createWritable();await w.write(bytes);await w.close();
@@ -83,19 +99,20 @@ if(typeof document!=="undefined"){
    const p=flow?.phase??"new";
    for(const [id,state] of Object.entries({load:"new",invite:"ready",approve:"invited",admit:"approved",status:"pending"}))$(id).disabled=busy||p!==state;
  };
- const run=(id,fn,msg)=>$(id).addEventListener("click",async()=>{
+ const run=(id,fn,msg)=>$(id).addEventListener("click",async event=>{
    if(busy)return;busy=true;render();$("digest").textContent="";
-   try{const d=await fn();$("message").textContent=msg;if(d)$("digest").textContent="SHA256: "+d;}
-   catch{$("message").textContent="STOP. Conserva los archivos y consulta al operador; no repitas ni recargues.";if(flow)flow.phase="stop";else flow={phase:"stop"};}
+   try{requireHumanClick(event,document);const d=await fn();$("message").textContent=msg;if(d)$("digest").textContent="SHA256: "+d;}
+   catch{$("message").textContent="STOP. Conserva los archivos y consulta al operador; no repitas ni recargues.";if(flow)flow.phase="stop";else flow={phase:"stop"};folder=null;}
    finally{busy=false;render();}
  });
  run("load",async()=>{
    require(typeof window.showDirectoryPicker==="function");
    const pin=$("pin").value.trim();require(HEX.test(pin));
-   folder=await window.showDirectoryPicker({mode:"readwrite",id:"montara-renewal"});
+   folder=await window.showDirectoryPicker({mode:"readwrite"});
+   await requireExchangeFolder(folder);
    const raw=await read("plan.json");require(await sha(raw)===pin);
-   const p=JSON.parse(utf8(raw));require(folder.name===p.epoch_id);
-   flow=new Renewal({me:()=>call("/api/me"),post:(op,b,c)=>call("/api/companion/"+op,b,c),save},location.origin);
+   const p=JSON.parse(utf8(raw));require(folder.name==="exchange-"+p.epoch_id);
+   flow=new Renewal({me:()=>call("/api/me"),post:(op,b,c)=>{if(["invite","invite-approve","admission"].includes(op))require(document.visibilityState==="visible"&&document.hasFocus());return call("/api/companion/"+op,b,c);},save},location.origin);
    await flow.load(raw,pin);$("pin").value="";$("pin").disabled=true;
  },"Identidad y ventana verificadas. Confirma la renovación cuando el operador indique que PR77 está preparado.");
  run("invite",()=>flow.invite(),"Invitación guardada. El operador prepara la solicitud CSR local.");
