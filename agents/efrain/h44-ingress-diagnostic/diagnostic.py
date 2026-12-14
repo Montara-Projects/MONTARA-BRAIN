@@ -96,7 +96,7 @@ button.onclick=async(e)=>{
  button.disabled=true;
  try{
   document.cookie='montara_diagnostic_inert=1; Path=/; Secure; SameSite=Strict; Max-Age=60';
-  if(!document.cookie.split(';').some(x=>x.trim()==='montara_diagnostic_inert=1'))throw Error();
+  if(!globalThis.cookieStore||(await cookieStore.get('montara_diagnostic_inert'))?.value!=='1')throw Error();
   const r=await fetch('/api/companion/admission',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
    headers:{'Content-Type':'application/json','X-Montara-Admission-IPv4':'192.0.2.1','X-Montara-Diagnostic-Inert':'1'},
    body:JSON.stringify({probe:'direct',nonce:n})});
@@ -150,6 +150,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         if raw and self.command!="HEAD":
             self.wfile.write(raw)
+    def parse_request(self):
+        if not super().parse_request():return False
+        if len(list(self.headers.items()))>40 or sum(len(k)+len(v) for k,v in self.headers.items())>8192:
+            self.server.event("unexpected");self.reply(400);return False
+        return True
     def send_error(self,code,*_args,**_kwargs):
         self.server.event("unexpected")
         self.reply(400,b'{"result":"DENIED"}')
@@ -413,6 +418,9 @@ def events(unit):
             rows.append(row)
     seq=[r["seq"] for r in rows if "seq" in r]
     need(seq==list(range(1,len(seq)+1)) and len(seq)<200)
+    for r in rows:
+        if r["kind"] in ("direct","worker"):
+            need(set(r)=={"seq","kind","nonce_match","origin_match","ipv4_global","sentinel_replaced","inert_header_absent","cookie_absent","access_headers_absent"})
     return rows
 
 def selftest():
@@ -438,7 +446,38 @@ def selftest():
     html,csp=page(n)
     script=html.split(b"<script>",1)[1].split(b"</script>",1)[0]
     need(base64.b64encode(hashlib.sha256(script).digest()).decode() in csp)
-    print("DIAG_MODEL=PASS CLASSIFIER_CSP_NO_SECRET_OUTPUT NO_SOCKET NO_SERVICE NO_PROOF")
+    # Exercise actual HTTP parsing/response in memory, no socket or listener.
+    from io import BytesIO
+    class Wire:
+        def __init__(self, request):
+            self.reader=BytesIO(request);self.written=bytearray()
+        def makefile(self,*_args):return self.reader
+        def sendall(self,data):self.written.extend(data)
+    class Fixture:
+        nonce=n;origin=o;deadline=time.time()+60
+        def __init__(self):self.rows=[]
+        def event(self,kind,**fields):self.rows.append({"kind":kind,**fields})
+    def request(method,path,raw=b"",headers=()):
+        all_headers=[("Host","example.invalid"),*headers]
+        packet=(method+" "+path+" HTTP/1.0\r\n"+"".join(k+": "+v+"\r\n" for k,v in all_headers)+"\r\n").encode()+raw
+        wire=Wire(packet);server=Fixture()
+        Handler(wire,("127.0.0.1",1),server)
+        return bytes(wire.written),server.rows
+    hdr=[("Origin",o),("Content-Type","application/json"),("Content-Length",str(len(direct))),("X-Montara-Admission-IPv4","8.8.8.8")]
+    response,rows=request("POST","/api/companion/admission",direct,hdr)
+    need(response.startswith(b"HTTP/1.0 200 ") and rows[0]["kind"]=="direct")
+    worker=encode({"probe":"worker","nonce":n})
+    response,rows=request("POST","/api/companion/admission",worker,[(k,str(len(worker)) if k=="Content-Length" else v) for k,v in hdr])
+    need(response.startswith(b"HTTP/1.0 403 ") and rows[0]["kind"]=="worker")
+    response,rows=request("POST","/api/companion/admission",direct,hdr+[("Content-Length",str(len(direct)))])
+    need(response.startswith(b"HTTP/1.0 400 ") and rows[0]["kind"]=="unexpected")
+    response,rows=request("POST","/api/companion/admission",direct,[(k,"https://wrong.invalid" if k=="Origin" else v) for k,v in hdr])
+    need(response.startswith(b"HTTP/1.0 403 ") and not rows[0]["origin_match"])
+    response,rows=request("GET","/health")
+    need(response.startswith(b"HTTP/1.0 200 ") and b"script-src 'sha256-" in response and rows==[{"kind":"health"}])
+    response,rows=request("GET","/auth/login")
+    need(response.startswith(b"HTTP/1.0 404 ") and rows==[{"kind":"unexpected"}])
+    print("DIAG_MODEL=PASS CLASSIFIER_HTTP_IN_MEMORY_CSP_NO_SECRET_OUTPUT NO_SOCKET NO_SERVICE NO_PROOF")
 
 def main():
     p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument("mode",choices=("selftest","run","close","receive"))
