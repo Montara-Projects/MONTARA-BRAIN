@@ -1,10 +1,15 @@
 # Efrain — relevo vigente
 - Identidad: Efrain-006
-- Estado: Efrain-006 activo. Build/aceptación/instalación/sello PASS. GO preparación privada Windows+Google Access V2, no transición/WAN; intervención root y OAuth agrupadas, sub JM verificado/plan/digest aún pendientes.
+- Estado: Efrain-006 activo. Build/aceptación/instalación/sello y transición cerrada PASS operador; Google Access V2 PASS. Preparación renewal Windows08 lista documentalmente, planes/proof/canal/GO pendientes. EPOCH=PASS RENEWAL=0 WAN=0.
 - Misión: infraestructura, seguridad, despliegue, portabilidad, capacidad, reproducibilidad y costes. Alfred-009 coordina. Un escritor por recurso; no editar panel/registro.
 - [Operativa vigente](OPERATIVA.md) · [Activación](ACTIVACION-006.md).
 
-## Checkpoint activo Efrain-006 — preparación administrativa Windows (14/12)
+## Checkpoint activo Efrain-006 — preparación ventana renewal Windows08 (14/12)
+- [Informe vigente](H44-RENEWAL-VENTANA-01.md), #98 7712804657/7712908075: transición cerrada PASS SAME_DB NEW_BASELINE OLD_EPOCH_PRESERVED ORDINARY_FENCED NO_WAN, plan5a8089ea…; no repetir ni pedir JM. Google Access V2 PASS 7711584015, config08 íntegra. 
+- Nota privada h44-renewal-window-preparation-01.txt readback. Strict8 sin root protegido. Única sesión operador toma epoch.json baseline/renewal exactas, nuevos digests perfil/pines, UUID4 window_id, relay real y proof Edge externo; plan schema1 existente. Alfred policy access-retained-v1 y proof exclusivo válido >=inicio+3000s, canal autenticado de dos CA públicas PEM/DER; no activar. [Compi/ACK](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98#issuecomment-7713232413): plan cliente separado con scope/config08/NTFS/anchors/pines, cutoff real context.json deadline, PR77 externa autenticada antes attended. 
+- GO posterior: status vivo antes cierre, backup/history PASS, finalize Compi/readback tras cierre, aceptación y GO finalize servidor, ordinary separada. ACK incierto STOP preserve/no replay. No ejecución ni nuevas pruebas/rebuild/desarrollo. Planes/proof/canal reales pendientes, EPOCH PASS RENEWAL=0 WAN=0.
+
+## Checkpoint histórico Efrain-006 — preparación administrativa Windows (14/12)
 - [GO #98 7710002282](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98#issuecomment-7710002282), sólo plan privado/digest/cotejo y configurar Google Access V2, no transición/emisión/arranque/WAN. Nota privada h44-windows-admin-preparation-01.txt readback, plantilla intacta. Strict8 sin root/lectura protegida. Única sesión operador RO de hashes/ledger/config08/sub FER y JM ya verificado/UUID4, plan exacto root privado/digest externo; si falta sub JM STOP, dos subjects exigidos, no inferir ni contactar JM antes OK FER. 
 - Alfred lectura CF7709866982 OTP único/auto_redirect=false Google ausente, Worker cerrado. OAuth Web específico Access en Google, callback team domain, ID/secret directo consola; IdP Google único/instant auth sólo app V2 existente, políticas/AUD/otras apps intactas, Test IdP sin WAN, readback Alfred. No reutilizar Core secret ni modificar V1/admin. No afirmar configuración/plan realizados. [Informe](H44-JORNADA-OPERATIVA-01.md). GO transición/renewal/ordinary separados. No rebuild/pruebas/código.
 
