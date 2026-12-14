@@ -54,13 +54,17 @@ def read_profile():
     return B.read_json(I.PROFILE,u.pw_uid)
 def private_plan(plan,release,closed_profile):
     need(type(plan) is dict and set(plan)==PLAN_KEYS and type(plan["schema"]) is int and plan["schema"]==1)
-    need(B.uuid4(plan["window_id"]) and plan["mode"] in ("ordinary","provision"))
+    need(B.uuid4(plan["window_id"]) and plan["mode"] in ("ordinary","provision","renewal"))
     need(plan["candidate_sha256"]==release["candidate_sha256"] and plan["slot_seal_sha256"]==release["slot_seal_sha256"])
     need(all(B.digest(plan[k]) for k in ("profile_sha256","unit_pins_sha256")))
     need(type(closed_profile) is dict and set(closed_profile)=={"environment","allowed_subjects",
         "authority_dir","ca_sha256","client_ca","server_cert","server_key","service_name","service_port",
-        "remote_port","db_identity","close_at","authority_mode"} and
+        "remote_port","db_identity","close_at","authority_mode","trust_epoch"} and
          closed_profile["authority_mode"]=="private-beta-v1" and closed_profile["environment"]=="h43-physical" and closed_profile["close_at"]==0)
+    t=closed_profile["trust_epoch"]
+    need(type(t) is dict and set(t)=={"schema","epoch_id","policy","server_ca","server_ca_sha256"} and
+         type(t["schema"]) is int and t["schema"]==1 and B.uuid4(t["epoch_id"]) and t["policy"]=="h44-180d-v1" and
+         t["server_ca"]==str(C/"core/server-ca.pem") and B.digest(t["server_ca_sha256"]))
     subjects=closed_profile["allowed_subjects"]
     need(type(subjects) is list and len(subjects)==len(set(subjects))==2 and all(
         type(x) is str and 1<=len(x)<=255 and all(33<=ord(c)<=126 for c in x) for x in subjects))
@@ -79,8 +83,19 @@ def private_plan(plan,release,closed_profile):
         need(type(n["interface"]) is str and n["interface"]!="lo")
         a=plan["admission"]
         need(type(a) is dict and a.get("window_id")==plan["window_id"])
-        W.load_plan({**closed_profile,"close_at":int(time.time())+WINDOW_SECONDS,"admission":a},a,int(time.time())+WINDOW_SECONDS-1)
+        _,plans=W.load_plan({**closed_profile,"close_at":int(time.time())+WINDOW_SECONDS,"admission":a},a,int(time.time())+WINDOW_SECONDS-1)
+        need((plan["mode"]=="renewal" and len(plans)==1 and plans[0].mode=="renewal") or
+             (plan["mode"]=="ordinary" and all(q.mode in ("initial","existing") for q in plans)))
     return plan
+
+def epoch_fence(plan,release,closed,record,done):
+    need(type(record) is dict and set(record)=={"schema","epoch_id","policy","candidate_sha256","slot_seal_sha256","previous","baseline","renewal"} and record["schema"]==1 and record["policy"]=="h44-180d-v1")
+    need(record["epoch_id"]==closed["trust_epoch"]["epoch_id"] and record["candidate_sha256"]==release["candidate_sha256"] and record["slot_seal_sha256"]==release["slot_seal_sha256"])
+    if plan["mode"]=="renewal":
+        need(done is None and plan["prior"]==record["baseline"] and plan["admission"]["plans"]==[record["renewal"]])
+    else:
+        need(type(done) is dict and set(done)=={"schema","epoch_id","window_id","candidate_sha256","state","hello_verified","closed","status_sha256","baseline"} and done["schema"]==1 and B.uuid4(done["window_id"]) and B.digest(done["status_sha256"]) and done["candidate_sha256"]==release["candidate_sha256"] and done["epoch_id"]==record["epoch_id"] and done["state"]=="confirmed" and done["hello_verified"] is True and done["closed"] is True)
+        need(type(done["baseline"]) is dict and set(done["baseline"])=={"name","manifest_sha256"} and done["baseline"]["name"]=="after-h44-"+done["window_id"] and B.digest(done["baseline"]["manifest_sha256"]))
 
 def readback_authority(profile):
     """Reuse exact independent authority pins, not any browser assertions."""
@@ -99,6 +114,7 @@ def readback_authority(profile):
         need(hashlib.sha256(ssl.PEM_cert_to_DER_cert(p.read_text())).hexdigest()==a[key])
         I.run("openssl","x509","-in",str(p),"-noout","-checkend",str(margin),
               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    need(profile["trust_epoch"]["server_ca_sha256"]==a["server_ca_sha256"] and profile["trust_epoch"]["server_ca"]==str(C/"core/server-ca.pem"))
     need(profile["ca_sha256"]==a["client_ca_sha256"] and profile["db_identity"]==dbpin["db_identity"] and
          dbpin["environment"]=="h43-physical")
     need(profile["authority_dir"]==str(D/"authority") and profile["client_ca"]==str(C/"core/client-ca.pem") and
@@ -305,14 +321,16 @@ def close_window(t):
                 profile=json.loads((t/"profile.closed").read_bytes())
                 pin,ident=profile["ca_sha256"],profile["db_identity"]
                 if not os.path.lexists(t/"backup-after.ok"):
-                    B.snapshot(t,SLOT,window_id,"after",pin,ident)
+                    B.snapshot(t,SLOT,window_id,"after",pin,ident,policy=profile["trust_epoch"]["policy"])
                     I.newfile(t/"backup-after.ok",b"PASS\n")
                 else:
                     need((t/"backup-after.ok").read_bytes()==b"PASS\n")
                     B.checked_snapshot(after,pin,ident)
                 if not os.path.lexists(t/"history-after.status"):
                     status="REVIEW"
-                    try:status=B.history(before,after,profile)
+                    try:
+                        p=B.read_json(t/"context.json")["plan"]
+                        status=B.renewal_history(before,after,profile,p["admission"]) if p["mode"]=="renewal" else B.history(before,after,profile)
                     except Exception:pass
                     I.newfile(t/"history-after.status",(status+"\n").encode())
                 # History is separate from network closure and backup.
@@ -335,9 +353,13 @@ class Host:
         I.root_private(self.plan_path.parent);I.root_private(self.edge_path.parent)
         I.root_file(C/"pins/h44-promotion/complete",0o600)
         need((C/"pins/h44-promotion/complete").read_bytes()==b"PASS\n")
+        epoch_record=B.read_json(C/"pins/h44-promotion/epoch.json")
         p=B.read_json(self.plan_path)
         closed=read_profile()
         self.plan=private_plan(p,release,closed);self.closed=closed
+        done_path=C/"pins/h44-promotion/renewal-complete.json"
+        done=B.read_json(done_path) if os.path.lexists(done_path) else None
+        epoch_fence(p,release,closed,epoch_record,done)
         need(sha(I.PROFILE)==p["profile_sha256"] and sha(I.UNIT_PINS)==p["unit_pins_sha256"])
         self.users=units_and_frontier()
         need(not listeners() and not os.path.lexists(CONF))
@@ -360,7 +382,7 @@ class Host:
         with B.database(D/"db/core.sqlite") as db:
             need(B.logical(db)==prior)
             B.cohort_and_plan(db,closed,p["admission"],self.deadline,p["mode"],origin)
-        B.snapshot(self.t,SLOT,p["window_id"],"before",closed["ca_sha256"],closed["db_identity"],prior)
+        B.snapshot(self.t,SLOT,p["window_id"],"before",closed["ca_sha256"],closed["db_identity"],prior,policy=closed["trust_epoch"]["policy"])
         if self.net:relay_material(self.t,n["ipv4"])
         # No user IP has been supplied and no rule/listener changed.
         print("H44_CLOSED_PREFLIGHT_BACKUP=PASS",flush=True)
@@ -369,7 +391,7 @@ class Host:
         remaining=math.floor(min(self.deadline-time.time(),self.mono_end-time.monotonic(),CUTOFF_SECONDS))
         need(remaining>90 and self.proof["valid_until"]>=self.deadline)
         open_profile={**self.closed,"close_at":self.deadline}
-        if self.plan["mode"]=="ordinary":open_profile["admission"]=self.plan["admission"]
+        if self.plan["mode"] in ("ordinary","renewal"):open_profile["admission"]=self.plan["admission"]
         I.newfile(self.t/"profile.open",I.enc(open_profile))
         I.newfile(self.t/"context.json",I.enc({"schema":1,"plan":self.plan,"deadline":self.deadline}))
         self.timer="montara-h44-cutoff-"+self.plan["window_id"]
@@ -463,7 +485,7 @@ def orchestrate(host):
     ready=False
     try:
         host.arm_cutoff()
-        ordinary=host.plan["mode"]=="ordinary"
+        ordinary=host.plan["mode"] in ("ordinary","renewal")
         if ordinary:host.open_supervisor()
         host.install_profile()
         host.start_core()
@@ -488,7 +510,7 @@ def main():
     if a.mode=="close":
         need(a.workdir is not None and a.plan is None and a.edge_proof is None and a.approval is None)
         close_window(a.workdir);return
-    need(a.approval=="FER_JM_H44_WINDOW_APPROVED" and a.plan is not None and a.edge_proof is not None and a.workdir is None)
+    need(a.approval=="FER_JM_H44_EPOCH_WINDOW_APPROVED" and a.plan is not None and a.edge_proof is not None and a.workdir is None)
     fd=os.open(I.LOCK,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
     try:
         st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and st.st_mode&0o022==0)

@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "status": "SOURCE_RECIPE_ONLY_NO_FINAL_BUILD_NO_DEPLOY",
+  "status": "SOURCE_RECIPE_RENEWAL_PINNED",
   "server": {
-    "commit": "08f45eb7b7c161208d0da18aad66770a816309e8",
-    "tree": "1b64e539a5876e2d1fc89f3cda2057fa4f76df83",
-    "epoch": 1796948776,
-    "src_tree": "b748aee95df544ad842f2e57e10cc5bb5623b46c",
+    "commit": "19f0d528a731600eddacf11ae986c458f1adc1cf",
+    "tree": "1e4cf0a925beeeb75655bd38cc9b6454ecba2a80",
+    "epoch": 1797204992,
+    "src_tree": "b538a6680bcc52bbc1a7a46bad67cc4d6cd79b76",
     "files": {
       "README.md": {
         "blob": "c65fadf72c34f3c56b9b2dee707cb5d841b59bb1",
@@ -28,12 +28,12 @@
         "size": 2696
       },
       "experiments/remote_h39_pilot/core_start_h43.py": {
-        "blob": "01c67fab7000488f6079749a8934054002f1e003",
-        "size": 12011
+        "blob": "dba2fa44ff3f31082db35ef893a31db0200f2f40",
+        "size": 15708
       },
       "experiments/remote_h39_pilot/persistent_issuer.py": {
-        "blob": "79c7bf68b26f9838c8de60ddf509ec433724f1d8",
-        "size": 7258
+        "blob": "b2231f9762868ed3d3dc58e77b04a108e5c12650",
+        "size": 7637
       },
       "experiments/remote_h39_credentials/issuer.py": {
         "blob": "fce56f86e591a7b16d6c6d3785db68478d7f6c2e",
@@ -60,8 +60,20 @@
         "size": 61479
       },
       "src/montara_core/application/network_admission.py": {
-        "blob": "be122f6fcb479cd51d0464d8f198f4ab0cd1bc77",
-        "size": 12308
+        "blob": "47aff7420b16c650510dc7160b401e0787d106b5",
+        "size": 17424
+      },
+      "src/montara_core/adapters/sqlite_identity.py": {
+        "blob": "142be8f1cf62629d5290b864d7bfd71af76c56ad",
+        "size": 2587
+      },
+      "src/montara_core/adapters/sqlite_invitations.py": {
+        "blob": "36085ad974a34d1ef6de0d60c009472ab9907bb6",
+        "size": 16551
+      },
+      "src/montara_core/api/authenticated.py": {
+        "blob": "97add5239bc9546fd8a8cca873a1eea482cef380",
+        "size": 16995
       }
     }
   },
@@ -115,24 +127,24 @@
     "action": "PRESERVE_NO_REBUILD"
   },
   "supervisor": {
-    "commit": "b1a5972a62d1e6e34314fc1a82f364444f99f3d8",
-    "tree": "cd4d37359353b3b6c897eae6919421c33d2bd40e",
+    "commit": "896b26e371fd950d1c5cdab760295fa06ff399c7",
+    "tree": "0f45561356eb4ee4af1e63abedc1692b9a2933d0",
     "files": {
       "agents/efrain/h44_admission_ipc.py": {
         "blob": "6ed05e89a3200d67f7cfa965088ce251c1052aba",
         "size": 8669
       },
       "agents/efrain/h44_admission_supervisor.py": {
-        "blob": "db5be05767be882a4f4e0b3c1c9d6e84cb4a405e",
-        "size": 10922
+        "blob": "860303b6e67e409c3886b2e4cd7f0567ad33104b",
+        "size": 11515
       },
       "agents/efrain/h44_admission_network.py": {
         "blob": "6e5f24cd863651700300ab3b57f1fd3cb2304cff",
         "size": 32276
       },
       "agents/efrain/h44_window_runtime.py": {
-        "blob": "87ef615964074da144006f6aee45002a682b5b21",
-        "size": 9682
+        "blob": "891a5df539bee0f10b8690e4863ec971f56abcf6",
+        "size": 10546
       }
     }
   },
@@ -179,5 +191,19 @@
   "server_manifest_sha256": null,
   "server_wheel_sha256": null,
   "installed_slot_seal": null,
-  "activation": "NOT_AUTHORIZED"
+  "activation": "NOT_AUTHORIZED",
+  "installer": {
+    "path": "agents/efrain/h44-release/install_no_cache.sh",
+    "blob": "2fb052be12fd73c901c7cbd1c65aacc479148c75",
+    "size": 6002
+  },
+  "superseded": {
+    "server_commit": "08f45eb7b7c161208d0da18aad66770a816309e8",
+    "candidate_sha256": "c67f8388b72a9fc32fccee71cd2be931fc18709e2916575c81d49d0312e2b61f",
+    "action": "PRESERVE_PARTIAL_NO_SEAL_NO_PROMOTE"
+  },
+  "maintenance": {
+    "commit": "ce0d4b09c2917a90e57bfce4d631b3097d0612fd",
+    "action": "EXTERNAL_TOOL_ONLY_NO_COMPANION_REBUILD"
+  }
 }

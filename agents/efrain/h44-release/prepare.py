@@ -26,8 +26,8 @@ PACKAGE="release/wan-h4.3/core-package"
 CORE_WHEEL=CLIENT["wheel"]["file"]
 PY_TAR_SHA="0fc397877213e4016a1505d6b9069cb36fc2d83074eb3f96996b291bafd351d9"
 PY_TAR_SIZE=102451200
-OPS=("h44_operation.py","h44_backup.py","h44_install.py")
-APPROVAL="FER_JM_H44_SERVER_PRIVATE_BUILD_APPROVED"
+OPS=("h44_operation.py","h44_backup.py","h44_install.py","h44_epoch_transition.py","h44_epoch_material.py")
+APPROVAL="FER_JM_H44_RENEWAL_SERVER_PRIVATE_BUILD_APPROVED"
 
 def need(ok,msg):
     if not ok:raise RuntimeError(msg)
@@ -55,6 +55,9 @@ def load_code(raw,name):
     exec(compile(raw,name,"exec"),ns)
     return ns
 def source_gate(core,client,brain):
+    need(P['status']=='SOURCE_RECIPE_RENEWAL_PINNED' and SERVER['commit']!=P['superseded']['server_commit'],'await exact reviewed Core and supervisor pin')
+    installer=(HERE/"install_no_cache.sh").read_bytes()
+    need(blob(installer)==P["installer"]["blob"] and len(installer)==P["installer"]["size"],"cache-free installer pin")
     pin(core,SERVER["commit"],SERVER["tree"])
     pin(client,CLIENT["recipe_commit"],CLIENT["recipe_tree"])
     pin(client,CLIENT["core_commit"],CLIENT["core_tree"])
@@ -190,7 +193,7 @@ def build(a,source,ops,donor):
     need({name for _,name in socket.if_nameindex()}=={"lo"},"offline namespace required")
     pin(a.brain,a.recipe_commit,a.recipe_tree)
     need(gitstr(a.brain,"rev-parse","HEAD")==a.recipe_commit,"recipe checkout pin")
-    for name in ("prepare.py","verify_input.py","pins.json",*OPS):
+    for name in ("prepare.py","verify_input.py","accept_candidate.py","pins.json","install_no_cache.sh",*OPS):
         need((HERE/name).read_bytes()==obj(a.brain,a.recipe_commit,"agents/efrain/h44-release/"+name),"recipe source drift")
     wh=a.wheelhouse.resolve(strict=True);verify_wheelhouse(wh)
     pt=a.python_tar.resolve(strict=True);regular(pt)
@@ -211,7 +214,9 @@ def build(a,source,ops,donor):
     py=interpreters[0]
     need(subprocess.check_output([str(py),"-I","-c","import sys;print(sys.version.split()[0])"],text=True).strip()==P["python"],"python pin")
     write(out/"prepare.sh",source[PACKAGE+"/prepare.sh"])
-    write(out/"install.sh",source[PACKAGE+"/install.sh"])
+    installer=(HERE/"install_no_cache.sh").read_bytes()
+    need(blob(installer)==P["installer"]["blob"] and len(installer)==P["installer"]["size"],"cache-free installer pin")
+    write(out/"install.sh",installer)
     env={"PATH":"/usr/bin:/bin","HOME":"/nonexistent","LC_ALL":"C.UTF-8","TZ":"UTC",
          "SOURCE_DATE_EPOCH":str(SERVER["epoch"]),"PYTHONHASHSEED":"0"}
     subprocess.run(["bash",str(out/"prepare.sh"),str(a.core),SERVER["commit"],SERVER["tree"],

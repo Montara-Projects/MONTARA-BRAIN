@@ -14,12 +14,13 @@ import tarfile
 import sys
 
 MAX=16*1024*1024
-SERVER="08f45eb7b7c161208d0da18aad66770a816309e8"
-TREE="1b64e539a5876e2d1fc89f3cda2057fa4f76df83"
+SERVER="19f0d528a731600eddacf11ae986c458f1adc1cf"
+TREE="1e4cf0a925beeeb75655bd38cc9b6454ecba2a80"
 OLD_WHEEL="4bf80e34cb3a97283dd86ddd121e3ad6189a6e779f3de5f8c12f3834c15ee79b"
-INSTALL_BLOB="bf5584cfb23ca243e58c1733f7238c5757190fec"
+INSTALL_BLOB="2fb052be12fd73c901c7cbd1c65aacc479148c75"
+SUPERSEDED="08f45eb7b7c161208d0da18aad66770a816309e8"
 OP_NAMES={"h44_admission_ipc.py","h44_admission_network.py","h44_admission_supervisor.py","h44_window_runtime.py",
-          "h44_operation.py","h44_install.py","h44_backup.py","h43_backup_donor.py","pins.json"}
+          "h44_operation.py","h44_install.py","h44_backup.py","h44_epoch_transition.py","h44_epoch_material.py","h43_backup_donor.py","pins.json"}
 BUNDLE_NAMES=["experiments/owner_h4_3/frame-editor.js","experiments/owner_h4_3/index.html","experiments/owner_h4_3/mix-levels.js","experiments/owner_h4_3/montara.css","experiments/owner_h4_3/owner.js","experiments/remote_h39_credentials/issuer.py","experiments/remote_h39_pilot/core_start_h43.py","experiments/remote_h39_pilot/persistent_issuer.py","oidc.lock","runtime.lock","wheels/cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl","wheels/cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl","wheels/montara_core-0.1.0-py3-none-any.whl","wheels/pycparser-3.12-py3-none-any.whl","wheels/pyjwt-2.15.1-py3-none-any.whl"]
 def need(ok):
     if not ok:raise RuntimeError("private input refused")
@@ -35,7 +36,7 @@ def rows(data,expected):
     need(type(expected) is dict and set(data)==set(expected))
     need(all(expected[n]=={"size":len(raw),"sha256":sha(raw)} for n,raw in data.items()))
 def verify(raw,expected):
-    need(digest(expected) and 0<len(raw)<=MAX)
+    need(SERVER!=SUPERSEDED and digest(expected) and 0<len(raw)<=MAX)
     with tarfile.open(fileobj=io.BytesIO(raw),mode="r:") as t:
         all_files={}
         for m in t:
@@ -70,7 +71,7 @@ def main():
     p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument("--input",type=Path,required=True)
     p.add_argument("--candidate-sha",required=True);p.add_argument("--out",type=Path,required=True)
     p.add_argument("--approval",required=True);a=p.parse_args()
-    need(a.approval=="FER_JM_H44_PRIVATE_TRANSFER_APPROVED")
+    need(a.approval=="FER_JM_H44_RENEWAL_PRIVATE_TRANSFER_APPROVED")
     fd=os.open(a.input,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     with os.fdopen(fd,"rb") as f:
         s=os.fstat(f.fileno());need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=MAX)

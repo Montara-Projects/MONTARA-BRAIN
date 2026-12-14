@@ -119,11 +119,13 @@ def cohort_and_plan(db,profile,plan,deadline,mode,origin):
     if mode=="provision":
         need(plan is None)
         return
-    need(mode=="ordinary" and plan is not None)
+    need(mode in ("ordinary","renewal") and plan is not None)
+    if mode=="renewal":need(len(plan["plans"])==1 and plan["plans"][0]["mode"]=="renewal")
+    else:need(all(q["mode"] in ("initial","existing") for q in plan["plans"]))
     for q in plan["plans"]:
         owner,project,device=q["owner"],q["project"],q["device_id"]
         need(owner in accounts and db.execute("SELECT owner_id FROM projects WHERE id=?",(project,)).fetchall()==[(owner,)])
-        if q["mode"]=="existing":
+        if q["mode"] in ("existing","renewal"):
             # Exact confirmed current leaf/ledger join from admission-v1.
             rows=db.execute(
                 "SELECT c.expires,c.fingerprint,i.certificate FROM channel_devices d JOIN channel_credentials c ON c.device_id=d.id "
@@ -133,9 +135,14 @@ def cohort_and_plan(db,profile,plan,deadline,mode,origin):
                 "AND d.environment='h43-physical' AND d.origin=? AND c.expires=k.expires "
                 "AND i.owner_id=d.owner_id AND i.project_id=d.project_id AND i.device_id=d.id AND i.confirmed=1",
                 (owner,project,device,origin)).fetchall()
-            need(len(rows)==1 and rows[0][0]>deadline+300)
+            need(len(rows)==1)
             expiry,fp,pem=rows[0]
             need(hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()==fp)
+            if q["mode"]=="renewal":
+                # Historical predecessor exact, non-revoked, not an authorization.
+                need(fp==q["predecessor"] and q["epoch_id"]==profile["trust_epoch"]["epoch_id"])
+                continue
+            need(expiry>deadline+300)
             # Effective certificate validity, not merely registry timestamp.
             subprocess.run(["/usr/bin/openssl","x509","-noout","-checkend",str(max(0,deadline+300-now))],
                 input=pem.encode("ascii"),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
@@ -145,7 +152,7 @@ def cohort_and_plan(db,profile,plan,deadline,mode,origin):
             # First JM association only; no accidental re-enrolment or fallback.
             need(one(db,"SELECT count(*) FROM channel_devices WHERE owner_id=? AND revoked=0",(owner,))==0)
 
-def donor_source():
+def donor_source(policy=None):
     """Only replace the historical monouser continuation predicate.
     All SQLite online-backup/CA copy/size/inode/fsync checks remain donor bytes.
     """
@@ -163,9 +170,15 @@ def donor_source():
     assert c.execute("SELECT high_water FROM lifecycle_clock WHERE singleton=1").fetchone()[0]<=now
     assert all(not any((d/n).iterdir()) for n in ("media","work","artifacts"))
 """
-    return text.split(a,1)[0]+replacement+z+text.split(z,1)[1]
+    result=text.split(a,1)[0]+replacement+z+text.split(z,1)[1]
+    if policy is not None:
+        need(policy=="h44-180d-v1")
+        old='copy_authority(d/"authority",stage/"authority",expected_ca_sha256=pin,now=int(time.time()))'
+        need(result.count(old)==1)
+        result=result.replace(old,'copy_authority(d/"authority",stage/"authority",expected_ca_sha256=pin,now=int(time.time()),policy="h44-180d-v1")')
+    return result
 
-def snapshot(workdir,slot,window_id,mode,pin,identity,prior_digest="-"):
+def snapshot(workdir,slot,window_id,mode,pin,identity,prior_digest="-",*,policy=None):
     need(os.geteuid()==0 and uuid4(window_id) and mode in ("before","after"))
     closed_units()
     check(BK,0,0o700,True)
@@ -174,7 +187,7 @@ def snapshot(workdir,slot,window_id,mode,pin,identity,prior_digest="-"):
     need(not os.path.lexists(dest))
     u=pwd.getpwnam(USER);stage=Path(tempfile.mkdtemp(prefix=".h44-"+mode+"-",dir=D))
     os.chown(stage,u.pw_uid,u.pw_gid)
-    code=donor_source()
+    code=donor_source(policy)
     cmd=["systemd-run","--quiet","--wait","--collect","--pipe",
          "-p","User="+USER,"-p","Group="+USER,"-p","UMask=0077",
          "-p","NoNewPrivileges=yes","-p","CapabilityBoundingSet=","-p","AmbientCapabilities=",
@@ -241,4 +254,38 @@ def history(before,after,profile):
         # Current grant residue can be legitimate until expiry; report review,
         # not false quiescence. Root has already closed network and services.
         need(one(new,"SELECT count(*) FROM companion_grants WHERE revoked=0 AND expires>?",(int(time.time()),))==0)
+    return "PASS"
+
+def renewal_history(before,after,profile,plan):
+    """Exact rotation-only durable delta, additional to the historical guard.
+    No successful renewal is inferred from this storage-only predicate;
+    real hello and authenticated renewal-status are separate evidence.
+    """
+    need(type(plan) is dict and len(plan["plans"])==1)
+    q=plan["plans"][0];need(q["mode"]=="renewal" and q["epoch_id"]==profile["trust_epoch"]["epoch_id"])
+    need(history(before,after,profile)=="PASS")
+    with database(before/"core.sqlite") as old,database(after/"core.sqlite") as new:
+        for t in (*[t for t in IMMUTABLE if t!="remote_issued_keys"],"channel_devices","companion_deliveries"):
+            need(Counter(old.execute("SELECT * FROM "+t))==Counter(new.execute("SELECT * FROM "+t)))
+        device=q["device_id"];fp=q["predecessor"]
+        need(old.execute("SELECT id,owner_id,project_id,revoked FROM channel_devices WHERE id=?",(device,)).fetchall()==
+             [(device,q["owner"],q["project"],0)])
+        cols="fingerprint,device_id,expires,revoked"
+        previous=old.execute("SELECT "+cols+" FROM channel_credentials WHERE fingerprint=?",(fp,)).fetchall()
+        need(len(previous)==1 and previous[0][1]==device and previous[0][3]==0)
+        current=new.execute("SELECT "+cols+" FROM channel_credentials WHERE device_id=? AND revoked=0",(device,)).fetchall()
+        need(len(current)==1 and current[0][0]!=fp and digest(current[0][0]))
+        successor,_,expiry,_=current[0]
+        a=Counter(old.execute("SELECT "+cols+" FROM channel_credentials"));z=Counter(new.execute("SELECT "+cols+" FROM channel_credentials"))
+        a[previous[0]]-=1;a+=Counter();a[(fp,device,previous[0][2],1)]+=1;a[current[0]]+=1
+        need(a==z)
+        oldkeys=Counter(old.execute("SELECT * FROM remote_issued_keys"));newkeys=Counter(new.execute("SELECT * FROM remote_issued_keys"))
+        delta=list((newkeys-oldkeys).elements())
+        need(not(oldkeys-newkeys) and len(delta)==1 and delta[0][0]==successor and delta[0][2]==expiry)
+        oldinv=Counter(old.execute("SELECT * FROM remote_invitations"));newinv=Counter(new.execute("SELECT * FROM remote_invitations"))
+        need(not(oldinv-newinv) and sum((newinv-oldinv).values())==1)
+        rows=new.execute("SELECT owner_id,project_id,device_id,previous_fingerprint,certificate,confirmed "
+                         "FROM remote_invitations WHERE certificate_sha256=?",(successor,)).fetchall()
+        need(len(rows)==1 and rows[0][:4]==(q["owner"],q["project"],device,fp) and rows[0][5]==1)
+        need(hashlib.sha256(ssl.PEM_cert_to_DER_cert(rows[0][4])).hexdigest()==successor)
     return "PASS"

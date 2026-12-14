@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from h44_admission_ipc import Server, PATH
 from h44_admission_network import RootNetwork
-from h44_admission_supervisor import Supervisor, Stopped, Scope, Plan, identifier
+from h44_admission_supervisor import Supervisor, Stopped, Scope, Plan, identifier, digest
 
 def load_plan(profile, sealed_admission, expected_cutoff):
     """Use one plan, not a second authority. Compare Core's admitted scope
@@ -33,15 +33,27 @@ def load_plan(profile, sealed_admission, expected_cutoff):
         raise Stopped("plan invalid")
     plans=[]
     for q in p["plans"]:
-        if type(q) is not dict or set(q)!={"owner","project","association_id","mode","device_id"}:
-            raise Stopped("plan invalid")
+        base={"owner","project","association_id","mode","device_id"}
+        if type(q) is not dict:raise Stopped("plan invalid")
+        renewal=q.get("mode")=="renewal"
+        if set(q)!=(base|{"predecessor","epoch_id"} if renewal else base):
+            raise Stopped("plan fields invalid")
         if not all(identifier(q[k]) for k in ("owner","project","association_id")):
             raise Stopped("scope invalid")
-        if not ((q["mode"]=="initial" and q["device_id"] is None) or
-                (q["mode"]=="existing" and identifier(q["device_id"]))):
+        if renewal:
+            t=profile.get("trust_epoch")
+            if (len(p["plans"])!=1 or not identifier(q["device_id"]) or
+                not digest(q["predecessor"]) or not identifier(q["epoch_id"]) or
+                type(t) is not dict or set(t)!={"schema","epoch_id","policy","server_ca","server_ca_sha256"} or
+                type(t["schema"]) is not int or t["schema"]!=1 or t["epoch_id"]!=q["epoch_id"] or
+                t["policy"]!="h44-180d-v1" or type(t["server_ca"]) is not str or
+                not Path(t["server_ca"]).is_absolute() or not digest(t["server_ca_sha256"])):
+                raise Stopped("renewal epoch plan invalid")
+        elif not ((q["mode"]=="initial" and q["device_id"] is None) or
+                  (q["mode"]=="existing" and identifier(q["device_id"]))):
             raise Stopped("device plan invalid")
         plans.append(Plan(Scope(q["owner"],q["project"],q["association_id"]),
-                          q["mode"],q["device_id"]))
+                          q["mode"],q["device_id"],q.get("predecessor"),q.get("epoch_id")))
     for k in ("owner","project","association_id"):
         if len({getattr(p.scope,k) for p in plans})!=len(plans):raise Stopped("duplicate scope")
     dev=[p.device_id for p in plans if p.device_id is not None]
