@@ -1,10 +1,14 @@
 # Efrain — relevo vigente
 - Identidad: Efrain-006
-- Estado: Efrain-006 activo. Build/aceptación/instalación/sello PASS. Excepción LAB24h sólo jornada FER/JM; 7d diferido. Bloque operativo único preparado, GO específicos y plan privado/Edge/canal/Mac pendientes. EPOCH=0 WAN=0.
+- Estado: Efrain-006 activo. Build/aceptación/instalación/sello PASS. GO preparación privada Windows+Google Access V2, no transición/WAN; intervención root y OAuth agrupadas, sub JM verificado/plan/digest aún pendientes.
 - Misión: infraestructura, seguridad, despliegue, portabilidad, capacidad, reproducibilidad y costes. Alfred-009 coordina. Un escritor por recurso; no editar panel/registro.
 - [Operativa vigente](OPERATIVA.md) · [Activación](ACTIVACION-006.md).
 
-## Checkpoint activo Efrain-006 — jornada FER/JM (14/12)
+## Checkpoint activo Efrain-006 — preparación administrativa Windows (14/12)
+- [GO #98 7710002282](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98#issuecomment-7710002282), sólo plan privado/digest/cotejo y configurar Google Access V2, no transición/emisión/arranque/WAN. Nota privada h44-windows-admin-preparation-01.txt readback, plantilla intacta. Strict8 sin root/lectura protegida. Única sesión operador RO de hashes/ledger/config08/sub FER y JM ya verificado/UUID4, plan exacto root privado/digest externo; si falta sub JM STOP, dos subjects exigidos, no inferir ni contactar JM antes OK FER. 
+- Alfred lectura CF7709866982 OTP único/auto_redirect=false Google ausente, Worker cerrado. OAuth Web específico Access en Google, callback team domain, ID/secret directo consola; IdP Google único/instant auth sólo app V2 existente, políticas/AUD/otras apps intactas, Test IdP sin WAN, readback Alfred. No reutilizar Core secret ni modificar V1/admin. No afirmar configuración/plan realizados. [Informe](H44-JORNADA-OPERATIVA-01.md). GO transición/renewal/ordinary separados. No rebuild/pruebas/código.
+
+## Checkpoint histórico Efrain-006 — jornada FER/JM (14/12)
 - [Informe vigente](H44-JORNADA-OPERATIVA-01.md), #98 7709439330/7709580747: excepción LAB180/30/24 por FER delegación sólo jornada, no aprobación directa JM atribuida, acuerdo7d futuro antes uso habitual; suspensión repin/rebuild. Candidato/sello y config08 acreditados, no repetir. Nota privada h44-jornada-operativa-01.txt readback exacto, plantilla/checklist reutilizados, no ejecución.
 - Secuencia: plan privado exacto/digest/sub JM verificado/cotejo config08-ledger/GO transición cerrada; baseline/fence/NO_WAN; GO renewal Edge/canal efectivo, attended PR77 Windows, status antes cierre, Compi finalize/readback tras cierre, GO finalize servidor, luego ordinary FER existing vigente y OK humano. No contacto JM antes OK. Mac #97 coordinación 7709698446: canal V2 autenticado/firmante Ed25519 no acreditados; Developer ID/QA/licencias/primera construcción pendientes, Compi único escritor; no bypass ni nuevo código. Después GO provision web-only JM si precisa, cierre, ordinary initial JM, cierre/aceptación, GO ordinary existing FER+JM dos scopes y scheduler común AV serial. No IP/terminal/cert manual. Google sin OTP no resuelto: último Access OTP sin Google, alternativa IdP Google/auto_redirect requiere GO separado y prueba real, Alfred único Edge. No fechas garantizadas ni cambios host/PC/CA/Edge/WAN.
 
