@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Synthetic HTTP parser, CSP and sanitized observation only
+      - name: Only diagnostic connector dependency delta
         run: |
-          python3 -I -B agents/efrain/h44-ingress-diagnostic/diagnostic.py selftest
+          python3 -I -B agents/efrain/h44-ingress-diagnostic/diagnostic.py selftest-dependency
           sha256sum agents/efrain/h44-ingress-diagnostic/diagnostic.py
