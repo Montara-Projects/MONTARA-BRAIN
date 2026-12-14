@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shlex
 import signal
 import stat
 import subprocess
@@ -27,6 +28,48 @@ SENTINEL = "192.0.2.1"
 MARK = Path("/run/montara-h43-authorized")
 MTLS = Path("/run/montara-h43-mtls-authorized")
 ING = "montara-h43-ingress.service"
+ING_FILE = Path("/etc/systemd/system")/ING
+PREVIOUS_SHA = "c9dda21f94a3116d0265bdc1eeaae4ef35d9370f7e3d1af9fbcd35bffc18d232"
+TOKEN_PATH = Path("/etc/montara-wan/ingress/token")
+ING_DONOR = """[Unit]
+Description=Montara H4.3 independent private HTTPS outbound connector (attended)
+After=network-online.target montara-h43-core.service
+Requisite=montara-h43-core.service
+StopPropagatedFrom=montara-h43-core.service
+ConditionPathExists=/run/montara-h43-authorized
+ConditionPathExists=/etc/montara-wan/ingress/token
+[Service]
+Type=exec
+User=montara-wan-ingress
+Group=montara-wan-ingress
+Environment=HOME=/nonexistent
+ExecStart=/opt/montara-wan/ingress/cloudflared tunnel --no-autoupdate --protocol quic --metrics 127.0.0.1:28445 --loglevel error run --token-file /etc/montara-wan/ingress/token
+RuntimeMaxSec=90min
+Restart=no
+KillMode=control-group
+SendSIGKILL=yes
+TimeoutStopSec=10s
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+InaccessiblePaths=/opt/montara-pilot /etc/montara-pilot /var/lib/montara-pilot /var/lib/montara-v2-backups /etc/montara-pilot-ingress /var/lib/montara-wan /var/lib/montara-wan-backups /etc/montara-wan/core /etc/montara-wan/pins /etc/montara-wan/relay /opt/montara-wan/python /opt/montara-wan/releases /opt/montara-wan/inputs /opt/montara-wan/stage
+InaccessiblePaths=/var/lib/montara-h43 /var/lib/montara-h43-backups /etc/montara-h43 /opt/montara-h43
+MemoryMax=512M
+CPUQuota=50%
+TasksMax=128
+StandardOutput=null
+StandardError=null
+"""
 CORE = "montara-h43-core.service"
 RELAY = "montara-h43-relay.service"
 LOCK = Path("/run/lock/montara-wan-web.lock")
@@ -234,6 +277,109 @@ def trusted_ops(ops):
 def network(O):
     N=O.N
     return {"nft":N.clean(N.nft_all()),"v4":N.ipt_save(),"v6":N.ipt_save(6),"ufw":N.ufw_added()}
+def diag_names(nonce):
+    need(nonce_ok(nonce))
+    return ("montara-h44-diag-r-"+nonce, "montara-h44-diag-i-"+nonce,
+            "montara-h44-diag-t-"+nonce)
+
+def diag_marker(nonce):
+    need(nonce_ok(nonce))
+    return Path("/run")/("montara-h44-diag-"+nonce+".authorized")
+
+def ingress_args(raw,nonce,remaining):
+    # Only the exact historical, already accredited donor, not a generic converter.
+    need(raw==ING_DONOR.encode() and type(remaining) is int and 0<remaining<=SECONDS)
+    receiver,connector,_=diag_names(nonce)
+    receiver+=".service"
+    props=["After=network-online.target "+receiver,"Requisite="+receiver,
+           "StopPropagatedFrom="+receiver,"ConditionPathExists="+str(diag_marker(nonce)),
+           "ConditionPathExists="+str(TOKEN_PATH)]
+    service=raw.decode().split("[Service]\n",1)[1]
+    inaccessible=[]
+    argv=None
+    for line in service.splitlines():
+        key,value=line.split("=",1)
+        if key=="ExecStart":
+            need(argv is None);argv=shlex.split(value)
+        elif key=="InaccessiblePaths":
+            inaccessible.extend(shlex.split(value))
+        elif key=="RuntimeMaxSec":
+            need(value=="90min");props.append("RuntimeMaxSec="+str(remaining)+"s")
+        else:props.append(line)
+    need(argv and argv[0]=="/opt/montara-wan/ingress/cloudflared" and len(inaccessible)==18)
+    props.append("InaccessiblePaths="+" ".join(inaccessible))
+    return ["systemd-run","--unit="+connector,*["--property="+x for x in props],"--",*argv]
+
+def effective_donor(O):
+    raw=rootfile(ING_FILE)
+    need(raw==ING_DONOR.encode())
+    need(set(O.show(ING,"Requisite").split())=={CORE})
+    need(set(O.show(ING,"StopPropagatedFrom").split())=={CORE})
+    need({"network-online.target",CORE}<=set(O.show(ING,"After").split()))
+    return raw
+
+def effective_connector(O,connector,receiver):
+    need(O.show(connector,"Transient")=="yes")
+    need(set(O.show(connector,"Requisite").split())=={receiver})
+    need(set(O.show(connector,"StopPropagatedFrom").split())=={receiver})
+    after=set(O.show(connector,"After").split())
+    need({receiver,"network-online.target"}<=after and CORE not in after)
+    for name in ("Requires","Wants","BindsTo","PartOf"):
+        need(CORE not in O.show(connector,name).split() and RELAY not in O.show(connector,name).split())
+    for name in ("Type","User","Group","Environment","Restart","KillMode","SendSIGKILL",
+                 "TimeoutStopUSec","UMask","NoNewPrivileges","CapabilityBoundingSet","AmbientCapabilities",
+                 "PrivateTmp","PrivateDevices","ProtectSystem","ProtectHome","ProtectKernelTunables",
+                 "ProtectKernelModules","ProtectControlGroups","RestrictSUIDSGID","MemoryMax",
+                 "CPUQuotaPerSecUSec","TasksMax","StandardOutput","StandardError"):
+        need(O.show(connector,name)==O.show(ING,name))
+    for name in ("RestrictAddressFamilies","InaccessiblePaths"):
+        need(set(O.show(connector,name).split())==set(O.show(ING,name).split()))
+    def cmd(unit):
+        v=O.show(unit,"ExecStart")
+        need(" ; ignore_errors=" in v)
+        return v.split(" ; ignore_errors=",1)[0]
+    need(cmd(connector)==cmd(ING))
+    need(not active(ING) and not active(CORE) and not active(RELAY))
+
+def dependency_event(rows):
+    for row in rows:
+        if row.get("_PID")=="1" and row.get("UNIT")==ING and (
+            row.get("JOB_RESULT")=="dependency" or
+            row.get("MESSAGE")==ING+": Job "+ING+"/start failed with result 'dependency'."):
+            return True
+    return False
+
+def previous_attempt():
+    # Match exact failed source and private closure; never print paths or logs.
+    matches=[]
+    for p in Path("/root").glob("montara-h44-diag.*"):
+        try:
+            if digest(rootfile(p/"diagnostic.py"))!=PREVIOUS_SHA:continue
+            st=p.lstat()
+            need(p.resolve()==p and stat.S_ISDIR(st.st_mode) and st.st_uid==0 and stat.S_IMODE(st.st_mode)==0o700)
+            c=json.loads(rootfile(p/"context.json"))
+            need(nonce_ok(c["nonce"]) and c["unit"]=="montara-h44-diag-r-"+c["nonce"])
+            need(type(c["deadline"]) is int and rootfile(p/"closed.ok")==b"PASS\n")
+            ev=json.loads(rootfile(p/"events.json"))
+            need(collections.Counter(x["kind"] for x in ev)=={"connection":1,"health":1})
+            matches.append(c)
+        except FileNotFoundError:continue
+    need(len(matches)==1)
+    return matches[0]
+
+def confirm_dependency():
+    need(os.geteuid()==0)
+    need(rootfile(ING_FILE)==ING_DONOR.encode())
+    need(set(run("systemctl","show",ING,"-p","Requisite","--value").stdout.split())=={CORE})
+    c=previous_attempt()
+    raw=run("journalctl","-u",ING,"--since=@"+str(c["deadline"]-SECONDS-5),
+            "--until=@"+str(c["deadline"]+30),"--no-pager","-o","json",
+            "--output-fields=UNIT,JOB_RESULT,MESSAGE,_PID",timeout=8).stdout
+    rows=[json.loads(line) for line in raw.splitlines() if line.startswith("{")]
+    confirmed=dependency_event(rows)
+    print("DIAG_PREVIOUS_DEPENDENCY="+("CONFIRMED" if confirmed else "UNCONFIRMED")+" READ_ONLY NO_SERVICE_CHANGE",flush=True)
+    need(confirmed)
+
 def preflight(O,draft):
     raw=rootfile(draft);need(digest(raw)==DRAFT_SHA)
     plan=json.loads(raw)
@@ -255,7 +401,7 @@ def preflight(O,draft):
     need(u.scheme=="https" and u.hostname and not u.username and not u.password and not u.path and not u.query and not u.fragment)
     cf=json.loads(rootfile(C/"pins/cloudflare.json"))
     need(digest(origin.encode("ascii"))==cf["origin_sha256"])
-    return users,origin,network(O)
+    return users,origin,network(O),effective_donor(O)
 
 @contextlib.contextmanager
 def lock(path,existing=False):
@@ -271,17 +417,18 @@ def lock(path,existing=False):
 def ctx_at(t):
     s=t.lstat();need(t.parent==Path("/root") and t.name.startswith("montara-h44-diag.") and t.resolve()==t and s.st_uid==0 and stat.S_IMODE(s.st_mode)==0o700)
     ctx=json.loads(rootfile(t/"context.json"))
-    need(nonce_ok(ctx["nonce"]) and ctx["unit"]=="montara-h44-diag-r-"+ctx["nonce"] and ctx["timer"]=="montara-h44-diag-t-"+ctx["nonce"])
+    need((ctx["unit"],ctx["connector"],ctx["timer"])==diag_names(ctx["nonce"]))
     return ctx
 
 def remove_own_marker(nonce):
-    if os.path.lexists(MARK):
-        need(rootfile(MARK)==(nonce+"\n").encode())
-        MARK.unlink()
+    marker=diag_marker(nonce)
+    if os.path.lexists(marker):
+        need(rootfile(marker)==(nonce+"\n").encode())
+        marker.unlink()
 
 def stop_owned(unit):
     # A transient receiver may not yet exist or may already have been collected.
-    if unit.startswith("montara-h44-diag-r-") and run("systemctl","show",unit,"-p","LoadState","--value",check=False).stdout.strip()=="not-found":
+    if unit.startswith(("montara-h44-diag-r-","montara-h44-diag-i-")) and run("systemctl","show",unit,"-p","LoadState","--value",check=False).stdout.strip()=="not-found":
         return
     run("systemctl","stop",unit,timeout=15)
 
@@ -302,12 +449,12 @@ def closing(t):
                     try:fn()
                     except Exception:failures.append(1)
                 attempt(lambda:remove_own_marker(ctx["nonce"]))
-                for unit in (ING,ctx["unit"]+".service"):
+                for unit in (ctx["connector"]+".service",ctx["unit"]+".service"):
                     attempt(lambda unit=unit:stop_owned(unit))
                 def readback():
                     O=trusted_ops(Path(ctx["ops"]))
                     O.I.closed_guard();O.no_live_connections()
-                    need(not O.listeners() and not active(ctx["unit"]+".service"))
+                    need(not O.listeners() and not active(ctx["unit"]+".service") and not active(ctx["connector"]+".service") and not os.path.lexists(diag_marker(ctx["nonce"])))
                     need(network(O)==json.loads(rootfile(t/"network.before")))
                     need(O.sha(O.I.PROFILE)==ctx["profile_sha256"] and O.sha(O.I.UNIT_PINS)==ctx["unit_pins_sha256"])
                     need(not os.path.lexists(C/"pins/h44-promotion/renewal-complete.json"))
@@ -321,7 +468,7 @@ def closing(t):
             if time.monotonic()>=end:
                 try:remove_own_marker(ctx["nonce"])
                 except Exception:pass
-                for unit in (ING,ctx["unit"]+".service"):
+                for unit in (ctx["connector"]+".service",ctx["unit"]+".service"):
                     try:stop_owned(unit)
                     except Exception:pass
                 print("DIAG_HOST_CLOSE=REVIEW LOCK_BUSY ORIGIN_STOP_ATTEMPTED",flush=True)
@@ -335,7 +482,8 @@ def operate(ops,draft,source_sha):
     need(digest(rootfile(source))==source_sha)
     with lock(LOCK):
         O=trusted_ops(ops)
-        users,origin,before=preflight(O,draft)
+        confirm_dependency()
+        users,origin,before,donor=preflight(O,draft)
         print("DIAG_PREFLIGHT=PASS CLOSED_BASELINE_EXACT",flush=True)
         nonce=secrets.token_hex(16)
         t=Path(tempfile.mkdtemp(prefix="montara-h44-diag.",dir="/root"))
@@ -345,9 +493,8 @@ def operate(ops,draft,source_sha):
         write_json(t/"network.before",before)
         deadline=int(time.time())+SECONDS
         end=time.monotonic()+SECONDS
-        unit="montara-h44-diag-r-"+nonce
-        timer="montara-h44-diag-t-"+nonce
-        ctx={"nonce":nonce,"unit":unit,"timer":timer,"deadline":deadline,"ops":str(ops),
+        unit,connector,timer=diag_names(nonce)
+        ctx={"nonce":nonce,"unit":unit,"connector":connector,"timer":timer,"deadline":deadline,"ops":str(ops),
              "profile_sha256":O.sha(O.I.PROFILE),"unit_pins_sha256":O.sha(O.I.UNIT_PINS)}
         write_json(t/"context.json",ctx)
         armed=False
@@ -384,21 +531,26 @@ def operate(ops,draft,source_sha):
             run("runuser","-u",users[1].pw_name,"--","/usr/bin/curl","--noproxy","*","-fsS","--max-time","3","http://127.0.0.1:28080/health")
             bad=run("runuser","-u","nobody","--","/usr/bin/curl","--noproxy","*","-sS","--max-time","2","http://127.0.0.1:28080/health",timeout=4,check=False)
             need(bad.returncode!=0)
+            receiver=O.proc_identity(int(O.show(unit+".service","MainPID")),users[0].pw_uid)
             with lock(t/"close.lock",True):
                 guard()
-                need(not active(CORE) and not active(RELAY) and not os.path.lexists(MTLS))
-                newfile(MARK,(nonce+"\n").encode())
+                need(O.alive(receiver) and not active(ING) and not active(CORE) and not active(RELAY)
+                     and not os.path.lexists(MARK) and not os.path.lexists(MTLS))
+                newfile(diag_marker(nonce),(nonce+"\n").encode())
                 guard()
-                run("systemctl","start",ING,timeout=15)
+                remaining=int(min(deadline-time.time(),end-time.monotonic()))
+                need(remaining>90)
+                run(*ingress_args(donor,nonce,remaining),timeout=15)
                 guard()
-            ingress=O.wait_ready(ING,users[1].pw_uid,["127.0.0.1:28080","127.0.0.1:28445"],metric=True)
-            receiver=O.proc_identity(int(O.show(unit+".service","MainPID")),users[0].pw_uid)
+            ingress=O.wait_ready(connector+".service",users[1].pw_uid,["127.0.0.1:28080","127.0.0.1:28445"],metric=True)
+            effective_connector(O,connector+".service",unit+".service")
+            print("DIAG_CONNECTOR=TRANSIENT_DONOR_MATCH",flush=True)
             guard()
             print("DIAG_HOST_READY nonce="+nonce+" cutoff="+str(deadline)+" LOCAL_ACL=PASS NO_CORE NO_RELAY",flush=True)
             print("DIAG_OPERATOR: Alfred habilita sólo Edge diagnóstico; al terminar Edge cerrado, Ctrl+C.",flush=True)
             seen=0
             while True:
-                guard();need(O.alive(ingress) and O.alive(receiver) and not active(CORE) and not active(RELAY) and not os.path.lexists(MTLS))
+                guard();need(O.alive(ingress) and O.alive(receiver) and not active(ING) and not active(CORE) and not active(RELAY) and not os.path.lexists(MARK) and not os.path.lexists(MTLS) and rootfile(diag_marker(nonce))==(nonce+"\n").encode())
                 rows=events(unit)
                 for row in rows[seen:]:
                     print("DIAG_SANITIZED "+encode(row).decode(),flush=True)
@@ -502,12 +654,38 @@ def selftest():
     need(response.startswith(b"HTTP/1.0 404 ") and rows==[{"kind":"unexpected"}])
     print("DIAG_MODEL=PASS CLASSIFIER_HTTP_IN_MEMORY_CSP_NO_SECRET_OUTPUT NO_SOCKET NO_SERVICE NO_PROOF")
 
+def selftest_dependency():
+    n="1"*32;r,i,t=diag_names(n)
+    args=ingress_args(ING_DONOR.encode(),n,123)
+    props=[x.removeprefix("--property=") for x in args if x.startswith("--property=")]
+    need("Requisite="+r+".service" in props and "StopPropagatedFrom="+r+".service" in props)
+    need("After=network-online.target "+r+".service" in props)
+    need("RuntimeMaxSec=123s" in props and "ConditionPathExists="+str(diag_marker(n)) in props)
+    need("ConditionPathExists="+str(TOKEN_PATH) in props and not any(CORE in x or str(MARK) in x for x in props))
+    need(args[args.index("--")+1:]==shlex.split(ING_DONOR.split("ExecStart=",1)[1].splitlines()[0]))
+    service=ING_DONOR.split("[Service]\n",1)[1].splitlines()
+    for line in service:
+        if line.startswith(("ExecStart=","RuntimeMaxSec=","InaccessiblePaths=")):continue
+        need(line in props)
+    need(set(next(x.split("=",1)[1] for x in props if x.startswith("InaccessiblePaths=")).split())==
+         {v for x in service if x.startswith("InaccessiblePaths=") for v in x.split("=",1)[1].split()})
+    for invalid in (ING_DONOR.replace("NoNewPrivileges=yes","NoNewPrivileges=no").encode(),ING_DONOR.encode()+b"\n"):
+        try:ingress_args(invalid,n,123)
+        except RuntimeError:pass
+        else:need(False)
+    need(dependency_event([{"_PID":"1","UNIT":ING,"JOB_RESULT":"dependency"}]))
+    need(not dependency_event([{"_PID":"2","UNIT":ING,"JOB_RESULT":"dependency"},{"_PID":"1","UNIT":CORE,"JOB_RESULT":"dependency"}]))
+    need(not dependency_event([{"_PID":"1","UNIT":ING,"JOB_RESULT":"failed"}]))
+    print("DIAG_DEPENDENCY_DELTA=PASS EXACT_DONOR TRANSIENT_ONLY PRIVATE_MARKER JOURNAL_MATCH NO_SOCKET NO_SERVICE")
+
 def main():
-    p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument("mode",choices=("selftest","run","close","receive"))
+    p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument("mode",choices=("selftest","selftest-dependency","inspect","run","close","receive"))
     p.add_argument("--ops",type=Path);p.add_argument("--draft",type=Path);p.add_argument("--source-sha")
     p.add_argument("--workdir",type=Path);p.add_argument("--nonce");p.add_argument("--origin");p.add_argument("--deadline",type=int)
     a=p.parse_args()
     if a.mode=="selftest":selftest()
+    elif a.mode=="selftest-dependency":selftest_dependency()
+    elif a.mode=="inspect":confirm_dependency()
     elif a.mode=="receive":receive(a.nonce,a.origin,a.deadline)
     elif a.mode=="close":
         need(os.geteuid()==0 and a.workdir is not None);closing(a.workdir)
