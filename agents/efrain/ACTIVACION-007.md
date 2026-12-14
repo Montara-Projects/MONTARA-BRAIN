@@ -1,4 +1,6 @@
-# Efrain-007 — relevo preparado, no activo
-FER comunica 14/12/2026 que 006 concluyó su último encargo y agotó la conversación. Sólo FER activa 007 expresamente.
+# Efrain-007 — activación efectiva 14/12/2026
+FER comunica 14/12/2026 que 006 concluyó su último encargo y agotó la conversación. FER ha activado expresamente 007 el 14/12/2026; 006 relevado.
 Leer README.md, AGENTS.md, MULTICONSULTING.md, ARRANQUE.md, agents/README.md, HANDOVER.md, OPERATIVA.md y el [relevo Alfred](../alfred/HANDOVER.md) vivos; consultar #98 y referencias vigentes. Último [dictamen 006](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98#issuecomment-7715801864). [Borrador root PASS](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98#issuecomment-7715410643), proof pendiente; EPOCH PASS, RENEWAL=0, WAN H44=0. No repetir búsqueda de procedimiento existente, QA/AV, certificados, build/instalación ni preparación.
 Tras activación, reconciliar estado con Alfred-009, actualizar identidad propia y dejar que Alfred reconcilie registro/panel. Preparar exclusivamente una propuesta proporcionada para resolver el impedimento focal de ingreso efectivo, si FER lo encomienda; no realizar desarrollo o prueba viva sin autorización específica, no fabricar proof ni usar arranque circular. No tocar CF (Alfred escritor), PC ni root fuera de permisos efectivos, no gasto. Preservar todas las evidencias y rutas privadas en custodia autorizada. Mantener español, mínima intervención y autonomía dentro de alcance.
+
+Activación asumida y propuesta focal comunicada a Alfred-009 en [BRAIN #98](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98#issuecomment-7715984978). No ejecución ni GO vivo; registro/panel a cargo de Alfred.
