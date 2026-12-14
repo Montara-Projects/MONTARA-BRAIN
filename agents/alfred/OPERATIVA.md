@@ -1,6 +1,6 @@
 # Alfred — guía de continuidad operativa
 
-- Responsable actual: Alfred-009 (activación efectiva expresa FER 13/12/2026, sucede a Alfred-008 definitivamente; procedimiento heredado de 001 a 008).
+- Responsable actual: Alfred-010 (activación efectiva expresa FER 15/12/2026, sucede definitivamente a Alfred-009; procedimiento heredado de 001 a 009).
 - Ámbito exclusivo: MONTARA-BRAIN.
 - Instrucción FER: 28/11/2026. Documento estable de método, complementario a [HANDOVER.md](HANDOVER.md), que contiene estado y checkpoints. No es una ampliación de permisos ni una nueva autorización de implementación.
 

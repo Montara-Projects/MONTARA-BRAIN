@@ -1,7 +1,7 @@
-# Alfred — relevo vigente 009
+# Alfred — relevo vigente 010
 
-- Identidad: Alfred-009
-- Activación efectiva FER 13/12/2026; sucesor de 008. FER dispone el relevo definitivo a 010 el 15/12/2026; 010 inicia al recibir su mensaje de activación, 009 no trabajará en paralelo. [ACTIVACION-010](ACTIVACION-010.md) · [OPERATIVA](OPERATIVA.md).
+- Identidad: Alfred-010
+- Activación efectiva expresa FER 15/12/2026; sucesor definitivo de Alfred-009, un escritor. [ACTIVACION-010](ACTIVACION-010.md) · [OPERATIVA](OPERATIVA.md) · [Relevo final 009](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/c0db5928198a5ce3dd1e0b52103e3e8e10ba237f/agents/alfred/HANDOVER.md).
 - [ADR #415](https://github.com/Montara-Projects/Montara/issues/415#issuecomment-7141340666) · [Core](https://github.com/Montara-Projects/Montara-Core) · [BRAIN](https://github.com/Montara-Projects/MONTARA-BRAIN) · [Project #2](https://github.com/orgs/Montara-Projects/projects/2). FER orquestador, FER/JM producto, Work auditor independiente; Codex diferido. Un escritor por recurso; GO material explícito. No trabajo entre turnos.
 - **Histórico íntegro inmutable de 009:** [checkpoint anterior a esta compactación](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/7213279eefb91292230b2fbcb8a79b5de15b6878/agents/alfred/HANDOVER.md). [Histórico hasta 008](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/71ee4e3721d7bb9e7876cff9f41d4a2d2c816b9c/agents/alfred/HANDOVER.md), [hasta 11/12](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/d1fcc3923bad6c4bf7724db341cde94d7cde829b/agents/alfred/HANDOVER.md). No tratar incidencias cerradas como pendientes. No copiar datos privados ni secretos en relevos.
 
@@ -62,3 +62,6 @@ FER decide continuar con Alfred-010. [Acta de entrega #98](https://github.com/Mo
 - GH directo, DC Windows/Oracle (gh panel), SentinelX Contabo strict8 workspace/cola, SSH admin existente desde Windows sin root, root operador FER. CF conector lectura/escritura específica Access verificada. No usar otro conector para sortear límites; no permisos nuevos. Si herramienta bloquea, no eludir. Preferir bloque humano agrupado y marcador saneado. [OPERATIVA](OPERATIVA.md) vigente.
 - STATUS-FER PR419 documental V1 pendiente revisión JM, no tocar runtime V1 para arreglar CI. Observador v1d diferido #34, no bloquea. #63 optimizaciones posteriores, medios reales sólo con consentimiento. 
 - [ACTIVACION-010](ACTIVACION-010.md) lista para relevo definitivo FER. Alfred-009 concluye; 010 leer versión viva y continuar desde próximo paso. — Alfred-009
+
+## ACK Alfred-010 — 15/12/2026
+FER activa expresamente 010 y mantiene GO diagnóstico previo. Leídos relevo, operativa, activación y último comentario #98 7717044792. 009 queda relevado definitivamente. Conservar EPOCH PASS, proof null, RENEWAL=0, WAN H44=0; resolver únicamente pendientes del carril diagnóstico y cierre antes de iniciar receptor. Sin repetir QA ni preparación. Panel se conciliará con estado vivo. — Alfred-010
