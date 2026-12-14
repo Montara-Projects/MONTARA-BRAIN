@@ -121,6 +121,7 @@ class Receiver(http.server.HTTPServer):
     def get_request(self):
         sock,peer=super().get_request()
         sock.settimeout(2)
+        self.event("connection")
         return sock,peer
     def handle_error(self,*_):
         print("DIAG_EVENT_ERROR",flush=True)
@@ -137,7 +138,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_request(self,*_):
         pass
     def log_error(self,*_):
-        pass
+        self.server.event("unexpected")
     def reply(self,status,raw=b"",content_type="application/json",csp="default-src 'none'"):
         self.close_connection=True
         self.send_response_only(status)
@@ -248,7 +249,8 @@ def preflight(O,draft):
     O.N.preflight_hooks(O.N.nft_all())
     # Extract the pinned public origin without logging any configuration value.
     import tomllib
-    origin=tomllib.loads((C/"core/core.toml").read_text())["oidc"]["public_origin"]
+    cfg=C/"core/core.toml";O.B.check(cfg,users[0].pw_uid,0o600)
+    origin=tomllib.loads(cfg.read_text())["oidc"]["public_origin"]
     u=urlsplit(origin)
     need(u.scheme=="https" and u.hostname and not u.username and not u.password and not u.path and not u.query and not u.fragment)
     cf=json.loads(rootfile(C/"pins/cloudflare.json"))
@@ -272,6 +274,17 @@ def ctx_at(t):
     need(nonce_ok(ctx["nonce"]) and ctx["unit"]=="montara-h44-diag-r-"+ctx["nonce"] and ctx["timer"]=="montara-h44-diag-t-"+ctx["nonce"])
     return ctx
 
+def remove_own_marker(nonce):
+    if os.path.lexists(MARK):
+        need(rootfile(MARK)==(nonce+"\n").encode())
+        MARK.unlink()
+
+def stop_owned(unit):
+    # A transient receiver may not yet exist or may already have been collected.
+    if unit.startswith("montara-h44-diag-r-") and run("systemctl","show",unit,"-p","LoadState","--value",check=False).stdout.strip()=="not-found":
+        return
+    run("systemctl","stop",unit,timeout=15)
+
 def closing(t):
     ctx=ctx_at(t)
     # Arm an independent fence even when the attending operator disappears.
@@ -288,13 +301,9 @@ def closing(t):
                 def attempt(fn):
                     try:fn()
                     except Exception:failures.append(1)
-                def remove_marker():
-                    if os.path.lexists(MARK):
-                        need(rootfile(MARK)==(ctx["nonce"]+"\n").encode())
-                        MARK.unlink()
-                attempt(remove_marker)
+                attempt(lambda:remove_own_marker(ctx["nonce"]))
                 for unit in (ING,ctx["unit"]+".service"):
-                    attempt(lambda unit=unit:run("systemctl","stop",unit,timeout=15))
+                    attempt(lambda unit=unit:stop_owned(unit))
                 def readback():
                     O=trusted_ops(Path(ctx["ops"]))
                     O.I.closed_guard();O.no_live_connections()
@@ -310,8 +319,10 @@ def closing(t):
                 return
         except BlockingIOError:
             if time.monotonic()>=end:
+                try:remove_own_marker(ctx["nonce"])
+                except Exception:pass
                 for unit in (ING,ctx["unit"]+".service"):
-                    try:run("systemctl","stop",unit,timeout=15)
+                    try:stop_owned(unit)
                     except Exception:pass
                 print("DIAG_HOST_CLOSE=REVIEW LOCK_BUSY ORIGIN_STOP_ATTEMPTED",flush=True)
                 raise
@@ -325,6 +336,7 @@ def operate(ops,draft,source_sha):
     with lock(LOCK):
         O=trusted_ops(ops)
         users,origin,before=preflight(O,draft)
+        print("DIAG_PREFLIGHT=PASS CLOSED_BASELINE_EXACT",flush=True)
         nonce=secrets.token_hex(16)
         t=Path(tempfile.mkdtemp(prefix="montara-h44-diag.",dir="/root"))
         # Copy reviewed immutable source for independent timer, not a mutable staged file.
@@ -349,6 +361,7 @@ def operate(ops,draft,source_sha):
                 "/usr/bin/python3","-I","-B",str(t/"diagnostic.py"),"close","--workdir",str(t))
             armed=True
             guard()
+            print("DIAG_CUTOFF=ARMED",flush=True)
             # Core UID is required for the exact existing ACL, but no Core code or files.
             # Inline reviewed source avoids exposing any root workdir inside the sandbox.
             props=["User="+users[0].pw_name,"Group="+users[0].pw_name,"NoNewPrivileges=yes",
@@ -367,6 +380,7 @@ def operate(ops,draft,source_sha):
                     "receive","--nonce",nonce,"--origin",origin,"--deadline",str(deadline))
             # Ready means real bind, exact UID and allowed/denied local access.
             O.wait_ready(unit+".service",users[0].pw_uid,["127.0.0.1:28080"])
+            print("DIAG_RECEIVER=BOUND_UID_SANDBOX_CHECK",flush=True)
             run("runuser","-u",users[1].pw_name,"--","/usr/bin/curl","--noproxy","*","-fsS","--max-time","3","http://127.0.0.1:28080/health")
             bad=run("runuser","-u","nobody","--","/usr/bin/curl","--noproxy","*","-sS","--max-time","2","http://127.0.0.1:28080/health",timeout=4,check=False)
             need(bad.returncode!=0)
@@ -374,7 +388,9 @@ def operate(ops,draft,source_sha):
                 guard()
                 need(not active(CORE) and not active(RELAY) and not os.path.lexists(MTLS))
                 newfile(MARK,(nonce+"\n").encode())
+                guard()
                 run("systemctl","start",ING,timeout=15)
+                guard()
             ingress=O.wait_ready(ING,users[1].pw_uid,["127.0.0.1:28080","127.0.0.1:28445"],metric=True)
             receiver=O.proc_identity(int(O.show(unit+".service","MainPID")),users[0].pw_uid)
             guard()
@@ -390,6 +406,8 @@ def operate(ops,draft,source_sha):
                 need(not any(row.get("kind") in ("worker","unexpected","error") or
                     (row.get("kind")=="direct" and not all(v is True for k,v in row.items() if k not in ("seq","kind"))) for row in rows))
                 need(sum(r.get("kind")=="direct" for r in rows)<=1)
+                # HTTP/1.0 closes each connection. An extra connection without
+                # parsed request is review at final evidence reconciliation.
                 time.sleep(.5)
         except KeyboardInterrupt:
             pass
@@ -401,8 +419,13 @@ def operate(ops,draft,source_sha):
                 need(not active(timer+".timer"))
                 rows=events(unit)
                 write_json(t/"events.json",rows)
-                print("DIAG_SUMMARY "+encode(dict(collections.Counter(r["kind"] for r in rows))).decode(),flush=True)
-                print("DIAG_HOST_REPORT=READY EXTERNAL_EDGE_AUTH_AND_CLOSURE_SEPARATE NO_PROOF",flush=True)
+                counts=collections.Counter(r["kind"] for r in rows)
+                print("DIAG_SUMMARY "+encode(dict(counts)).decode(),flush=True)
+                direct=[r for r in rows if r["kind"]=="direct"]
+                observed=(len(direct)==1 and all(v is True for k,v in direct[0].items() if k not in ("seq","kind"))
+                          and counts["health"]>=2 and not any(counts[x] for x in ("worker","unexpected","error"))
+                          and counts["connection"]==counts["health"]+counts["direct"])
+                print("DIAG_HOST_OBSERVATION="+("COMPLETE" if observed else "REVIEW")+" EXTERNAL_EDGE_AUTH_AND_CLOSURE_SEPARATE NO_PROOF",flush=True)
 
 def events(unit):
     raw=run("journalctl","-u",unit+".service","--no-pager","-o","cat","-n","256",timeout=4).stdout
@@ -412,7 +435,7 @@ def events(unit):
             rows.append({"kind":"error"})
         elif line.startswith("DIAG_EVENT "):
             row=json.loads(line[len("DIAG_EVENT "):])
-            need(type(row) is dict and type(row.get("seq")) is int and row.get("kind") in ("health","direct","worker","unexpected"))
+            need(type(row) is dict and type(row.get("seq")) is int and row.get("kind") in ("connection","health","direct","worker","unexpected"))
             allowed={"seq","kind","nonce_match","origin_match","ipv4_global","sentinel_replaced","inert_header_absent","cookie_absent","access_headers_absent"}
             need(set(row)<=allowed and all(type(v) is bool for k,v in row.items() if k not in ("seq","kind")))
             rows.append(row)
