@@ -63,7 +63,7 @@ def private_plan(path,expected):
     need(C.digest(expected) and I.sha(path)==expected)
     p=C.document(path.read_bytes())
     need(type(p) is dict and set(p)=={"schema","candidate_path","candidate_sha256","prior",
-        "old_profile_sha256","old_unit_pins_sha256","session_seconds","song_original_bytes"}
+        "old_profile_sha256","old_unit_pins_sha256","session_seconds","song_original_bytes","renewal_draft"}
         and p["schema"]==1 and all(C.digest(p[k]) for k in ("candidate_sha256","old_profile_sha256","old_unit_pins_sha256"))
         and type(p["session_seconds"]) is int and 300<p["session_seconds"]<=28800
         and type(p["song_original_bytes"]) is int and p["song_original_bytes"]>0)
@@ -100,6 +100,13 @@ def promote(path,expected):
     anchor=C.anchor(epoch,done,old,old_profile)
     need(p["prior"]==anchor["accepted_baseline"] and C.sha(old_profile_raw)==p["old_profile_sha256"]
          and I.sha(I.UNIT_PINS)==p["old_unit_pins_sha256"])
+    draft=Path(p["renewal_draft"]);I.root_private(draft.parent);I.root_file(draft,0o600)
+    need(draft.name=="draft.json" and draft.parent.parent==Path("/root") and
+         I.sha(draft)=="db30e012dd9090b18eb10ae44ff61a1bfdea26b73571e4bc3fe74f2161c4fe42")
+    prior_draft=C.document(draft.read_bytes())
+    need(prior_draft["mode"]=="renewal" and prior_draft["candidate_sha256"]==old["candidate_sha256"] and
+         prior_draft["admission"]["plans"]==[C.document(epoch)["renewal"]])
+    destination=prior_draft["destination"]
     logical=B.prior(p["prior"],anchor["client_ca_sha256"],anchor["db_identity"])
     dbpath=I.D/"db/core.sqlite";s=B.check(dbpath,u.pw_uid,0o600)
     need([s.st_dev,s.st_ino]==anchor["db_identity"])
@@ -132,7 +139,7 @@ def promote(path,expected):
         old_unit_pins_sha256=C.sha(old_units_raw),new_unit_pins_sha256=C.sha(new_units_raw),
         old_profile_sha256=C.sha(old_profile_raw),new_profile_sha256=C.sha(new_profile_raw),
         baseline=p["prior"],logical_sha256=logical,authority_sha256=authority_sha,
-        old_server_leaf_sha256=leaf_sha,new_server_leaf_sha256=leaf_sha)
+        old_server_leaf_sha256=leaf_sha,new_server_leaf_sha256=leaf_sha,destination=destination)
     # Durable intent before publication. No automatic replay/rollback.
     SONG.mkdir(mode=0o700);I.fsync_dir(SONG.parent)
     for name in ("previous","next"):(SONG/name).mkdir(mode=0o700)
