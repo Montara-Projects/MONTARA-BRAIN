@@ -12,7 +12,11 @@ from h44_admission_supervisor import (Supervisor,Admission,Confirmation,Retireme
 
 FRESH_SECONDS=300
 MAX_REPLAY_RECORDS=4096
-MAX_TRUSTED_HORIZON=86400  # technical upper bound; composition must choose smaller
+MAX_TRUSTED_HORIZON=28800  # 8h, trusted composition may choose smaller
+
+@dataclass(frozen=True)
+class PersistentAdmission(Admission):
+    session_until: int
 
 @dataclass(frozen=True)
 class PersistentConfirmation(Confirmation):
@@ -90,7 +94,7 @@ class PersistentSupervisor(Supervisor):
         require(e.event_id not in self.events and len(self.events)<MAX_REPLAY_RECORDS)
 
     def admit(self,e):
-        require(type(e) is Admission)
+        require(type(e) is PersistentAdmission)
         now,m=self._time()
         self._sync(now,m)
         now,m=self._time();self._common(e,now,m)
@@ -99,11 +103,13 @@ class PersistentSupervisor(Supervisor):
                 and len(self.challenges)<MAX_REPLAY_RECORDS)
         require(not any(g.phase=="pending" for g in self.leases.values()))
         public_ipv4(e.observed_ipv4)
+        require(type(e.session_until) is int and now+8<e.session_until<=
+                min(e.issued_at+self.max_session_seconds,self.service_until))
         require(type(e.expires_at) is int and now+8<e.expires_at<=
-                min(e.issued_at+FRESH_SECONDS,self.service_until))
+                min(e.issued_at+FRESH_SECONDS,e.session_until,self.service_until))
         self._remember(e,now,m)
         until=min(self.service_mono,m+e.expires_at-now)
-        self._hold_challenge(e,e.expires_at,until)
+        self._hold_challenge(e,e.session_until,min(self.service_mono,m+e.session_until-now))
         self.leases[e.scope]=Lease(e,"pending",e.expires_at,until)
         live=self._sync(*self._time())
         now,m=self._time()
@@ -123,11 +129,13 @@ class PersistentSupervisor(Supervisor):
         bounds=(e.credential_until,e.registry_until,e.ca_until,e.session_until)
         require(all(type(x) is int and now+8<x for x in bounds))
         # A session cannot be extended by a late confirmation or traffic.
-        require(e.session_until<=a.issued_at+self.max_session_seconds)
+        require(e.session_until==a.session_until and e.session_until<=a.issued_at+self.max_session_seconds)
         until=min(self.service_until,*bounds)
         mono_until=min(self.service_mono,m+until-now)
         self._remember(e,now,m)
-        self._hold_challenge(a,until,mono_until)
+        # Keep the challenge through the bound fixed at admission, even if a
+        # certificate/registry limit shortens the resulting active lease.
+        self._hold_challenge(a,a.session_until,min(self.service_mono,m+a.session_until-now))
         self.leases[e.scope]=Lease(a,"active",until,mono_until)
         live=self._sync(*self._time())
         now,m=self._time()
