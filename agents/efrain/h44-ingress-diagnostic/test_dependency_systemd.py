@@ -45,8 +45,9 @@ def main():
             need(show(c,"RuntimeMaxUSec")=="30s")
             need(show(c,"Type")=="exec" and show(c,"NoNewPrivileges")=="yes" and show(c,"PrivateNetwork")=="yes")
             need(set(show(c,"InaccessiblePaths").split())=={"/root","/home"})
-            conditions=show(c,"Conditions")
-            need(str(marker) in conditions and str(token) in conditions)
+            conditions=D.conditions(c)
+            print("CONDITION_COUNT="+str(len(conditions))+" MARKER="+str(any(x[3]==str(marker) for x in conditions))+" TOKEN="+str(any(x[3]==str(token) for x in conditions)),flush=True)
+            need(D.conditions_match(c,marker,token))
             run("systemctl","stop",r)
             end=time.monotonic()+8
             while active(c) and time.monotonic()<end:time.sleep(.1)
