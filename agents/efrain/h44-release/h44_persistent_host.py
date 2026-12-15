@@ -71,11 +71,8 @@ def proof_bound(config,proof,release,cf,certificate_until,now):
     need(until>now+90)
     return until
 
-def read_start(path=START):
-    need(path==START)
-    I.root_private(PERSIST)
-    raw=private(START);pin=private(START_PIN)
-    need(pin==(C.sha(raw)+"\n").encode())
+def validate_start(raw,proof_raw,expected_sha):
+    need(C.digest(expected_sha) and C.sha(raw)==expected_sha)
     p=C.document(raw)
     need(type(p) is dict and set(p)=={"schema","approval","receipt_sha256","candidate_sha256",
          "slot_seal_sha256","edge","destination"} and p["schema"]==1 and p["approval"]==APPROVAL
@@ -84,8 +81,15 @@ def read_start(path=START):
          and C.digest(e["source_sha256"]) and C.digest(e["proof_sha256"]) and e["policy"]=="access-retained-v1")
     d=p["destination"];need(type(d) is dict and set(d)=={"ipv4","interface"})
     public_ipv4(d["ipv4"]);need(type(d["interface"]) is str and d["interface"]!="lo")
-    proof_raw=private(PROOF);need(C.sha(proof_raw)==e["proof_sha256"])
+    need(C.sha(proof_raw)==e["proof_sha256"])
     return p,C.document(proof_raw),C.sha(raw)
+
+def read_start(path=START):
+    need(path==START)
+    I.root_private(PERSIST)
+    raw=private(START);pin=private(START_PIN)
+    need(pin==(C.sha(raw)+"\n").encode())
+    return validate_start(raw,private(PROOF),C.sha(raw))
 
 def certificate_end(path):
     raw=I.run("openssl","x509","-in",str(path),"-noout","-enddate",stdout=subprocess.PIPE,text=True,timeout=3).stdout.strip()
@@ -112,14 +116,16 @@ def continuity(config,release,closed_raw):
         old_unit_pins_sha256=C.sha(private(SONG/"previous/units.sha256")),new_unit_pins_sha256=I.sha(I.UNIT_PINS),
         old_profile_sha256=C.sha(old_raw),new_profile_sha256=C.sha(new_raw),baseline=r["baseline"],
         logical_sha256=r["logical_sha256"],authority_sha256=I.sha(authority),
-        old_server_leaf_sha256=r["server_leaf_sha256"],new_server_leaf_sha256=I.sha(leaf))
+        old_server_leaf_sha256=r["server_leaf_sha256"],new_server_leaf_sha256=I.sha(leaf),destination=config["destination"])
+    need(config["destination"]==r["destination"])
     return r
 
 def current_context(start_sha,release):
     if not os.path.lexists(CURRENT):return None
     d=C.document(private(CURRENT))
     need(type(d) is dict and set(d)=={"schema","start_sha256","generation","workdir","context_sha256"}
-         and d["schema"]==1 and d["start_sha256"]==start_sha and C.identifier(d["generation"]))
+         and d["schema"]==1 and C.digest(d["start_sha256"]) and C.digest(d["context_sha256"])
+         and (start_sha is None or d["start_sha256"]==start_sha) and C.identifier(d["generation"]))
     t=Path(d["workdir"]);I.root_private(t)
     need(t.parent==Path("/root") and t.name.startswith("montara-h44-window."))
     raw=private(t/"context.json");need(C.sha(raw)==d["context_sha256"])
@@ -134,6 +140,7 @@ def latest_baseline(start_sha,release,receipt):
     t,ctx=x
     # Refuse an ambiguous previous generation. Never adopt live sockets,
     # restore leases or continue an unresolved Job/Attempt.
+    need(not os.path.lexists(t/"restart.block"))
     for name in ("closure.ok","backup-after.ok","history-after.status"):need(private(t/name)==b"PASS\n")
     name="after-h44-"+ctx["plan"]["window_id"]
     manifest=B.BK/name/"snapshot.json"
@@ -285,15 +292,27 @@ class Host(O.Host):
                     notify("WATCHDOG=1");self.next_watchdog=time.monotonic()+30
             raise Stopped("persistent service authority expired or guard failed")
         except KeyboardInterrupt:pass
+        except BaseException:
+            if self.pointer and not os.path.lexists(self.t/"restart.block"):
+                I.newfile(self.t/"restart.block",b"REVIEW\n")
+            raise
         finally:self.close()
 
 def close_current(path):
     # ExecStopPost runs after the main process has released the global lock.
     # No effects if preflight never published a generation.
     if not os.path.lexists(CURRENT):return
-    config,proof,start_sha=read_start(path)
-    release=B.read_json(I.PIN)
-    t,ctx=current_context(start_sha,release)
+    need(path==START)
+    try:
+        release=C.document(private(SONG/"next/release.json"))
+        t,ctx=current_context(None,release)
+    except Exception:
+        # Even with a damaged pointer, stop the exact origin units. Do not
+        # guess ownership of firewall rules or restore a profile blindly.
+        for unit in (O.ING,O.RELAY,O.CORE):
+            try:I.run("systemctl","stop",unit,timeout=45)
+            except Exception:pass
+        raise
     if os.path.lexists(t/"closure.ok"):
         need(private(t/"closure.ok")==b"PASS\n")
         B.closed_units();I.h2_guard();I.validate_units()
@@ -301,15 +320,37 @@ def close_current(path):
         return
     O.close_window(t)
 
+def seal_start(config_path,proof_path,expected_sha):
+    # Separate closed action: only later, with external acceptance of the
+    # exact integrated release and Edge evidence. Never start a service.
+    I.closed_guard();I.root_private(PERSIST)
+    need(not any(os.path.lexists(p) for p in (START,START_PIN,PROOF,CURRENT)))
+    raw=private(config_path);proof_raw=private(proof_path)
+    config,proof,start_sha=validate_start(raw,proof_raw,expected_sha)
+    release=I.verify_slot();closed=O.read_profile()
+    continuity(config,release,I.PROFILE.read_bytes())
+    cf,_=O.readback_authority(closed)
+    cert_bound=min(certificate_end(I.C/"core/client-ca.pem")-86400,
+                   certificate_end(I.C/"core/server-ca.pem")-86400,
+                   certificate_end(I.C/"core/server-leaf.pem")-300)
+    proof_bound(config,proof,release,cf,cert_bound,int(time.time()))
+    I.newfile(PROOF,proof_raw);I.newfile(START,raw)
+    I.newfile(START_PIN,(start_sha+"\n").encode())
+    need(read_start()[2]==start_sha)
+    print("H44_PERSISTENT_START_SEALED=PASS CLOSED",flush=True)
+
 def main():
     need(os.geteuid()==0 and __debug__ and I.song_recipe())
     os.umask(0o077)
-    ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument("mode",choices=("run","close"))
-    ap.add_argument("--config",type=Path,required=True);a=ap.parse_args()
-    need(a.config==START)
+    ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument("mode",choices=("run","close","seal-start"))
+    ap.add_argument("--config",type=Path,required=True);ap.add_argument("--proof",type=Path)
+    ap.add_argument("--config-sha");a=ap.parse_args()
+    if a.mode=="seal-start":need(a.proof is not None and C.digest(a.config_sha))
+    else:need(a.config==START and a.proof is None and a.config_sha is None)
     fd=lock_global()
     try:
         if a.mode=="close":close_current(a.config);return
+        if a.mode=="seal-start":seal_start(a.config,a.proof,a.config_sha);return
         signal.signal(signal.SIGTERM,lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
         signal.signal(signal.SIGHUP,lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
         Host(a.config).run()
