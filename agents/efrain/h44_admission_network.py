@@ -280,6 +280,13 @@ class RootNetwork:
         self.rules=set();self.requested=set();self.desired={}
         self.armed=False
 
+    def _replace(self,desired):
+        if self.persistent:set_replace(desired,self.mono,ttl_limit=self.ttl_limit)
+        else:set_replace(desired,self.mono)
+
+    def _elements(self,s):
+        return elements(s,ttl_limit=self.ttl_limit) if self.persistent else elements(s)
+
     def _need_guard(self):
         assert self.guard() is True
 
@@ -340,7 +347,7 @@ class RootNetwork:
             f'insert rule inet {TABLE} local_output meta skuid {n["ru"]} oifname "{n["iface"]}" ip saddr {n["dst"]} ip daddr @{SET} tcp sport {PORT} ct state established ct direction reply counter return comment "{OTAG}"'
         ])
         s,rs=verify_aug(nft_table(),n,guard)
-        assert not elements(s,ttl_limit=self.ttl_limit)
+        assert not self._elements(s)
         self.handles={q["comment"]:q["handle"] for q in rs}
         assert all(type(v) is int and v>0 for v in self.handles.values())
         self._journal()
@@ -368,7 +375,7 @@ class RootNetwork:
 
     def _verify(self,desired,ips):
         s,_=self._own()
-        current=elements(s,ttl_limit=self.ttl_limit)
+        current=self._elements(s)
         now=self.mono()
         assert set(current)<=set(desired)
         for ip,expiry in current.items():
@@ -399,7 +406,7 @@ class RootNetwork:
         if remove:
             kept={ip:desired[ip] for ip in self.rules & wanted}
             self._need_guard()
-            set_replace(kept,self.mono,ttl_limit=self.ttl_limit)
+            self._replace(kept)
             self.desired=kept
             self._verify(kept,self.rules)
             for ip in sorted(remove):
@@ -428,12 +435,12 @@ class RootNetwork:
         # Do not keep refreshing the same lease on ordinary ticks.
         if desired!=self.desired:
             self._need_guard()
-            set_replace(desired,self.mono,ttl_limit=self.ttl_limit)
+            self._replace(desired)
             self.desired=dict(desired)
         self._verify(self.desired,self.rules)
         # Last readback is the kernel set, after the potentially slower UFW checks.
         # An element reported at 0/1s cannot justify a fresh admission ACK.
-        current=elements(self._own()[0],ttl_limit=self.ttl_limit)
+        current=self._elements(self._own()[0])
         assert set(current)<=set(desired)
         now=self.mono()
         assert all(expiry<=math.ceil(desired[ip]-now)+1 for ip,expiry in current.items())
@@ -457,7 +464,7 @@ class RootNetwork:
             verify_aug(a,self.n,self.baseline["guard"])
         run("nft","flush","set","inet",TABLE,SET,timeout=2)
         self.desired={}
-        assert not elements(verify_aug(nft_table(),self.n,self.baseline["guard"])[0],ttl_limit=self.ttl_limit)
+        assert not self._elements(verify_aug(nft_table(),self.n,self.baseline["guard"])[0])
 
     def stop_origin(self):
         failed=False
@@ -495,7 +502,7 @@ class RootNetwork:
         a=nft_table();sets,own,base=split_guard(a)
         if sets or own:
             s,rs=verify_aug(a,self.n,self.baseline["guard"])
-            assert not elements(s,ttl_limit=self.ttl_limit)
+            assert not self._elements(s)
             if self.handles is not None:
                 assert {q["comment"]:q["handle"] for q in rs}==self.handles
             assert all(type(q["handle"]) is int and q["handle"]>0 for q in rs)
