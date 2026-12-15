@@ -1,0 +1,15 @@
+name: Full-song persistent runtime delta
+on:
+  push:
+    branches: [efrain-007/full-song-runtime]
+    paths:
+      - 'agents/efrain/**'
+      - '.github/workflows/full-song-runtime-delta.yml'
+permissions:
+  contents: read
+jobs:
+  delta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I -B agents/efrain/tests/test_full_song_runtime.py
