@@ -1,4 +1,5 @@
 # Compi — relevo vigente
+- Identidad: Compi-006
 - Compi-006 activo. FER orquesta; Alfred-010 coordina; Archi-004 Core, Eugenia AV, Efrain-007 infra, Quasimodo QA. Un escritor por área. [Activación](ACTIVACION-006.md) · [Operativa](OPERATIVA.md).
 - **Estado 15/12: #110 candidato fuente definitivo para revisión diferencial conjunta.** PR82 draft NO MERGE, HEAD 86dc42f89b286e4b5deb97834338c55025b57822. [Informe, pines y evidencia](H44-FULL-SONG-IMPLEMENTACION-110.md); CI 49445823912 (4/4) y 49446152924 (1/1), ambas SUCCESS. No dictamen independiente ni operación real.
 - Cierre focal: selección/custodia privada 2+2 y reapertura, Stage metadata/duración real, existing persistent-v1+leaf-7d-v1 confiable, challenge/session_until y hello, márgenes y cutoff, Range y drenaje/cierre en reposo sin desvincular; diarios previos y 4 históricos preservados.
