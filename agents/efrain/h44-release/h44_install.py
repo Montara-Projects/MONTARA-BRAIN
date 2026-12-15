@@ -39,6 +39,10 @@ CORE_WHEEL=CLIENT["wheel"]["file"]
 PARTIAL=ROOT/"releases"/P["superseded"]["server_commit"]
 PARTIAL_INPUT=ROOT/"inputs"/("h44-"+P["superseded"]["server_commit"])
 ENV={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LC_ALL":"C","HOME":"/nonexistent"}
+PERSISTENT_UNIT=Path("/etc/systemd/system/montara-h44-persistent.service")
+SONG_RECIPE="SOURCE_RECIPE_SONG_PINNED"
+
+def song_recipe():return P["status"]==SONG_RECIPE
 
 def need(ok):
     if not ok:raise RuntimeError("H44 protected release review; preserve state")
@@ -73,14 +77,18 @@ def root_file(path,mode=None):
     return s
 def root_private(path):
     B.check(path,0,0o700,True)
-def validate_units():
+def validate_units(*,persistent=None):
     root_file(UNIT_PINS,0o600)
+    if persistent is None:
+        persistent=song_recipe() and os.path.lexists(PIN) and B.read_json(PIN).get("server_commit")==SERVER["commit"]
+    need(type(persistent) is bool)
+    files=set(FILES)|({PERSISTENT_UNIT} if persistent else set())
     found={}
     for line in UNIT_PINS.read_text().splitlines():
         bits=line.split("  ",1);need(len(bits)==2 and digest(bits[0]))
-        path=Path(bits[1]);need(path in FILES and path not in found)
+        path=Path(bits[1]);need(path in files and path not in found)
         root_file(path);need(sha(path)==bits[0]);found[path]=bits[0]
-    need(set(found)==set(FILES))
+    need(set(found)==files)
     return found
 def h2_guard():
     need(Path("/opt/montara-pilot/current").resolve()==Path("/opt/montara-pilot/releases/66dd2e627d47"))
@@ -134,7 +142,7 @@ def verify_candidate(candidate,expected):
     """Private, root-copied candidate. External digest is mandatory.
     No trust in an adjacent self-generated hash or in a wheel version alone.
     """
-    need(P["status"]=="SOURCE_RECIPE_RENEWAL_PINNED" and SERVER["commit"]!=P["superseded"]["server_commit"])
+    need(P["status"] in ("SOURCE_RECIPE_RENEWAL_PINNED",SONG_RECIPE) and SERVER["commit"]!=P["superseded"]["server_commit"])
     root_private(candidate);root_file(candidate/"candidate.json",0o600)
     need(digest(expected) and sha(candidate/"candidate.json")==expected)
     m=json.loads((candidate/"candidate.json").read_bytes())
@@ -260,7 +268,14 @@ def install(candidate,expected):
     """
     closed_guard()
     m=verify_candidate(candidate,expected)
-    need(SLOT_PARENT!=PARTIAL and not os.path.lexists(SLOT_PARENT) and not os.path.lexists(PIN))
+    need(SLOT_PARENT!=PARTIAL and not os.path.lexists(SLOT_PARENT))
+    record_path=PIN
+    predecessor=None
+    if song_recipe():
+        predecessor=verify_predecessor()
+        record_path=candidate/"installed-record.json"
+        need(not os.path.lexists(record_path))
+    else:need(not os.path.lexists(PIN))
     # The interrupted prior candidate is evidence, never a donor or fallback.
     need(PARTIAL.resolve()==PARTIAL and PARTIAL.is_dir() and not os.path.lexists(PARTIAL/"server/installed-h44.json"))
     need(PARTIAL_INPUT.resolve()==PARTIAL_INPUT and PARTIAL_INPUT.is_dir())
@@ -321,26 +336,46 @@ def install(candidate,expected):
             "candidate_sha256":expected,"manifest_sha256":m["manifest_sha256"],
             "wheel_sha256":m["wheel_sha256"],"slot_seal_sha256":seal,
             "ops":m["ops"]}
-    newfile(PIN,enc(record))
-    verify_slot();need(evidence()==partial)
+    newfile(record_path,enc(record))
+    verify_slot(record_path);need(evidence()==partial)
+    if song_recipe():need(verify_predecessor()==predecessor)
     print("H44_SERVER_SLOT_SEALED=PASS CLOSED NO_STATE NO_CLIENT_BUILD",flush=True)
 
-def verify_slot():
-    need(P["status"]=="SOURCE_RECIPE_RENEWAL_PINNED" and SERVER["commit"]!=P["superseded"]["server_commit"])
-    m=B.read_json(PIN)
+def verify_slot(record_path=PIN):
+    need(P["status"] in ("SOURCE_RECIPE_RENEWAL_PINNED",SONG_RECIPE) and SERVER["commit"]!=P["superseded"]["server_commit"])
+    if record_path!=PIN:
+        need(song_recipe() and record_path.name=="installed-record.json");root_private(record_path.parent)
+    m=B.read_json(record_path)
     need(m["format"]==1 and m["server_commit"]==SERVER["commit"] and m["server_tree"]==SERVER["tree"])
     need(digest(m["candidate_sha256"]) and digest(m["manifest_sha256"]) and digest(m["slot_seal_sha256"]) and
          m["wheel_sha256"]!=CLIENT["wheel"]["sha256"])
     need(file_inventory(HERE)==m["ops"])
+    verify_sealed_slot(m,SLOT)
+    return m
+
+def verify_sealed_slot(m,slot):
+    # The caller binds the predecessor record externally; do not import its ops.
     core=pwd.getpwnam(CORE)
-    for p in (SLOT_PARENT,SLOT):
+    for p in (slot.parent,slot):
         s=p.lstat();need(p.resolve()==p and stat.S_ISDIR(s.st_mode) and s.st_uid==0 and s.st_gid==core.pw_gid and stat.S_IMODE(s.st_mode)==0o750)
-    root_file(SLOT/"manifest.json");need(sha(SLOT/"manifest.json")==m["manifest_sha256"])
-    root_file(SLOT/"installed-h44.json",0o640)
-    need(sha(SLOT/"installed-h44.json")==m["slot_seal_sha256"])
-    need(not any(p.name=="__pycache__" or p.suffix==".pyc" for p in SLOT.rglob("*")))
-    saved=json.loads((SLOT/"installed-h44.json").read_bytes())
-    need(saved=={"format":1,"manifest_sha256":m["manifest_sha256"],"files":inventory(SLOT,installed=True,progress=True)})
+    root_file(slot/"manifest.json");need(sha(slot/"manifest.json")==m["manifest_sha256"])
+    root_file(slot/"installed-h44.json",0o640)
+    need(sha(slot/"installed-h44.json")==m["slot_seal_sha256"])
+    need(not any(p.name=="__pycache__" or p.suffix==".pyc" for p in slot.rglob("*")))
+    saved=json.loads((slot/"installed-h44.json").read_bytes())
+    need(saved=={"format":1,"manifest_sha256":m["manifest_sha256"],"files":inventory(slot,installed=True,progress=True)})
+
+def verify_predecessor():
+    need(song_recipe())
+    q=P["continuity"]
+    need(set(q)=={"previous_record_sha256","previous_server_commit","previous_candidate_sha256","previous_slot_seal_sha256"}
+         and all(digest(q[k]) for k in ("previous_record_sha256","previous_candidate_sha256","previous_slot_seal_sha256"))
+         and re.fullmatch(r"[a-f0-9]{40}",q["previous_server_commit"]) is not None)
+    m=B.read_json(PIN)
+    need(sha(PIN)==q["previous_record_sha256"] and m["server_commit"]==q["previous_server_commit"]
+         and m["candidate_sha256"]==q["previous_candidate_sha256"] and m["slot_seal_sha256"]==q["previous_slot_seal_sha256"])
+    slot=ROOT/"releases"/m["server_commit"]/"server"
+    need(slot!=SLOT);verify_sealed_slot(m,slot)
     return m
 
 def exec_start(slot):
@@ -380,7 +415,8 @@ def main():
         st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_nlink==1 and st.st_mode&0o022==0)
         fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if a.mode=="install":
-            need(a.approval=="FER_JM_H44_RENEWAL_SERVER_INSTALL_APPROVED" and a.candidate is not None and a.plan is None)
+            approval="FER_JM_H44_SONG_SLOT_INSTALL_APPROVED" if song_recipe() else "FER_JM_H44_RENEWAL_SERVER_INSTALL_APPROVED"
+            need(a.approval==approval and a.candidate is not None and a.plan is None)
             install(a.candidate,a.candidate_sha)
         else:
             need(a.approval=="FER_JM_H44_CLOSED_PROMOTION_APPROVED" and a.plan is not None and a.candidate is None and a.candidate_sha is None)
