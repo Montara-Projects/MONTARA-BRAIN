@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 from uuid import UUID
+from ipaddress import IPv4Address
 
 class ContinuityError(RuntimeError):
     pass
@@ -86,7 +87,7 @@ def anchor(epoch_raw,renewal_raw,old_record,profile):
 
 def receipt(*,epoch_raw,renewal_raw,old_release,new_release,old_profile,new_profile,
             old_unit_pins_sha256,new_unit_pins_sha256,old_profile_sha256,new_profile_sha256,
-            baseline,logical_sha256,authority_sha256,old_server_leaf_sha256,new_server_leaf_sha256):
+            baseline,logical_sha256,authority_sha256,old_server_leaf_sha256,new_server_leaf_sha256,destination):
     a=anchor(epoch_raw,renewal_raw,old_release,old_profile)
     prev,nxt=release_identity(old_release),release_identity(new_release)
     need(prev["candidate_sha256"]!=nxt["candidate_sha256"] and prev["slot_seal_sha256"]!=nxt["slot_seal_sha256"]
@@ -103,8 +104,14 @@ def receipt(*,epoch_raw,renewal_raw,old_release,new_release,old_profile,new_prof
             old_profile_sha256,new_profile_sha256,logical_sha256,authority_sha256,
             old_server_leaf_sha256,new_server_leaf_sha256)))
     need(old_server_leaf_sha256==new_server_leaf_sha256)
+    need(type(destination) is dict and set(destination)=={"ipv4","interface"} and
+         type(destination["ipv4"]) is str and type(destination["interface"]) is str and
+         re.fullmatch(r"[A-Za-z0-9_.-]{1,15}",destination["interface"]) and destination["interface"]!="lo")
+    try:ip=IPv4Address(destination["ipv4"])
+    except ValueError:raise ContinuityError("destination refused") from None
+    need(str(ip)==destination["ipv4"] and ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_loopback))
     return {"schema":1,"kind":"release-continuity-v1","anchor":a,"previous":prev,"current":nxt,
-            "baseline":dict(baseline),"logical_sha256":logical_sha256,"authority_sha256":authority_sha256,
+            "baseline":dict(baseline),"destination":dict(destination),"logical_sha256":logical_sha256,"authority_sha256":authority_sha256,
             "server_leaf_sha256":old_server_leaf_sha256,
             "previous_profile_sha256":old_profile_sha256,"current_profile_sha256":new_profile_sha256,
             "previous_unit_pins_sha256":old_unit_pins_sha256,"current_unit_pins_sha256":new_unit_pins_sha256}
