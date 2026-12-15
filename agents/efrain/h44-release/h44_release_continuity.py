@@ -99,7 +99,17 @@ def receipt(*,epoch_raw,renewal_raw,old_release,new_release,old_profile,new_prof
               "server_cert","server_key","service_name","service_port","remote_port","db_identity",
               "authority_mode","trust_epoch","close_at"):
         need(new_profile.get(k)==old_profile.get(k))
-    need(new_profile.get("close_at")==0 and "admission" not in new_profile)
+    additions={"service_mode","session_seconds","leaf_policy","song_scopes","song_original_bytes"}
+    need(not (set(old_profile)&additions) and set(new_profile)==set(old_profile)|additions)
+    need(new_profile.get("close_at")==0 and "admission" not in new_profile and "service_until" not in new_profile
+         and new_profile["service_mode"]=="persistent-v1" and new_profile["leaf_policy"]=="leaf-7d-v1"
+         and type(new_profile["session_seconds"]) is int and 300<new_profile["session_seconds"]<=28800
+         and type(new_profile["song_original_bytes"]) is int and new_profile["song_original_bytes"]>0)
+    scopes=new_profile["song_scopes"];q=a["scope"]
+    need(type(scopes) is list and len(scopes)==1 and type(scopes[0]) is dict
+         and set(scopes[0])=={"owner","project","device","historical_bytes"}
+         and scopes[0]["owner"]==q["owner"] and scopes[0]["project"]==q["project"] and scopes[0]["device"]==q["device_id"]
+         and type(scopes[0]["historical_bytes"]) is int and scopes[0]["historical_bytes"]>0)
     need(all(digest(v) for v in (old_unit_pins_sha256,new_unit_pins_sha256,
             old_profile_sha256,new_profile_sha256,logical_sha256,authority_sha256,
             old_server_leaf_sha256,new_server_leaf_sha256)))
