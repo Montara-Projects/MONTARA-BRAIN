@@ -318,8 +318,24 @@ def effective_donor(O):
     need({"network-online.target",CORE}<=set(O.show(ING,"After").split()))
     return raw
 
-def effective_connector(O,connector,receiver):
+def conditions(unit):
+    dest="org.freedesktop.systemd1"
+    mgr="/org/freedesktop/systemd1"
+    obj=shlex.split(run("busctl","call",dest,mgr,dest+".Manager","GetUnit","s",unit).stdout)
+    need(len(obj)==2 and obj[0]=="o" and obj[1].startswith(mgr+"/unit/"))
+    raw=shlex.split(run("busctl","get-property",dest,obj[1],dest+".Unit","Conditions").stdout)
+    need(len(raw)>=2 and raw[0]=="a(sbbsi)")
+    count=int(raw[1]);need(0<=count<=8 and len(raw)==2+5*count)
+    return {tuple(raw[i:i+5]) for i in range(2,len(raw),5)}
+
+def conditions_match(unit,marker,token):
+    rows=conditions(unit)
+    return (len(rows)==2 and {x[3] for x in rows}=={str(marker),str(token)}
+            and all(x[:3]==("ConditionPathExists","false","false") and x[4]=="1" for x in rows))
+
+def effective_connector(O,connector,receiver,nonce):
     need(O.show(connector,"Transient")=="yes")
+    need(conditions_match(connector,diag_marker(nonce),TOKEN_PATH))
     need(set(O.show(connector,"Requisite").split())=={receiver})
     need(set(O.show(connector,"StopPropagatedFrom").split())=={receiver})
     after=set(O.show(connector,"After").split())
@@ -543,7 +559,7 @@ def operate(ops,draft,source_sha):
                 run(*ingress_args(donor,nonce,remaining),timeout=15)
                 guard()
             ingress=O.wait_ready(connector+".service",users[1].pw_uid,["127.0.0.1:28080","127.0.0.1:28445"],metric=True)
-            effective_connector(O,connector+".service",unit+".service")
+            effective_connector(O,connector+".service",unit+".service",nonce)
             print("DIAG_CONNECTOR=TRANSIENT_DONOR_MATCH",flush=True)
             guard()
             print("DIAG_HOST_READY nonce="+nonce+" cutoff="+str(deadline)+" LOCAL_ACL=PASS NO_CORE NO_RELAY",flush=True)
