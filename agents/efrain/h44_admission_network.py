@@ -226,7 +226,8 @@ def batch(lines,timeout=2):
     run("nft","-c","-f","-",input=data,timeout=timeout)
     run("nft","-f","-",input=data,timeout=timeout)
 
-def set_replace(desired, mono=time.monotonic):
+def set_replace(desired, mono=time.monotonic, *, ttl_limit=3600):
+    assert type(ttl_limit) is int and 0<ttl_limit<=28800
     assert len(desired)<=2
     commands=[f"flush set inet {TABLE} {SET}"]
     for ip,deadline in sorted(desired.items()):
@@ -234,18 +235,19 @@ def set_replace(desired, mono=time.monotonic):
         assert type(deadline) in (int,float) and math.isfinite(deadline)
         # Both nft invocations are bounded. Shorten kernel expiry, never extend.
         ttl=math.floor(deadline-mono())-4
-        assert 0<ttl<=3600
+        assert 0<ttl<=ttl_limit
         commands.append(f"add element inet {TABLE} {SET} {{ {ip} timeout {ttl}s }}")
     batch(commands)
 
-def elements(s):
+def elements(s, *, ttl_limit=3600):
+    assert type(ttl_limit) is int and 0<ttl_limit<=28800
     out={}
     for entry in s.get("elem",[]):
         assert set(entry)=={"elem"}
         e=entry["elem"]
         ip=public_ipv4(e["val"])
         assert ip not in out and type(e["timeout"]) is int and type(e["expires"]) is int
-        assert 0<=e["expires"]<=e["timeout"]<=3600
+        assert 0<=e["expires"]<=e["timeout"]<=ttl_limit
         out[ip]=e["expires"]
     assert len(out)<=2
     return out
@@ -259,7 +261,7 @@ class RootNetwork:
     The existing wrapper remains responsible for service/profile/DB retirement.
     """
     def __init__(self, *, workdir, destination, interface, ingress_uid, relay_uid,
-                 guard, mono=time.monotonic):
+                 guard, mono=time.monotonic, ttl_limit=3600, persistent=False):
         assert os.geteuid()==0
         self.t=Path(workdir)
         st=self.t.lstat()
@@ -270,6 +272,9 @@ class RootNetwork:
         assert 0<ingress_uid and 0<relay_uid and ingress_uid!=relay_uid
         self.n={"dst":public_ipv4(destination),"iface":interface,
                 "iu":ingress_uid,"ru":relay_uid}
+        assert type(persistent) is bool and type(ttl_limit) is int
+        assert 0<ttl_limit<=28800 if persistent else ttl_limit==3600
+        self.persistent,self.ttl_limit=persistent,ttl_limit
         self.guard,self.mono=guard,mono
         self.baseline=None; self.handles=None
         self.rules=set();self.requested=set();self.desired={}
@@ -307,8 +312,9 @@ class RootNetwork:
         finally:os.close(fd)
 
     def _journal(self):
-        self._write("h44-network-journal.json",{"handles":self.handles,
-            "requested":sorted(self.requested),"rules":sorted(self.rules)})
+        doc={"handles":self.handles,"requested":sorted(self.requested),"rules":sorted(self.rules)}
+        if self.persistent:doc.update(persistent=True,ttl_limit=self.ttl_limit)
+        self._write("h44-network-journal.json",doc)
 
     def arm(self):
         self._need_guard()
@@ -334,7 +340,7 @@ class RootNetwork:
             f'insert rule inet {TABLE} local_output meta skuid {n["ru"]} oifname "{n["iface"]}" ip saddr {n["dst"]} ip daddr @{SET} tcp sport {PORT} ct state established ct direction reply counter return comment "{OTAG}"'
         ])
         s,rs=verify_aug(nft_table(),n,guard)
-        assert not elements(s)
+        assert not elements(s,ttl_limit=self.ttl_limit)
         self.handles={q["comment"]:q["handle"] for q in rs}
         assert all(type(v) is int and v>0 for v in self.handles.values())
         self._journal()
@@ -362,7 +368,7 @@ class RootNetwork:
 
     def _verify(self,desired,ips):
         s,_=self._own()
-        current=elements(s)
+        current=elements(s,ttl_limit=self.ttl_limit)
         now=self.mono()
         assert set(current)<=set(desired)
         for ip,expiry in current.items():
@@ -393,7 +399,7 @@ class RootNetwork:
         if remove:
             kept={ip:desired[ip] for ip in self.rules & wanted}
             self._need_guard()
-            set_replace(kept,self.mono)
+            set_replace(kept,self.mono,ttl_limit=self.ttl_limit)
             self.desired=kept
             self._verify(kept,self.rules)
             for ip in sorted(remove):
@@ -402,6 +408,10 @@ class RootNetwork:
                 run("ufw","--force","delete",*spec(n))
                 self.rules.remove(ip)
                 self._verify(kept,self.rules)
+                # In persistent mode ownership of a retired rule can be
+                # forgotten ONLY after exact deletion/readback. If interrupted
+                # before this journal, old intent remains safe for closure.
+                if self.persistent:self.requested.discard(ip)
                 self._journal()
         for ip in sorted(wanted-self.rules):
             n=self._route(ip)
@@ -418,12 +428,12 @@ class RootNetwork:
         # Do not keep refreshing the same lease on ordinary ticks.
         if desired!=self.desired:
             self._need_guard()
-            set_replace(desired,self.mono)
+            set_replace(desired,self.mono,ttl_limit=self.ttl_limit)
             self.desired=dict(desired)
         self._verify(self.desired,self.rules)
         # Last readback is the kernel set, after the potentially slower UFW checks.
         # An element reported at 0/1s cannot justify a fresh admission ACK.
-        current=elements(self._own()[0])
+        current=elements(self._own()[0],ttl_limit=self.ttl_limit)
         assert set(current)<=set(desired)
         now=self.mono()
         assert all(expiry<=math.ceil(desired[ip]-now)+1 for ip,expiry in current.items())
@@ -447,7 +457,7 @@ class RootNetwork:
             verify_aug(a,self.n,self.baseline["guard"])
         run("nft","flush","set","inet",TABLE,SET,timeout=2)
         self.desired={}
-        assert not elements(verify_aug(nft_table(),self.n,self.baseline["guard"])[0])
+        assert not elements(verify_aug(nft_table(),self.n,self.baseline["guard"])[0],ttl_limit=self.ttl_limit)
 
     def stop_origin(self):
         failed=False
@@ -485,7 +495,7 @@ class RootNetwork:
         a=nft_table();sets,own,base=split_guard(a)
         if sets or own:
             s,rs=verify_aug(a,self.n,self.baseline["guard"])
-            assert not elements(s)
+            assert not elements(s,ttl_limit=self.ttl_limit)
             if self.handles is not None:
                 assert {q["comment"]:q["handle"] for q in rs}==self.handles
             assert all(type(q["handle"]) is int and q["handle"]>0 for q in rs)
@@ -522,12 +532,16 @@ class RootNetwork:
                 ingress_uid=n["iu"],relay_uid=n["ru"],guard=lambda:False)
         base_check(baseline["guard"],obj.n)
         j=read("h44-network-journal.json",32768)
-        assert set(j)=={"handles","requested","rules"}
+        legacy={"handles","requested","rules"}
+        if set(j)==legacy|{"persistent","ttl_limit"}:
+            assert j["persistent"] is True and type(j["ttl_limit"]) is int and 0<j["ttl_limit"]<=28800
+            obj.persistent=True;obj.ttl_limit=j["ttl_limit"]
+        else:assert set(j)==legacy
         assert j["handles"] is None or (
             set(j["handles"])=={ITAG,OTAG} and
             all(type(v) is int and v>0 for v in j["handles"].values()))
         assert type(j["requested"]) is list and type(j["rules"]) is list
-        assert len(j["requested"])<=128 and len(j["rules"])<=2
+        assert len(j["requested"])<=(2 if obj.persistent else 128) and len(j["rules"])<=2
         obj.requested={public_ipv4(x) for x in j["requested"]}
         obj.rules={public_ipv4(x) for x in j["rules"]}
         assert obj.rules<=obj.requested and len(obj.rules)==len(j["rules"])
