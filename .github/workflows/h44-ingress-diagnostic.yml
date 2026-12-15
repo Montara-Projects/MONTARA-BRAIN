@@ -4,6 +4,7 @@ on:
     branches: ['efrain-007/h44-ingress-diagnostic']
     paths:
       - 'agents/efrain/h44-ingress-diagnostic/diagnostic.py'
+      - 'agents/efrain/h44-ingress-diagnostic/test_dependency_systemd.py'
       - '.github/workflows/h44-ingress-diagnostic.yml'
 permissions:
   contents: read
@@ -19,3 +20,5 @@ jobs:
         run: |
           python3 -I -B agents/efrain/h44-ingress-diagnostic/diagnostic.py selftest-dependency
           sha256sum agents/efrain/h44-ingress-diagnostic/diagnostic.py
+      - name: Real systemd dependency delta on disposable runner, no product or network
+        run: sudo /usr/bin/python3 -I -B agents/efrain/h44-ingress-diagnostic/test_dependency_systemd.py
