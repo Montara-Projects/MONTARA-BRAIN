@@ -1,0 +1,12 @@
+# H4.4 — Stage ordinary persistent (candidato fuente, OFFLINE)
+Preparación Alfred-010 en paralelo al bloqueo PR81 de #110. No merge, build de release, deploy, host, PC, CF ni WAN. No sustituye maintenance PR109. Este candidato usa el transporte y guardas del bundle aprobado PR109 eea06f28c8d5ca709976aee7dd56423240a3c45c (Access/AUD, VPC fijo, Origin, cookie stripping, CF-Worker, IPv4 de admisión, cuerpo 131072, no-store). Cambios: raíz redirige a Stage como ordinary anterior; cinco assets exactos owner_h4_3 de PR82 actuales, GET de proyectos y receta exacta, POST de admisión, receta/mix/job/claim/assign/revoke o logout; ningún POST proyecto, invite/approve/renewal-status, media, artifact o RPC Companion. Las funciones legacy de assets no habilitan rutas legacy en Edge; Core conserva control de autorización y scope. No se altera UI.
+
+## Verificación focal
+Con los cinco archivos exactos de `experiments/owner_h4_3` de `asset-pins.json`, ejecutar fuera del repo de origen:
+`python3 assemble.py /ruta/owner_h4_3 /tmp/candidate.mjs`
+`node --check /tmp/candidate.mjs`
+`node test-edge.mjs /tmp/candidate.mjs /ruta/owner_h4_3`
+Assembly comprueba cada Git blob y no requiere acceso externo. Ejecutado localmente Node24/Python3.12: PASS assets exactos 5/5, contrato GET/POST con provider mock, negativas mantenimiento/media, Access/Origin/CF-Worker/IPv4/cookie stripping/body. SHA256 assembly provisional b12f11af3b72c27205fda4312e977ab1fb9618948286e77ae292619266562db1. No publicar bundle generado (no release/proof). No reafirmar QA previa ni afirmar seguridad efectiva, red/TLS/browser/Contabo/WAN.
+
+## Salida del gate
+Después del delta PR81 y repin PR82, cotejar blobs exactos de los cinco assets (si cambian, renovar assembly/negativas focales). Cerrar QA diferencial pendiente y obtener GO integración. Integrar fuente + gate general MAIN; luego único release compatible, con wheel/provenance/closure/manifiesto, perfil persistent-v1, continuidad DB/CA/identidad y pines Edge. Antes de activar ordinary se requiere primera emisión/rotación real 7d en mantenimiento controlado separado: el emisor actual de maintenance es LAB24h y el cliente producto exige leaf7d; no usar su certificado ni modificar TTL fuera del contrato para superar el gate. Preparar recorrido mínimo y proof nuevo ligado a sello exacto; NO reutilizar proof PR109. No declarar 24/7 real ni renovación habitual ya disponible. FER conserva GO material, JM posterior; originales/resultado siempre locales.

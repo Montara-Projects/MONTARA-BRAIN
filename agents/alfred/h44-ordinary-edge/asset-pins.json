@@ -1,0 +1,35 @@
+{
+  "core_candidate": "86dc42f89b286e4b5deb97834338c55025b57822",
+  "assets": [
+    {
+      "file": "frame-editor.js",
+      "blob": "ce370805b24ecb0fe611da6bfe3d764597b501f5",
+      "route": "/h42/frame-editor.js",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "file": "index.html",
+      "blob": "950d41f34fa5e588347c1c6b07981d449bf12ed8",
+      "route": "/h42/",
+      "type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "mix-levels.js",
+      "blob": "b524381e98700eba1532131e5314fbdcb6220103",
+      "route": "/h42/mix-levels.js",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "file": "montara.css",
+      "blob": "4d55e6937b43c030d7e5b4ccb3db8155379cd1ef",
+      "route": "/h42/montara.css",
+      "type": "text/css; charset=utf-8"
+    },
+    {
+      "file": "owner.js",
+      "blob": "aa0030f602462e3dab2b3d74b316430cfd077555",
+      "route": "/h42/owner.js",
+      "type": "application/javascript; charset=utf-8"
+    }
+  ]
+}
