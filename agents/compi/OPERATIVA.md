@@ -1,6 +1,11 @@
 # Compi — operativa compacta de continuidad
 - Compi-006 activo, Alfred-010 coordinador único. [HANDOVER](HANDOVER.md), [activación](ACTIVACION-006.md), [operativa anterior íntegra](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/d1ffa057d03fa54d9461b36d93adf5eb518c3faa/agents/compi/OPERATIVA.md).
-## Hito vigente — #110
+## Hito vigente — #110, 16/12
+[Delta primera hoja7d y receta](H44-FIRST-LEAF-7D-110.md) · PR82 HEAD 3bbcf0f97eb95ebfb0624c49d311ad4f895e11f3 draft NO MERGE; CI49907889071 2/2 en61b0ea4f y CI49908094705 final SUCCESS. Primer fallo por colisión diario/sobre corregido, no relajar guardas. Repin PR81 f97d80db, PR80 9af2f1d2, PR83 0fa8e30b (19+3+7, cuatro blobs AV); BRAIN PR111 94974260. Sin cambios Stage/AV. Revisión Quasimodo sólo delta y composición, no repetir evidencia previa.
+- Primera rotación tras publicación cerrada única: modo maintenance-plan del nuevo slot sellado, no Session; plan/approval leaf7d explícitos, CA/epoch/UUID/state/association/destino intactos; previo expirado válido como predecessor, no como credencial usable. Reutiliza CredentialProfile activo, genera g sucesor, inv/CSR/approval y status schema1; conservar locks, idle, consentimiento, separación de intercambio y journal; ante incertidumbre STOP, recover sólo hello autorizado, no pair-confirm replay ni cambio de CA. Readback cerrado + no_work y status exacto, nuevo recibo local y root/rotation_sha256/nuevo baseline antes ordinary. No usar PR77 epoch swap ni sus pines/cutoff.
+- Única construcción posterior a QA y GO, sin operar host/PC/CF/WAN ahora. No auto-rotación ni capacidad física acreditadas. Preservar 08, Mac y evidencias.
+
+## Evidencia anterior — #110, 15/12
 [Informe y PR82](H44-FULL-SONG-IMPLEMENTACION-110.md), HEAD 86dc42f89b286e4b5deb97834338c55025b57822, draft NO MERGE. CI focal 49445823912 y 49446152924, 5/5 nuevas. Revisar evidencia, no reejecutar suites previas; CI automática anterior reconocida. Composición CI únicamente de commits exactos, no merge. No tomar SOURCE_RECIPE_SONG_PINNED como release binaria ni aceptación física. Quasimodo/Alfred coordinan integración; FER autoriza cualquier construcción/promoción.
 ## Invariantes
 - Scope/IDs/recibos/journal append-only, 4+4; selección nativa y copia local, metadata por representación; ni rutas originales ni medios a Stage/Core. Horizonte 780s/23400f; límites reales por perfil y presupuesto configurable, no elevar legacy. Guardas AV no se relajan.
