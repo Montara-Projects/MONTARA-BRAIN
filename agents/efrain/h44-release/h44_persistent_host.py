@@ -75,8 +75,8 @@ def validate_start(raw,proof_raw,expected_sha):
     need(C.digest(expected_sha) and C.sha(raw)==expected_sha)
     p=C.document(raw)
     need(type(p) is dict and set(p)=={"schema","approval","receipt_sha256","candidate_sha256",
-         "slot_seal_sha256","edge","destination"} and p["schema"]==1 and p["approval"]==APPROVAL
-         and all(C.digest(p[k]) for k in ("receipt_sha256","candidate_sha256","slot_seal_sha256")))
+         "slot_seal_sha256","rotation_sha256","edge","destination"} and p["schema"]==1 and p["approval"]==APPROVAL
+         and all(C.digest(p[k]) for k in ("receipt_sha256","candidate_sha256","slot_seal_sha256","rotation_sha256")))
     e=p["edge"];need(type(e) is dict and set(e)=={"source_sha256","proof_sha256","policy"}
          and C.digest(e["source_sha256"]) and C.digest(e["proof_sha256"]) and e["policy"]=="access-retained-v1")
     d=p["destination"];need(type(d) is dict and set(d)=={"ipv4","interface"})
@@ -134,9 +134,9 @@ def current_context(start_sha,release):
          and p["candidate_sha256"]==release["candidate_sha256"] and p["slot_seal_sha256"]==release["slot_seal_sha256"])
     return t,ctx
 
-def latest_baseline(start_sha,release,receipt):
+def latest_baseline(start_sha,release,rotation_baseline):
     x=current_context(start_sha,release)
-    if x is None:return receipt["baseline"]
+    if x is None:return rotation_baseline
     t,ctx=x
     # Refuse an ambiguous previous generation. Never adopt live sockets,
     # restore leases or continue an unresolved Job/Attempt.
@@ -192,7 +192,9 @@ class Host(O.Host):
                        certificate_end(I.C/"core/server-leaf.pem")-300)
         self.deadline=proof_bound(config,proof,release,cf,cert_bound,int(time.time()))
         self.mono_end=time.monotonic()+max(0,self.deadline-time.time())
-        prior=latest_baseline(start_sha,release,self.receipt)
+        from h44_first_renewal import accepted_baseline
+        rotated=accepted_baseline(config["rotation_sha256"],release,self.receipt,closed,origin)
+        prior=latest_baseline(start_sha,release,rotated)
         q=self.receipt["anchor"]["scope"]
         wid=str(uuid4())
         admission={"schema":1,"window_id":wid,"ingress":"exclusive-vpc-v1","plans":[{**q,"mode":"existing"}]}
@@ -328,8 +330,12 @@ def seal_start(config_path,proof_path,expected_sha):
     raw=private(config_path);proof_raw=private(proof_path)
     config,proof,start_sha=validate_start(raw,proof_raw,expected_sha)
     release=I.verify_slot();closed=O.read_profile()
-    continuity(config,release,I.PROFILE.read_bytes())
-    cf,_=O.readback_authority(closed)
+    receipt=continuity(config,release,I.PROFILE.read_bytes())
+    cf,origin=O.readback_authority(closed)
+    from h44_first_renewal import accepted_baseline
+    rotated=accepted_baseline(config["rotation_sha256"],release,receipt,closed,origin)
+    logical=B.prior(rotated,closed["ca_sha256"],closed["db_identity"])
+    with B.database(I.D/"db/core.sqlite") as db:need(B.logical(db)==logical)
     cert_bound=min(certificate_end(I.C/"core/client-ca.pem")-86400,
                    certificate_end(I.C/"core/server-ca.pem")-86400,
                    certificate_end(I.C/"core/server-leaf.pem")-300)
