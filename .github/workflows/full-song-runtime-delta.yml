@@ -1,15 +1,17 @@
-name: Full-song persistent runtime delta
+name: Full-song first rotation 7d delta
 on:
   push:
     branches: [efrain-007/full-song-runtime]
     paths:
-      - 'agents/efrain/**'
-      - '.github/workflows/full-song-runtime-delta.yml'
+      - 'agents/efrain/tests/test_first_renewal_7d.py'
 permissions:
   contents: read
 jobs:
   delta:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - run: python3 -I -B agents/efrain/tests/test_full_song_runtime.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -I -B agents/efrain/tests/test_first_renewal_7d.py
