@@ -10,8 +10,11 @@ from pathlib import Path
 import signal
 import ssl
 import subprocess
+import sys
 import time
 
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
 import h44_install as I
 import h44_backup as B
 import h44_operation as O
