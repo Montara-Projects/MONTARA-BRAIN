@@ -1,0 +1,20 @@
+name: Full-song first rotation certificate verifier delta
+on:
+  push:
+    branches: [efrain-007/full-song-runtime]
+    paths:
+      - 'agents/efrain/tests/test_first_renewal_leaf.py'
+permissions:
+  contents: read
+jobs:
+  delta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/rotation-cert"
+          "$RUNNER_TEMP/rotation-cert/bin/python" -m pip install --only-binary=:all: cryptography==50.0.2 cffi==2.1.1 pycparser==3.12
+          "$RUNNER_TEMP/rotation-cert/bin/python" -I -B agents/efrain/tests/test_first_renewal_leaf.py

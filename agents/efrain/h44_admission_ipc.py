@@ -41,7 +41,7 @@ def unique(pairs):
 def no_constant(_):
     raise Rejected("admission denied")
 
-def decode(raw):
+def decode(raw,*,persistent=False):
     try:
         require(0<len(raw)<=LIMIT)
         doc=json.loads(raw.decode("utf-8",errors="strict"),
@@ -50,14 +50,23 @@ def decode(raw):
         require(type(doc["schema"]) is int and doc["schema"]==1)
         op,e=doc["op"],doc["event"]
         require(type(op) is str and op in TYPES)
-        require(type(e) is dict and set(e)==FIELDS[op])
+        require(type(persistent) is bool)
+        fields=FIELDS[op]
+        if persistent and op in ("admit","confirm"):
+            fields=fields|{"session_until"}
+        require(type(e) is dict and set(e)==fields)
         for k,v in e.items():
-            require(type(v) is (int if k in INTS else str))
-            if k in INTS:require(0<=v<=2**63-1)
+            integer=k in INTS or (persistent and k=="session_until")
+            require(type(v) is (int if integer else str))
+            if integer:require(0<=v<=2**63-1)
             else:require(1<=len(v)<=128)
         scope=Scope(e["owner"],e["project"],e["association_id"])
         data={k:v for k,v in e.items() if k not in {"owner","project","association_id"}}
-        return op,TYPES[op](scope=scope,**data)
+        cls=TYPES[op]
+        if persistent:
+            from h44_persistent_supervisor import PersistentAdmission,PersistentConfirmation
+            cls={"admit":PersistentAdmission,"confirm":PersistentConfirmation,"retire":Retirement}[op]
+        return op,cls(scope=scope,**data)
     except (UnicodeError,ValueError,TypeError,RecursionError,OverflowError):
         raise Rejected("admission denied") from None
 
@@ -176,7 +185,7 @@ class Server:
         if not (pid>0 and uid==self.uid and gid==self.gid):
             return
         try:
-            op,event=decode(read_frame(conn))
+            op,event=decode(read_frame(conn),persistent=getattr(self.supervisor,"persistent",False) is True)
         except (Rejected,EOFError,TimeoutError,OSError):
             # No event dispatched, so a denied response is safe, if possible.
             try:send_status(conn,"denied")
