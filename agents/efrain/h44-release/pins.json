@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "status": "SOURCE_RECIPE_SONG_PENDING_MAIN",
+  "status": "SOURCE_RECIPE_SONG_PINNED",
   "server": {
-    "commit": "1b94aec7597eadcb2f406371d2870e8bbeeb52cc",
+    "commit": "4049ce0ceadb02c4a710da45e81769b31e17065f",
     "tree": "7885b287993d96f05d68f582da62a2c1f2797663",
-    "epoch": 1797535188,
+    "epoch": 1797546895,
     "src_tree": "005aff575218e25c42cd63bbc329734fd67d2f03",
     "files": {
       "README.md": {
@@ -222,7 +222,7 @@
     "pr": 84,
     "approved_head": "1b94aec7597eadcb2f406371d2870e8bbeeb52cc",
     "approved_tree": "7885b287993d96f05d68f582da62a2c1f2797663",
-    "main_commit": null,
+    "main_commit": "4049ce0ceadb02c4a710da45e81769b31e17065f",
     "brain_integration": "06239d70cd13ec684a48758974160d791d4f5282"
   },
   "recipe_ops": {
@@ -264,7 +264,7 @@
     }
   },
   "continuity": {
-    "previous_record_sha256": null,
+    "previous_record_sha256": "27547061600701f82cd6c5b5a8c53824b3d53bae915c52c88eeea1c8e135cb18",
     "previous_server_commit": "19f0d528a731600eddacf11ae986c458f1adc1cf",
     "previous_candidate_sha256": "6e2831c887dd4d347784a53fb034d4baf7ae508cbb1d4b9483152d6b9070087c",
     "previous_slot_seal_sha256": "4a3c0152a859866d7850bd16b46c8f6f671e8efafc85f062afd838be05931e16"
