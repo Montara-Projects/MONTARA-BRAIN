@@ -1,6 +1,12 @@
 # Quasimodo — operativa definitiva de QA entre generaciones
 
-06/12/2026 · Quasimodo-003 activado por FER; experiencia de 001 y 002 conservada tras cierre H3.12. [Operativa íntegra al relevo 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/a9a54c9eda82aa9104724f5282c0b5d40e70e3be/agents/quasimodo/OPERATIVA.md). [HANDOVER.md](HANDOVER.md) contiene estado, decisiones, evidencias y primera misión. Este documento contiene el **cómo**. [Versión histórica íntegra 3c87c343](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/3c87c343db11ac6610640479ecf4dd551d2a3b66/agents/quasimodo/OPERATIVA.md). No concede permisos, no activa generación ni sustituye el protocolo.
+17/12/2026 · Quasimodo-004 activado expresamente por FER; experiencia de 001, 002 y 003 conservada. [Operativa íntegra al relevo 002](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/a9a54c9eda82aa9104724f5282c0b5d40e70e3be/agents/quasimodo/OPERATIVA.md). [HANDOVER.md](HANDOVER.md) contiene estado, decisiones, evidencias y primera misión. Este documento contiene el **cómo**. [Versión histórica íntegra 3c87c343](https://github.com/Montara-Projects/MONTARA-BRAIN/blob/3c87c343db11ac6610640479ecf4dd551d2a3b66/agents/quasimodo/OPERATIVA.md). No concede permisos, no activa generación ni sustituye el protocolo.
+
+## Actualización 004 — revisión diferencial definitiva #110
+
+- Cuando existe dictamen previo, congelar el conjunto exacto de HEADs y consultar sólo los deltas posteriores y nuevas interfaces; preservar resultados acreditados. No confundir las bases de PR individuales con el árbol de composición. Usar lectura de fuente, evidencias CI exactas y pruebas previas válidas, sin repetirlas si no hay cambio material; identificar claramente qué se observó directamente y qué se reutilizó.
+- Primera renovación 7d same-epoch: separación de maintenance/ordinary, window_id distinto de epoch, predecessor histórico no es autorización; status/ledger/X509/hello y cierre antes de aceptar, recibo root y local independientes (hash de los bytes del status guardado vs hash JSON canónico). Una revisión source-only no equivale a packaging, build ni aceptación física. [GO #110 Quasimodo-004](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/110#issuecomment-7817556098).
+- En un relevo, publicar dictamen en el issue asignado al completar el análisis y después actualizar exclusivamente HANDOVER/OPERATIVA propios con blob SHA vigente; Alfred reconcilia registro/panel. No dejar al sucesor un bloqueo histórico como pendiente.
 
 ## 1. Arranque: cinco decisiones antes de auditar
 
