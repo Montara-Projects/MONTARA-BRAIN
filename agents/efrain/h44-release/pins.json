@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "status": "SOURCE_RECIPE_RENEWAL_PINNED",
+  "status": "SOURCE_RECIPE_SONG_PENDING_MAIN",
   "server": {
-    "commit": "19f0d528a731600eddacf11ae986c458f1adc1cf",
-    "tree": "1e4cf0a925beeeb75655bd38cc9b6454ecba2a80",
-    "epoch": 1797204992,
-    "src_tree": "b538a6680bcc52bbc1a7a46bad67cc4d6cd79b76",
+    "commit": "1b94aec7597eadcb2f406371d2870e8bbeeb52cc",
+    "tree": "7885b287993d96f05d68f582da62a2c1f2797663",
+    "epoch": 1797535188,
+    "src_tree": "005aff575218e25c42cd63bbc329734fd67d2f03",
     "files": {
       "README.md": {
         "blob": "c65fadf72c34f3c56b9b2dee707cb5d841b59bb1",
@@ -28,20 +28,20 @@
         "size": 2696
       },
       "experiments/remote_h39_pilot/core_start_h43.py": {
-        "blob": "dba2fa44ff3f31082db35ef893a31db0200f2f40",
-        "size": 15708
+        "blob": "2a9e32830a3968f89273152129e7951528e7043d",
+        "size": 20131
       },
       "experiments/remote_h39_pilot/persistent_issuer.py": {
-        "blob": "b2231f9762868ed3d3dc58e77b04a108e5c12650",
-        "size": 7637
+        "blob": "37f2963a6cf83cb09bbbbeff13a1655c43423bde",
+        "size": 8382
       },
       "experiments/remote_h39_credentials/issuer.py": {
-        "blob": "fce56f86e591a7b16d6c6d3785db68478d7f6c2e",
-        "size": 5076
+        "blob": "810e05d3f35372616ebef0174921c9e097a8cebd",
+        "size": 5152
       },
       "experiments/owner_h4_3/index.html": {
-        "blob": "909fe5b56e58c40f86e7578b0b3faf96d50b68dd",
-        "size": 4651
+        "blob": "950d41f34fa5e588347c1c6b07981d449bf12ed8",
+        "size": 5130
       },
       "experiments/owner_h4_3/montara.css": {
         "blob": "4d55e6937b43c030d7e5b4ccb3db8155379cd1ef",
@@ -52,28 +52,28 @@
         "size": 570
       },
       "experiments/owner_h4_3/frame-editor.js": {
-        "blob": "e0f0d43d6b1a5cedc5d4e82560dd63e8af416e85",
-        "size": 9725
+        "blob": "ce370805b24ecb0fe611da6bfe3d764597b501f5",
+        "size": 9831
       },
       "experiments/owner_h4_3/owner.js": {
-        "blob": "6711285cf9a23d2bd34f177bc464629bf75571a9",
-        "size": 61479
+        "blob": "aa0030f602462e3dab2b3d74b316430cfd077555",
+        "size": 71057
       },
       "src/montara_core/application/network_admission.py": {
-        "blob": "47aff7420b16c650510dc7160b401e0787d106b5",
-        "size": 17424
+        "blob": "98f3638aa2eb6b913199cd07fef17ffb469b7623",
+        "size": 24334
       },
       "src/montara_core/adapters/sqlite_identity.py": {
         "blob": "142be8f1cf62629d5290b864d7bfd71af76c56ad",
         "size": 2587
       },
       "src/montara_core/adapters/sqlite_invitations.py": {
-        "blob": "36085ad974a34d1ef6de0d60c009472ab9907bb6",
-        "size": 16551
+        "blob": "9a55d02a50b67b0aa4c06425b98296786b35a674",
+        "size": 16583
       },
       "src/montara_core/api/authenticated.py": {
-        "blob": "97add5239bc9546fd8a8cca873a1eea482cef380",
-        "size": 16995
+        "blob": "8554ca1186e7a1d00e38accc2d80d5009ba62681",
+        "size": 17196
       }
     }
   },
@@ -124,27 +124,35 @@
     "recipe_commit": "18c462d711ea9d9a8c2a870affbd4c4bf66ef76c",
     "manifest_sha256": "9745c8b12c7eb442f3432c0d6765eeddba35bca5cf17134c68848f2e1c8c463a",
     "seal_sha256": "7a096bb358d0dd17678216ee683fd21d23497f65d04210989e994df9e99ef200",
-    "action": "PRESERVE_NO_REBUILD"
+    "action": "PRESERVE_SLOT08_NEW_INTEGRATED_SLOT_ONLY"
   },
   "supervisor": {
-    "commit": "896b26e371fd950d1c5cdab760295fa06ff399c7",
-    "tree": "0f45561356eb4ee4af1e63abedc1692b9a2933d0",
+    "commit": "06239d70cd13ec684a48758974160d791d4f5282",
+    "tree": "9886841a810f506546ad5b6ca9346bae9cc53925",
     "files": {
       "agents/efrain/h44_admission_ipc.py": {
-        "blob": "6ed05e89a3200d67f7cfa965088ce251c1052aba",
-        "size": 8669
+        "blob": "ff36a8d88d62a404abd85da53db5d91535c19047",
+        "size": 9212
       },
       "agents/efrain/h44_admission_supervisor.py": {
         "blob": "860303b6e67e409c3886b2e4cd7f0567ad33104b",
         "size": 11515
       },
       "agents/efrain/h44_admission_network.py": {
-        "blob": "6e5f24cd863651700300ab3b57f1fd3cb2304cff",
-        "size": 32276
+        "blob": "87c1dffa2bc24ec5934bb740d8e370094b60ab1d",
+        "size": 33602
       },
       "agents/efrain/h44_window_runtime.py": {
         "blob": "891a5df539bee0f10b8690e4863ec971f56abcf6",
         "size": 10546
+      },
+      "agents/efrain/h44_persistent_supervisor.py": {
+        "blob": "861022b25792fda539539635db6f76ebb60100c5",
+        "size": 7797
+      },
+      "agents/efrain/h44_persistent_window.py": {
+        "blob": "99f1217d7fb48dbffc250e37db5d4a3e2f3b24cf",
+        "size": 3261
       }
     }
   },
@@ -152,7 +160,11 @@
     "commit": "3334c90acbc6f9b115b300e6a03dec84380b54b6",
     "path": "agents/efrain/H43-CONTABO-WINDOW-08.sh",
     "blob": "3b09280232f320f3e977589ad1b4bad9f6b0d0d8",
-    "sha256": "0996f51360a38de9177f06dbc10d6495e7992113b527037f18e4fc199ff93f79"
+    "sha256": "0996f51360a38de9177f06dbc10d6495e7992113b527037f18e4fc199ff93f79",
+    "extracted": {
+      "size": 5424,
+      "sha256": "8d44d156cfc1fd1b817f1a847cc968838945c0cb720ab2c145d5a147cb75e398"
+    }
   },
   "python": "3.12.12",
   "linux": "x86_64",
@@ -204,6 +216,73 @@
   },
   "maintenance": {
     "commit": "ce0d4b09c2917a90e57bfce4d631b3097d0612fd",
-    "action": "EXTERNAL_TOOL_ONLY_NO_COMPANION_REBUILD"
+    "action": "PRESERVE_HISTORICAL_TOOL_ONLY"
+  },
+  "source_approval": {
+    "pr": 84,
+    "approved_head": "1b94aec7597eadcb2f406371d2870e8bbeeb52cc",
+    "approved_tree": "7885b287993d96f05d68f582da62a2c1f2797663",
+    "main_commit": null,
+    "brain_integration": "06239d70cd13ec684a48758974160d791d4f5282"
+  },
+  "recipe_ops": {
+    "agents/efrain/h44-release/h44_operation.py": {
+      "blob": "d148650f61567aa133fbab794fd72418c84e8379",
+      "size": 30071
+    },
+    "agents/efrain/h44-release/h44_backup.py": {
+      "blob": "dc5bb4f27505a422977deb8ffeb12dffd359be9b",
+      "size": 17240
+    },
+    "agents/efrain/h44-release/h44_install.py": {
+      "blob": "5cf676082d2486b8d3337cda13926364281b81bf",
+      "size": 23354
+    },
+    "agents/efrain/h44-release/h44_epoch_transition.py": {
+      "blob": "79b082d23b960b82ec8094f7dbb0bb3072ceef90",
+      "size": 16890
+    },
+    "agents/efrain/h44-release/h44_epoch_material.py": {
+      "blob": "bff64151da612a68d9d7ab2802fea958a4c1a4fb",
+      "size": 4950
+    },
+    "agents/efrain/h44-release/h44_first_renewal.py": {
+      "blob": "46b0b6061b17a645760c2f5d082a9840887db226",
+      "size": 14420
+    },
+    "agents/efrain/h44-release/h44_persistent_host.py": {
+      "blob": "a310d28f55b6c5828ddc88315b81d304fb9b01c2",
+      "size": 19797
+    },
+    "agents/efrain/h44-release/h44_release_continuity.py": {
+      "blob": "3eaa037ba91c8dab4b1894855dfee03ee1a5be0d",
+      "size": 8358
+    },
+    "agents/efrain/h44-release/h44_song_promotion.py": {
+      "blob": "8a95470e59208c5d526d910f0c2a29fd9683d210",
+      "size": 10865
+    }
+  },
+  "continuity": {
+    "previous_record_sha256": null,
+    "previous_server_commit": "19f0d528a731600eddacf11ae986c458f1adc1cf",
+    "previous_candidate_sha256": "6e2831c887dd4d347784a53fb034d4baf7ae508cbb1d4b9483152d6b9070087c",
+    "previous_slot_seal_sha256": "4a3c0152a859866d7850bd16b46c8f6f671e8efafc85f062afd838be05931e16"
+  },
+  "previous_server": {
+    "commit": "19f0d528a731600eddacf11ae986c458f1adc1cf",
+    "tree": "1e4cf0a925beeeb75655bd38cc9b6454ecba2a80",
+    "manifest_sha256": "9274bb4e2feaab4aace0c1f845a46fbc8b98d6999aa0c0c80d5e35abad6d9b2e",
+    "wheel_sha256": "f8a95c27f094a8fa7601fea5655c12b5cd5ebe24aa726ecef2ca3c7feedb8d23"
+  },
+  "distribution": {
+    "core_role": "SHARED_PURE_WHEEL_IF_INDEPENDENT_ACCEPTANCE",
+    "client_donor_role": "HISTORICAL_ONLY",
+    "wheel_file": "montara_core-0.1.0-py3-none-any.whl",
+    "version": "0.1.0",
+    "wheel_sha256": null,
+    "wheel_size": null,
+    "manifest_sha256": null,
+    "client_closure": "ROLE_SPECIFIC"
   }
 }

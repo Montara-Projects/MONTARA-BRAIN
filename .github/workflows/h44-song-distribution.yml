@@ -1,0 +1,47 @@
+name: H44 song distribution source recipe
+on:
+  push:
+    branches: ['efrain-007/song-distribution']
+    paths:
+      - 'agents/efrain/h44-release/**'
+      - '.github/workflows/h44-song-distribution.yml'
+permissions:
+  contents: read
+jobs:
+  source-recipe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read exact source and historical donor refs
+        id: pins
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json,re
+          p=json.load(open("agents/efrain/h44-release/pins.json"))
+          for k,v in (("core",p["server"]["commit"]),("client",p["client"]["recipe_commit"])):
+              assert re.fullmatch(r"[a-f0-9]{40}",v)
+              print(k+"="+v)
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: ${{ steps.pins.outputs.core }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: core
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Montara-Projects/Montara-Core
+          ref: ${{ steps.pins.outputs.client }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: client
+      - name: Exact source-only recipe and frozen operations, no build
+        run: python3 -I -B agents/efrain/h44-release/prepare.py --core "$PWD/core" --client "$PWD/client" --brain "$PWD"
+      - name: Only new recipe fixtures, metadata and transfer denial
+        run: python3 -I -B agents/efrain/h44-release/test_song_distribution.py
