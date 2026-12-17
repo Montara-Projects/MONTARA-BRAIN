@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source gate and future private offline SERVER build. No client rebuild.
+"""Full-song source gate and future private offline SERVER build. No client build.
 No service, state, credentials, deployment or network action in this recipe.
 The build mode needs separate FER/JM approval and a loopback-only namespace.
 The output digest is a candidate, NOT its own acceptance.
@@ -26,8 +26,8 @@ PACKAGE="release/wan-h4.3/core-package"
 CORE_WHEEL=CLIENT["wheel"]["file"]
 PY_TAR_SHA="0fc397877213e4016a1505d6b9069cb36fc2d83074eb3f96996b291bafd351d9"
 PY_TAR_SIZE=102451200
-OPS=("h44_operation.py","h44_backup.py","h44_install.py","h44_epoch_transition.py","h44_epoch_material.py")
-APPROVAL="FER_JM_H44_RENEWAL_SERVER_PRIVATE_BUILD_APPROVED"
+OPS=("h44_operation.py","h44_backup.py","h44_install.py","h44_epoch_transition.py","h44_epoch_material.py","h44_first_renewal.py","h44_persistent_host.py","h44_release_continuity.py","h44_song_promotion.py")
+APPROVAL="FER_JM_H44_SONG_SERVER_PRIVATE_BUILD_APPROVED"
 
 def need(ok,msg):
     if not ok:raise RuntimeError(msg)
@@ -55,7 +55,11 @@ def load_code(raw,name):
     exec(compile(raw,name,"exec"),ns)
     return ns
 def source_gate(core,client,brain):
-    need(P['status']=='SOURCE_RECIPE_RENEWAL_PINNED' and SERVER['commit']!=P['superseded']['server_commit'],'await exact reviewed Core and supervisor pin')
+    # The pending tree may be inspected, but NOT built or accepted as MAIN.
+    verifier=load_code((HERE/"verify_input.py").read_bytes(),"verify_input")
+    verifier["song_pins"]((HERE/"pins.json").read_bytes(),ready=False)
+    need(P["status"] in ("SOURCE_RECIPE_SONG_PENDING_MAIN","SOURCE_RECIPE_SONG_PENDING_PREDECESSOR","SOURCE_RECIPE_SONG_PINNED"),"song source recipe")
+    need(set(P["recipe_ops"])=={"agents/efrain/h44-release/"+n for n in OPS},"recipe ops closure")
     installer=(HERE/"install_no_cache.sh").read_bytes()
     need(blob(installer)==P["installer"]["blob"] and len(installer)==P["installer"]["size"],"cache-free installer pin")
     pin(core,SERVER["commit"],SERVER["tree"])
@@ -65,12 +69,16 @@ def source_gate(core,client,brain):
     s=files(core,SERVER["commit"],SERVER["files"])
     c=files(client,CLIENT["recipe_commit"],CLIENT["files"])
     ops=files(brain,SUP["commit"],SUP["files"])
+    frozen=files(brain,SUP["commit"],P["recipe_ops"])
+    for path,raw in frozen.items():
+        name=Path(path).name
+        need(not (HERE/name).is_symlink() and (HERE/name).read_bytes()==raw,"approved operation drift")
     need(gitstr(core,"rev-parse","HEAD")==SERVER["commit"],"server checkout not exact")
     need(gitstr(client,"rev-parse","HEAD")==CLIENT["recipe_commit"],"client checkout not exact")
     need(gitstr(core,"rev-parse",SERVER["commit"]+":src")==SERVER["src_tree"],"server source")
     for ref in (CLIENT["recipe_commit"],CLIENT["core_commit"]):
         need(gitstr(client,"rev-parse",ref+":src")==CLIENT["source_tree"],"client source")
-    need(SERVER["src_tree"]!=CLIENT["source_tree"],"distinct runtime identities")
+    need(SERVER["src_tree"]!=CLIENT["source_tree"],"new source vs historical donor")
     need(gitstr(client,"diff","--name-only",CLIENT["core_commit"],CLIENT["recipe_commit"],
                 "--","src","pyproject.toml","README.md")=="","client runtime diff")
     need(gitstr(core,"diff","--name-only",CLIENT["core_commit"],SERVER["commit"],
@@ -98,7 +106,9 @@ def source_gate(core,client,brain):
     need(blob(raw)==d["blob"] and hashbytes(raw)==d["sha256"],"window donor pin")
     # HTML stays neutral in source; Alfred alone pins the B flag at Edge.
     need(b'admission-v1' in s["experiments/owner_h4_3/owner.js"],"integrated B browser source")
-    print("H44_RELEASE_SOURCE=PASS SERVER_TREE CLIENT_EXACT OLD_WHEEL_PIN MIXED_MAIN_DENIED SIX_WHEEL_LOCK OPS_DONOR",flush=True)
+    if P["status"]=="SOURCE_RECIPE_SONG_PINNED":
+        verifier["song_pins"]((HERE/"pins.json").read_bytes())
+    print("H44_SONG_SOURCE=PASS EXACT_TREE HISTORICAL_DONOR OLD_WHEEL_DENIED SIX_WHEEL_LOCK OPS_DONOR",flush=True)
     return s,ops,raw
 
 def write(path,raw):
@@ -141,7 +151,7 @@ def verify_bundle(core,bundle,source):
         need(actual["wheels/"+k]=={"size":row["size"],"sha256":row["sha256"]},"dependency drift")
     wheel=bundle/"wheels"/CORE_WHEEL
     wheelsha=sha(wheel)
-    need(wheelsha!=CLIENT["wheel"]["sha256"],"client wheel used as server")
+    need(wheelsha not in (CLIENT["wheel"]["sha256"],P["previous_server"]["wheel_sha256"]),"historical wheel used as new Core")
     lock=json.loads(source["release/manifests/h2.7-python-lock.json"])["oidc_lock"]
     need((bundle/"oidc.lock").read_text()==lock and (bundle/"runtime.lock").read_text()==
          lock+"montara-core[oidc]==0.1.0 --hash=sha256:"+wheelsha+"\n","runtime lock drift")
@@ -166,6 +176,7 @@ def materialize_ops(out,ops,donor,recipe):
     end="\nPYBACKUP\n"
     need(text.count(a)==1 and text.count(end)==1,"backup donor anchors")
     raw=text.split(a,1)[1].split(end,1)[0].encode()+b"\n"
+    need(P["donor_window"]["extracted"]=={"size":len(raw),"sha256":hashbytes(raw)},"extracted backup identity")
     write(out/"h43_backup_donor.py",raw)
     write(out/"pins.json",(recipe/"pins.json").read_bytes())
     return bundle_inventory(out)
@@ -184,11 +195,13 @@ def pack_candidate(out,candidate):
             tar.addfile(info,io.BytesIO(raw))
     need((out/"h44-server-private-input.tar").stat().st_size<=16*1024*1024,"transfer bounds")
     verifier=load_code((HERE/"verify_input.py").read_bytes(),"verify_input")
-    need(verifier["verify"]((out/"h44-server-private-input.tar").read_bytes(),sha(out/"candidate.json"))==data,
+    need(verifier["verify_song"]((out/"h44-server-private-input.tar").read_bytes(),sha(out/"candidate.json"),(HERE/"pins.json").read_bytes())==data,
          "independent transfer verification")
 
 def build(a,source,ops,donor):
-    need(a.approval==APPROVAL,"separate build authorization")
+    need(a.approval==APPROVAL,"separate song build authorization")
+    verifier=load_code((HERE/"verify_input.py").read_bytes(),"verify_input")
+    verifier["song_pins"]((HERE/"pins.json").read_bytes())  # finalized MAIN and external predecessor pin required before effects
     need(os.geteuid()!=0 and platform.machine()=="x86_64" and sys.platform=="linux","unprivileged Linux x64")
     need({name for _,name in socket.if_nameindex()}=={"lo"},"offline namespace required")
     pin(a.brain,a.recipe_commit,a.recipe_tree)
@@ -227,7 +240,9 @@ def build(a,source,ops,donor):
         "server_tree":SERVER["tree"],"source_date_epoch":SERVER["epoch"],"client_recipe":CLIENT["recipe_commit"],
         "client_core":CLIENT["core_commit"],"supervisor_commit":SUP["commit"],
         "recipe_commit":a.recipe_commit,"recipe_tree":a.recipe_tree,**result,
-        "install_sha256":sha(out/"install.sh"),"ops":opsrows,"activation":"NOT_AUTHORIZED"}
+        "install_sha256":sha(out/"install.sh"),"ops":opsrows,"activation":"NOT_AUTHORIZED",
+        "shared_core":{"commit":SERVER["commit"],"tree":SERVER["tree"],"src_tree":SERVER["src_tree"],
+                       "wheel_file":CORE_WHEEL,"wheel_sha256":result["wheel_sha256"],"wheel_size":result["wheel_size"]}}
     write(out/"candidate.json",canonical(candidate))
     pack_candidate(out,candidate)
     print("H44_SERVER_CANDIDATE_SHA256="+sha(out/"candidate.json"),flush=True)
@@ -249,7 +264,8 @@ def main():
         build(a,s,o,d)
     else:
         need(not any(getattr(a,x) is not None for x in ("wheelhouse","python_tar","out","approval","recipe_commit","recipe_tree")),"plan is read-only")
-        print("H44_RELEASE_PLAN=PASS BUILD=0 INSTALL=0 HOST=0 AV=0 CLIENT_REBUILD=0")
+        marker=P["status"].removeprefix("SOURCE_RECIPE_SONG_")
+        print("H44_SONG_RELEASE_PLAN="+marker+" BUILD=0 INSTALL=0 HOST=0 AV=0 CLIENT_REBUILD=0")
 if __name__=="__main__":
     try:main()
     except Exception as e:
