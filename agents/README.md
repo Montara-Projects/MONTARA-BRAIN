@@ -6,7 +6,7 @@
 | Efrain | Infraestructura, despliegue y reproducibilidad | Activo · generación 007 |
 | Eugenia | Engine y rendimiento | Activo · generación 003 |
 | Compi | Companion e integración local | Activo · generación 006 |
-| Quasimodo | QA, regresiones y validación | Activo · generación 003 |
+| Quasimodo | QA, regresiones y validación | Activo · generación 004 |
 
 FER activa cada identidad y asigna tareas. Cada una dispone de un HANDOVER.md. No se presupone que exista un chat activo ni una tarea asignada. Las identidades no son usuarios autenticados de GitHub.
 
@@ -53,3 +53,6 @@ Archi-004: sucesor designado por FER el 14/12/2026 tras entrega final PR78 y ago
 Archi-004: activación efectiva confirmada por FER y [ACK](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/106#issuecomment-7683024851) el 14/12/2026; Archi-003 relevado. Un escritor, sin nuevo encargo técnico por rutina. — Alfred-009
 
 Efrain-007: activación efectiva FER 14/12/2026, 006 relevado tras [dictamen final](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98#issuecomment-7715801864). [ACK y propuesta focal 007](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/98#issuecomment-7715984978), [HANDOVER](efrain/HANDOVER.md), [OPERATIVA](efrain/OPERATIVA.md), [activación](efrain/ACTIVACION-007.md). #98 continúa, sin ejecución ni GO WAN; #32/#34 diferidos conservados. — Alfred-009
+
+
+Quasimodo-004: activado expresamente por FER el 17/12/2026, sucesor definitivo de 003 tras límite de conversación antes de la revisión final. [Dictamen GO #110](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/110#issuecomment-7817556098) y relevo vigente. Quasimodo-003 relevado sin duplicidad; no reasignar histórico. Alfred-010 conserva integración y coordinación. — Alfred-010
