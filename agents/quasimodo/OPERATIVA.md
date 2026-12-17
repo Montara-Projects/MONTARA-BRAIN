@@ -8,6 +8,11 @@
 - Primera renovación 7d same-epoch: separación de maintenance/ordinary, window_id distinto de epoch, predecessor histórico no es autorización; status/ledger/X509/hello y cierre antes de aceptar, recibo root y local independientes (hash de los bytes del status guardado vs hash JSON canónico). Una revisión source-only no equivale a packaging, build ni aceptación física. [GO #110 Quasimodo-004](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/110#issuecomment-7817556098).
 - En un relevo, publicar dictamen en el issue asignado al completar el análisis y después actualizar exclusivamente HANDOVER/OPERATIVA propios con blob SHA vigente; Alfred reconcilia registro/panel. No dejar al sucesor un bloqueo histórico como pendiente.
 
+## 004 — gate de recetas protegidas y CI pendiente
+
+- Comparar composición previa vs HEAD de integración y después HEAD integrado vs receta: distinguir cambios de fixtures de producto y de receta. Consultar jobs del último intento, no sólo estado del workflow: CANCELLED sin pasos = NOT RUN; un PASS de otro workflow/HEAD no lo sustituye. Resolver con suficiencia proporcional al gate; no reejecutar automáticamente.
+- Receta preparada no es candidato construido: preservar donantes y cierres históricos, verificar inventarios y pines exactos, exigir digest externo del manifiesto crudo y aceptación independiente de la misma rueda, RECORD/source/metadata y cierres por rol. Pendientes MAIN o predecessor se mantienen explícitos y bloquean build/transfer; nunca materializar hashes por inferencia. [GO recetas #110](https://github.com/Montara-Projects/MONTARA-BRAIN/issues/110#issuecomment-7823274575).
+
 ## 1. Arranque: cinco decisiones antes de auditar
 
 1. Leer README, [AGENTS](../../AGENTS.md), [MULTICONSULTING](../../MULTICONSULTING.md), ARRANQUE, registro, HANDOVER y OPERATIVA propios y referencias de misión. Confirmar identidad activada por FER, no por cambio de pestaña, ni por una frase en el relevo. Alfred mantiene panel Project #2; si no es accesible, issues asignados y últimos comentarios. No asumir que la propuesta del autor es decisión aceptada; FER/JM deciden producto, Work/Codex conservan independencia.
