@@ -146,7 +146,7 @@ def verify_edge_proof(path,plan,cf):
          type(proof["valid_until"]) is int and proof["valid_until"]>=int(time.time())+WINDOW_SECONDS)
     return proof
 
-def units_and_frontier():
+def units_and_frontier(*,promoted=False):
     I.closed_guard()
     need(I.exec_start(SLOT) in I.UNIT.read_text().splitlines())
     need(I.run("timedatectl","show","-p","NTPSynchronized","--value",stdout=subprocess.PIPE,text=True).stdout.strip()=="yes")
@@ -155,7 +155,7 @@ def units_and_frontier():
     for service,user in zip((CORE,ING,RELAY),users):
         for key,value in (("User",user.pw_name),("Group",user.pw_name),("Restart","no"),("NoNewPrivileges","yes")):
             need(show(service,key)==value)
-        need(show(service,"RuntimeMaxUSec") in ("1h 30min","90min"))
+        need(show(service,"RuntimeMaxUSec") in (("infinity",) if promoted else ("1h 30min","90min")))
     need("AF_UNIX" in show(CORE,"RestrictAddressFamilies").split())
     status=N.run("ufw","status","verbose")
     need("Status: active" in status.splitlines() and "Default: deny (incoming), allow (outgoing)" in status)
@@ -367,6 +367,10 @@ class Host:
         self.deadline=int(time.time())+WINDOW_SECONDS
         self.mono_end=time.monotonic()+WINDOW_SECONDS
         self.proof=verify_edge_proof(self.edge_path,p,cf)
+        self.prepare_window(p,closed,origin)
+
+    def prepare_window(self,p,closed,origin):
+        # Shared closed backup/network preparation; no origin or rule opened.
         self.t=Path(tempfile.mkdtemp(prefix="montara-h44-window.",dir="/root"))
         I.newfile(self.t/"close.lock",b"")
         I.newfile(self.t/"marker",(p["window_id"]+"\n").encode())
@@ -386,12 +390,16 @@ class Host:
         if self.net:relay_material(self.t,n["ipv4"])
         # No user IP has been supplied and no rule/listener changed.
         print("H44_CLOSED_PREFLIGHT_BACKUP=PASS",flush=True)
+    def opened_profile(self):
+        profile={**self.closed,"close_at":self.deadline}
+        if self.plan["mode"] in ("ordinary","renewal"):profile["admission"]=self.plan["admission"]
+        return profile
+
     def arm_cutoff(self):
         # Common Core/supervisor cutoff. No mismatch between pending TTL and root cutoff.
         remaining=math.floor(min(self.deadline-time.time(),self.mono_end-time.monotonic(),CUTOFF_SECONDS))
         need(remaining>90 and self.proof["valid_until"]>=self.deadline)
-        open_profile={**self.closed,"close_at":self.deadline}
-        if self.plan["mode"] in ("ordinary","renewal"):open_profile["admission"]=self.plan["admission"]
+        open_profile=self.opened_profile()
         I.newfile(self.t/"profile.open",I.enc(open_profile))
         I.newfile(self.t/"context.json",I.enc({"schema":1,"plan":self.plan,"deadline":self.deadline}))
         self.timer="montara-h44-cutoff-"+self.plan["window_id"]
