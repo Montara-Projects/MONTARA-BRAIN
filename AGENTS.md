@@ -26,6 +26,7 @@ Elegir el modelo y el esfuerzo proporcionales a la dificultad y al impacto. Usar
 
 ## Alcance y continuidad
 
+- Priorizar una beta privada funcional para FER y JM. Aplicar seguridad proporcional a su exposición y atender los riesgos materiales para accesos, credenciales, datos y operación. Reservar la auditoría integral y el endurecimiento adicional para antes de la apertura comercial.
 - Completar de principio a fin el bloque autorizado. Resolver decisiones reversibles, diagnosticar fallos recuperables y agrupar en una intervención las acciones que requieran a FER/JM o al operador. Conservar separación V1/V2, autoridad Core, Google, mTLS, CA, instalaciones, asociaciones, datos e historial. Verificar permisos efectivos y preservar custodia; compartir sólo evidencias saneadas. BRAIN es público.
 - Reutilizar las credenciales locales y, en SSH, la cuenta autorizada y la clave del servidor ya verificada. Mantener la comprobación estricta del host. El permiso de red de Codex sólo habilita la conexión. Los privilegios del servidor y el GO operativo conservan sus propios límites.
 - Mantener separados GO de fuente, construcción privada, aceptación, distribución, instalación, promoción, operación y prueba física. Preservar candidatos congelados por commit y árbol. Un GO sólo cubre su alcance.
