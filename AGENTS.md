@@ -13,6 +13,8 @@ Alfred Codex 002 sucede a Alfred Codex 001 y coordina el trabajo técnico delega
 
 Alfred mantiene la coordinación e integración y activa agentes especialistas bajo demanda cuando el encargo requiere su criterio o una revisión independiente. Acotar cada delegación a un resultado, referencias verificadas, permisos y evidencias esperadas. Paralelizar sólo trabajos independientes y mantener un único escritor por recurso. Usar los relevos existentes como referencia.
 
+**Alternativa OpenCode de FER:** consultar [MULTICONSULTING.md — OpenCode](MULTICONSULTING.md#opencode--alternativa-operativa-de-fer-01012027) si se necesita repartir consumo o retomar un encargo fuera de Codex. El lanzador `montara-ai` tiene un perfil gratuito predeterminado, perfiles explícitos de pago y conectores opcionales. No cambia el ámbito ni las autorizaciones de producto.
+
 Elegir el modelo y el esfuerzo proporcionales a la dificultad y al impacto. Usar opciones de menor coste para tareas mecánicas y reservar mayor capacidad para decisiones complejas, cambios sensibles o revisiones que la requieran. Reutilizar resultados vigentes y verificar el delta por referencia exacta. Para cambios sensibles y gates de aceptación que lo exijan, asignar la revisión a un agente distinto de quien implementó y registrar su dictamen y evidencias.
 
 | Área | Referencia técnica |
