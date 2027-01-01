@@ -49,3 +49,9 @@ Para elegir HY o DeepSeek, sustituir el perfil sólo con autorización expresa d
 - Acotar cada ejecución con objetivo, referencias, pruebas, tiempo y criterio de parada; consultar resultados compactos, evitar bucles de navegador, reintentos ciegos y auditorías duplicadas. Ante bloqueo material, preservar evidencias y parar. No ejecutar cambios de Montara en paralelo sobre el mismo recurso ni enviar material privado a proveedores externos sin autorización correspondiente.
 
 La elección de herramienta/modelo no cambia el gobierno FER/JM ni el [ADR #415](https://github.com/Montara-Projects/Montara/issues/415). La convergencia de producto sigue pendiente de acuerdo expreso.
+
+## Acceso SSH FER a servidor JM (01/01/2027)
+
+Chema conserva administración y conectores propios de su servidor. FER tiene acceso SSH separado desde el usuario de trabajo autorizado de Oracle, con clave exclusiva y custodia privada, restricción de IP de origen, clave de host ED25519 cotejada por canal independiente y comprobación estricta. No reutiliza ni cambia SentinelX, Desktop Commander, claves ni servidor del laboratorio FER.
+
+En Oracle, `montara-jm-ssh 'id -un'` ejecuta la comprobación mínima contra la cuenta Linux `montara-fer` del destino JM. Alta por JM y acceso real con huella exacta PASS, cuenta/grupo propios comprobados, sin sudo concedido; alias verificado. El lanzador usa configuración SSH independiente, validación estricta y sin forwarding. No imprimir claves, direcciones ni huellas en GitHub. Ante cambio de huella o de origen, detenerse y cotejar con Chema, no desactivar las guardas. La conectividad no constituye autorización de operación: sólo inspecciones de alcance expresamente acordado, ningún despliegue, instalación, modificación de servicios, permisos ni datos por iniciativa de FER. Operación del futuro servidor común se acordará por FER/JM; laboratorio FER sigue independiente hasta decisión expresa.
